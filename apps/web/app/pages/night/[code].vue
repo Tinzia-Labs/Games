@@ -104,6 +104,14 @@ async function pollSnapshot() {
   const delay = active && ttd.value?.phase === 'reveal' ? 750 : active ? 1_500 : 2_500
   pollTimer = setTimeout(pollSnapshot, delay)
 }
+function startConnectionTimers() {
+  if (pollTimer) clearTimeout(pollTimer)
+  if (heartbeatTimer) clearInterval(heartbeatTimer)
+  pollTimer = setTimeout(pollSnapshot, 1_000)
+  heartbeatTimer = setInterval(async () => {
+    await $fetch(`/api/game-night/${code.value}/heartbeat`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` } }).catch(() => {})
+  }, 5_000)
+}
 async function join() {
   if (busy.value) return
   busy.value = true
@@ -114,6 +122,7 @@ async function join() {
     localStorage.setItem(tokenKey.value, result.token)
     if (!display.value) localStorage.setItem('tinzia-active-night', code.value)
     await load()
+    startConnectionTimers()
   } catch (e: unknown) { error.value = e instanceof Error ? e.message : 'Could not join that Game Night.' }
   finally { busy.value = false }
 }
@@ -164,10 +173,7 @@ onMounted(async () => {
   else if (token.value) await load()
   if (token.value) {
     await $fetch(`/api/game-night/${code.value}/heartbeat`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` } }).catch(() => {})
-    heartbeatTimer = setInterval(async () => {
-      await $fetch(`/api/game-night/${code.value}/heartbeat`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` } }).catch(() => {})
-    }, 5000)
-    pollTimer = setTimeout(pollSnapshot, 1_000)
+    startConnectionTimers()
   }
   updateClock()
   clockTimer = setInterval(updateClock, 250)
