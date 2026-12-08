@@ -128,13 +128,14 @@
   gap: 4px;
 }
 .navlink {
-  padding: 9px 15px;
+  padding: 9px 12px;
   border-radius: 999px;
   font-weight: 600;
   font-size: 15px;
   color: var(--ink-soft);
   transition: background 0.12s, color 0.12s;
   cursor: pointer;
+  white-space: nowrap;
 }
 .navlink:hover {
   background: var(--surface-2);

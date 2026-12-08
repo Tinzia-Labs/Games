@@ -338,16 +338,38 @@ const featured = computed(
   padding: 16px 0 28px;
 }
 @media (max-width: 860px) {
-  .feature {
+  .library-page .feature {
     grid-template-columns: 1fr;
   }
-  .fart {
-    min-height: 160px;
+  .library-page .fart {
+    min-height: 180px;
     order: -1;
   }
-  .fart :deep(.cover) {
+  .library-page .fart :deep(.cover) {
     border-left: none;
     border-bottom: var(--bd) solid var(--line);
+  }
+}
+@media (max-width: 560px) {
+  .library-page .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .library-page .grid .card-body {
+    padding: 12px;
+  }
+  .library-page .grid .card-title {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .library-page .grid .card-desc {
+    font-size: 12px;
+  }
+  .library-page .fcontent {
+    padding: 20px;
+  }
+  .library-page .fcontent h2 {
+    font-size: clamp(32px, 9vw, 42px);
   }
 }
 </style>
