@@ -6,7 +6,10 @@
 #   caddy   single HTTP origin: / -> app, /clasp -> relay, /doot/* -> Garage
 #
 # No PostgreSQL: the application uses libSQL/SQLite. No analytics service.
-# Secrets come from ./.env (never committed); see .env.example beside this file.
+# Non-secret settings come from ./.env (see .env.example). Credentials are NOT
+# kept in this repository or in .env: the host's credential authority renders
+# them to ${GAMES_SECRETS_DIR}/app.env and garage.env (for Tinzia-Labs, the
+# Homelab central Vault via configure-games-secrets.yml).
 # Run from this directory:  docker compose --env-file .env up -d --build
 name: games
 
@@ -23,7 +26,9 @@ services:
       dockerfile: docker/Dockerfile
     image: games-app:${GAMES_APP_TAG:-local}
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - .env
+      - ${GAMES_SECRETS_DIR:-/data/games/secrets}/app.env
     environment:
       DATABASE_URL: file:/app/.data/doot.sqlite
     mem_limit: 1g
@@ -60,9 +65,8 @@ services:
   garage:
     image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     restart: unless-stopped
-    environment:
-      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?set GARAGE_RPC_SECRET in .env}
-      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?set GARAGE_ADMIN_TOKEN in .env}
+    env_file:
+      - ${GAMES_SECRETS_DIR:-/data/games/secrets}/garage.env
     mem_limit: 256m
     logging: *logging
     volumes:

@@ -34,18 +34,23 @@ Put `GAMES_DATA_DIR` on a disk that the host's backup system covers.
 
 ## First install
 
+Credentials are never kept in this repository or in `.env`. The host's credential
+authority renders two files (for Tinzia-Labs: Homelab's central Vault via
+`configure-games-secrets.yml`):
+
+| File | Keys |
+| --- | --- |
+| `$GAMES_SECRETS_DIR/app.env` | `SESSION_PASSWORD` (≥32 chars), `SPACES_KEY` (`GK` + 24 hex), `SPACES_SECRET` (64 hex) |
+| `$GAMES_SECRETS_DIR/garage.env` | `GARAGE_RPC_SECRET` (64 hex), `GARAGE_ADMIN_TOKEN` |
+
 ```sh
 git clone https://github.com/Tinzia-Labs/Games.git /data/games/src
 cd /data/games/src/docker/selfhost
-cp .env.example .env && chmod 600 .env
-# fill PUBLIC_BASE_URL / CLASP_RELAY_URL / SPACES_ENDPOINT with the host address, then secrets:
-sed -i "s|^SESSION_PASSWORD=.*|SESSION_PASSWORD=$(openssl rand -hex 32)|" .env
-sed -i "s|^GARAGE_RPC_SECRET=.*|GARAGE_RPC_SECRET=$(openssl rand -hex 32)|" .env
-sed -i "s|^GARAGE_ADMIN_TOKEN=.*|GARAGE_ADMIN_TOKEN=$(openssl rand -base64 32)|" .env
-sudo mkdir -p /data/games/app /data/games/garage/meta /data/games/garage/data /data/games/caddy
+cp .env.example .env        # non-secret: addresses, data and secrets directories
+mkdir -p /data/games/app /data/games/garage/meta /data/games/garage/data /data/games/caddy
 docker compose --env-file .env build
 docker compose --env-file .env up -d garage
-./init-garage.sh                      # layout, bucket, app key -> .env, website mode
+./init-garage.sh            # layout, bucket, imports the app key from app.env, website mode
 GAMES_HTTP_BIND=127.0.0.1 docker compose --env-file .env up -d   # private first boot
 ```
 
