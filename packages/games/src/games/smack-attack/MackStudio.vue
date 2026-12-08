@@ -31,14 +31,43 @@ type VoiceAudition = {
   audio: string
   delivery: string
   rightsStatus: string
+  generationSettings?: {
+    seed: number
+    device: string
+    dtype: string
+    attentionImplementation: string
+    stochasticParameters: string
+    libraryVersions: Record<string, string | null>
+    voiceDesignPrompt: string | null
+  }
+}
+type VoiceIdentityAudit = {
+  status: string
+  report?: string
+  model?: string
+  device?: string
+  humanReviewRequired?: boolean
 }
 type VoiceAuditionManifest = {
   format: 'mack-studio-voice-auditions'
   version: number
   normalization: { targetIntegratedLufs: number; samplePeakCeilingDbfs: number }
+  identityAudit?: VoiceIdentityAudit
   items: VoiceAudition[]
 }
+type IdentityAuditReport = {
+  comparisons: Array<{
+    engine: string
+    voiceA: string
+    voiceB: string
+    matchingLines: number
+    meanCosineSimilarity: number | null
+    screeningResult: string
+  }>
+  thresholds: { warning: string }
+}
 const voiceManifest = ref<VoiceAuditionManifest | null>(null)
+const identityAuditReport = ref<IdentityAuditReport | null>(null)
 const voiceMessage = ref('Looking for local model audition files…')
 const auditionVolume = ref(1)
 const audioMusic = ref(0.42)
@@ -104,7 +133,7 @@ async function randomDialogue() {
   }
   const sample = samples[Math.floor(Math.random() * samples.length)]!
   subtitle.value = sample.text
-  const played = await audio.playVoiceAsset(`/audio/smack-attack/auditions/${sample.audio}`)
+  const played = await audio.playVoiceAsset(`/api/dev/mack-studio/auditions/${sample.audio}`)
   voiceMessage.value = played
     ? `Random line · ${sample.voiceName} · ${sample.engine} · ${sample.model}`
     : `Could not load ${sample.engine} audio at ${sample.audio}. No speech fallback was used.`
@@ -126,11 +155,15 @@ async function loadPack(event: Event) {
 }
 onMounted(async () => {
   try {
-    const response = await fetch('/audio/smack-attack/auditions/manifest.json', { cache: 'no-store' })
+    const response = await fetch('/api/dev/mack-studio/auditions/manifest.json', { cache: 'no-store' })
     if (!response.ok) throw new Error('manifest not found')
     const manifest = await response.json() as VoiceAuditionManifest
     if (manifest.format !== 'mack-studio-voice-auditions' || !Array.isArray(manifest.items)) throw new Error('invalid manifest')
     voiceManifest.value = manifest
+    if (manifest.identityAudit?.report) {
+      const auditResponse = await fetch(`/api/dev/mack-studio/auditions/${manifest.identityAudit.report}`, { cache: 'no-store' })
+      if (auditResponse.ok) identityAuditReport.value = await auditResponse.json() as IdentityAuditReport
+    }
     voiceMessage.value = `${manifest.items.length} local audition clips loaded. All clips are identified by their actual model and engine.`
   } catch {
     voiceMessage.value = 'No local expressive-model clips are loaded yet. Studio will not substitute Kokoro or browser speech.'
@@ -156,7 +189,7 @@ watch(auditionVolume, (volume) => {
       <MackCharacter v-if="showCharacter && previewPhase !== 'opening-sequence'" :state="costume" :expression="expression" :talking="talking" :reaction="/smack/.test(previewPhase) ? 'smack' : /winner|correct/.test(previewPhase) ? 'win' : 'idle'" :subtitle="subtitle" />
       <div v-if="previewPhase === 'mack-madness'" class="madness-preview"><MackHand /><p>RETURN OF THE…</p><h2>MACK MADNESS</h2><strong>{{ madness.item }}</strong><div>{{ madness.trueLabel }} <b>OR</b> {{ madness.falseLabel }}</div><small>{{ madness.verificationStatus }} · {{ madness.provenance?.[0]?.url ?? 'No source review recorded' }}</small><div><button @click="previewMadness(madnessIndex - 1)">Previous challenge</button><button @click="previewMadness(madnessIndex + 1)">Next challenge</button></div></div>
       <template v-else-if="previewPhase !== 'opening-sequence'">
-        <div class="logo-sample" :class="logoVariant"><span v-if="logoVariant === 'block'">S’MACK<br />ATTACK</span><span v-else-if="logoVariant === 'neon'">S’MACK ATTACK</span><span v-else>S’Mack Attack!</span></div>
+        <div class="logo-sample" :class="logoVariant"><span v-if="logoVariant === 'block'">TRIVIA<br />TAKEDOWN</span><span v-else-if="logoVariant === 'neon'">TRIVIA TAKEDOWN</span><span v-else>Trivia Takedown</span></div>
         <h2>{{ question.title ?? question.prompt }}</h2>
         <div class="choice-preview"><span v-for="(choice, i) in question.choices" :key="i" :class="{ answer: i === question.correct }">{{ String.fromCharCode(65 + i) }} · {{ choice }}</span></div>
         <div class="film-count">{{ questionIndex + 1 }} / {{ QUESTION_BANK.length }} classic · {{ MACKBACK_BANK.length }} MackBack · {{ VERIFIED_MACK_MADNESS_BANK.length }} verified Mack Madness of {{ MACK_MADNESS_BANK.length }}</div>
@@ -164,7 +197,7 @@ watch(auditionVolume, (volume) => {
       </template>
     </section>
     <section class="controls">
-      <fieldset class="voice-auditions"><legend>Expressive voice auditions</legend><p class="verified">Qwen3-TTS VoiceDesign · Qwen3-TTS CustomVoice · Chatterbox Turbo · local cached WAVs only. ElevenLabs v4 skipped: no configured API key.</p><label>Audition playback volume <input v-model.number="auditionVolume" type="range" min="0" max="1" step=".05" /></label><p role="status">{{ voiceMessage }}</p><div v-for="voice in voiceGroups" :key="voice.id" class="voice-card"><div class="voice-card-title"><b>{{ voice.name }}</b><span>{{ voice.samples.length }} clips</span></div><p v-if="!voice.samples.length" class="verified">Waiting for local model renders</p><article v-for="sample in voice.samples" :key="sample.id" class="voice-sample"><div><b>{{ sample.engine }}</b> · <code>{{ sample.model }}</code><span v-if="sample.speaker"> · speaker {{ sample.speaker }}</span></div><p>{{ sample.text }}</p><small>{{ sample.delivery }} · {{ sample.rightsStatus }}</small><audio controls preload="none" :src="`/audio/smack-attack/auditions/${sample.audio}`" @play="($event.target as HTMLAudioElement).volume = auditionVolume" /></article></div></fieldset>
+      <fieldset class="voice-auditions"><legend>Expressive voice auditions</legend><p class="verified">Qwen3-TTS VoiceDesign · Qwen3-TTS CustomVoice · Chatterbox Turbo · private local cache via development-only endpoint. ElevenLabs v4 skipped: no configured API key.</p><label>Audition playback volume <input v-model.number="auditionVolume" type="range" min="0" max="1" step=".05" /></label><p role="status">{{ voiceMessage }}</p><p class="audit-status">Voice identity audit: {{ voiceManifest?.identityAudit?.status ?? 'not run; matching lines are required before candidates can be described as distinct' }}<span v-if="voiceManifest?.identityAudit?.humanReviewRequired"> · Human listening review required</span></p><ul v-if="identityAuditReport" class="identity-results"><li v-for="(pair, index) in identityAuditReport.comparisons" :key="`${pair.engine}-${index}`"><b>{{ pair.engine }}</b> · {{ pair.voiceA }} vs {{ pair.voiceB }} · mean similarity {{ pair.meanCosineSimilarity ?? 'n/a' }} across {{ pair.matchingLines }} matching lines · {{ pair.screeningResult }}</li></ul><small v-if="identityAuditReport" class="audit-warning">{{ identityAuditReport.thresholds.warning }}</small><div v-for="voice in voiceGroups" :key="voice.id" class="voice-card"><div class="voice-card-title"><b>{{ voice.name }}</b><span>{{ voice.samples.length }} clips</span></div><p v-if="!voice.samples.length" class="verified">Waiting for local model renders</p><article v-for="sample in voice.samples" :key="sample.id" class="voice-sample"><div><b>{{ sample.engine }}</b> · <code>{{ sample.model }}</code><span v-if="sample.speaker"> · speaker {{ sample.speaker }}</span></div><p>{{ sample.text }}</p><small>{{ sample.delivery }} · {{ sample.rightsStatus }}</small><small v-if="sample.generationSettings?.voiceDesignPrompt">VoiceDesign prompt: {{ sample.generationSettings.voiceDesignPrompt }}</small><small v-if="sample.generationSettings">Seed {{ sample.generationSettings.seed }} · {{ sample.generationSettings.device }} / {{ sample.generationSettings.dtype }} · {{ sample.generationSettings.attentionImplementation }} · {{ sample.generationSettings.stochasticParameters }} · {{ Object.entries(sample.generationSettings.libraryVersions).filter(([, version]) => version).map(([name, version]) => `${name} ${version}`).join(', ') }}</small><audio controls preload="none" :src="`/api/dev/mack-studio/auditions/${sample.audio}`" @play="($event.target as HTMLAudioElement).volume = auditionVolume" /></article></div></fieldset>
       <fieldset><legend>Opening concepts</legend><label>Randomized intro mode <select v-model="openingMode"><option value="random">Random concept</option><option value="loading">Fake trivia loading screen</option><option value="survey">Survey board bait-and-switch</option></select></label><button @click="previewOpening">Play full opening</button><label>Unfinalized logo study <select v-model="logoVariant"><option value="classic">Warm wordmark</option><option value="block">Stacked block title</option><option value="neon">Neon title</option></select></label><button @click="randomDialogue">Play randomized Mack line</button><button @click="televisionPresentation = !televisionPresentation">{{ televisionPresentation ? 'Hide TV framing' : 'Full TV gameplay view' }}</button><button @click="episodePreview = !episodePreview">{{ episodePreview ? 'Exit scripted episode' : 'Play continuous scripted episode' }}</button></fieldset>
       <fieldset><legend>Animation cues</legend><div class="grid"> <button v-for="name in animations" :key="name" @click="name === 'Mack Madness' ? previewMadness(0) : preview(name)">{{ name }}</button></div><div class="row"><button @click="audio.play('slap-soft')">Soft slap</button><button @click="audio.play('slap-room')">Room slap</button><button @click="audio.play('slap-studio')">Studio slap</button></div></fieldset>
       <fieldset><legend>Question audition</legend><label>Library <select v-model="questionShelf"><option value="verified-classic">Verified classic starter</option><option value="verified-mackback">Verified MackBack</option><option value="research-library">Research library (unverified items marked)</option></select></label><div class="row"><button @click="questionIndex = (questionIndex + auditionQuestions.length - 1) % auditionQuestions.length">Previous</button><select v-model.number="questionIndex"><option v-for="(item, i) in auditionQuestions" :key="item.id" :value="i">{{ String(i + 1).padStart(3, '0') }} · {{ item.category }} · {{ item.verificationStatus }} — {{ item.prompt }}</option></select><button @click="questionIndex = (questionIndex + 1) % auditionQuestions.length">Next</button></div><p>{{ question.explanation }}</p><p class="verified">{{ question.verificationStatus }} · {{ question.provenance?.map((source) => source.url).join(' · ') || 'No source review recorded' }}</p><label class="pack">Import rights-confirmed question pack <input type="file" accept="application/json,.json" @change="loadPack" /></label><p role="status">{{ packMessage }}</p></fieldset>
@@ -179,5 +212,5 @@ watch(auditionVolume, (volume) => {
 .studio{max-width:1150px;margin:auto;padding:22px;color:#F5F7F8;background:#181F24;border-radius:22px;font:500 14px/1.45 system-ui,sans-serif}.studio header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.studio h1{margin:0;font-size:34px}.eyebrow,.cue{color:#FFB83D;font-size:11px;font-weight:900;letter-spacing:.18em}.stage{position:relative;overflow:hidden;display:grid;justify-items:center;gap:10px;min-height:420px;margin:18px 0;padding:20px;border-radius:18px;background:radial-gradient(ellipse at 50% 25%,#26343B,#101518 75%);text-align:center}.film{position:absolute;inset:0;pointer-events:none;opacity:.18;background:repeating-linear-gradient(0deg,transparent 0 3px,#000 4px 5px)}.stage>*:not(.film){z-index:1}.stage h2{max-width:36ch;margin:0;font-size:clamp(22px,3vw,36px)}.choice-preview{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:min(780px,100%)}.choice-preview span{padding:8px;border-radius:9px;background:#fff2}.choice-preview .answer{outline:2px solid #36C98F}.film-count,.note{color:#A1AEB6}.controls{display:grid;grid-template-columns:1fr 1.5fr;gap:12px}.controls fieldset{min-width:0;padding:14px;border:1px solid #fff3;border-radius:12px}.controls legend{color:#FFB83D;font-weight:900}.controls label{display:inline-flex;flex-direction:column;gap:4px;margin:6px 10px 6px 0}.controls select,.controls button{max-width:100%;padding:8px 10px;border:1px solid #fff3;border-radius:8px;background:#222B32;color:#fff;font:inherit}.controls button{cursor:pointer}.controls button:hover{background:#34434B}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.grid button{text-transform:capitalize}.row select{flex:1}.note{font-size:12px}@media(max-width:750px){.controls{grid-template-columns:1fr}.choice-preview{grid-template-columns:1fr}.studio header{align-items:flex-start;flex-direction:column}}
 .pack{display:flex;align-items:center;gap:8px;margin-top:10px;color:#FFB83D}.pack input{max-width:100%;font:inherit;color:#fff}.controls fieldset>p[role=status]{min-height:1.4em;color:#A1AEB6;font-size:12px}.verified{overflow-wrap:anywhere;color:#A1AEB6;font-size:11px}
 .stage.television{border:clamp(9px,2vw,22px) solid #202A30;border-radius:34px;box-shadow:inset 0 0 0 3px #aaa2,0 15px 45px #000b;background:radial-gradient(ellipse at 50% 25%,#26343B,#101518 75%);min-height:470px}.stage.television:after{content:'MACK STUDIO · TV PRESENTATION STUDY';position:absolute;bottom:7px;left:50%;translate:-50% 0;color:#fff7;font-size:9px;font-weight:900;letter-spacing:.16em}.logo-sample{max-width:90%;font-size:clamp(38px,8vw,82px);font-weight:1000;line-height:.9;letter-spacing:-.06em;color:#FFB83D;text-shadow:0 5px #702744}.logo-sample.block{padding:10px 22px;border:5px solid #FFB83D;background:#d8325b;color:#fff;letter-spacing:.05em;transform:rotate(-3deg)}.logo-sample.neon{color:#fff;text-shadow:0 0 8px #20D6CD,0 0 24px #20D6CD,0 0 40px #FFB83D;letter-spacing:.12em}.madness-preview{position:relative;z-index:1;display:grid;justify-items:center;gap:8px;padding:14px}.madness-preview .mack-hand{position:absolute;right:-50px;top:-70px;width:150px;opacity:.28;rotate:15deg}.madness-preview p{margin:0;color:#FFB83D;letter-spacing:.18em;font-weight:900}.madness-preview h2{color:#FFB83D}.madness-preview strong{font-size:clamp(28px,5vw,54px)}.madness-preview small{max-width:65ch;overflow-wrap:anywhere;color:#A1AEB6}.madness-preview>div{display:flex;gap:8px}.count-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #fff2;font-size:12px}.count-row span{white-space:nowrap;color:#A1AEB6}.controls input[type=range]{accent-color:#FFB83D}.studio .opening{width:100%;min-height:330px;border-radius:10px}.studio .opening-loading{min-height:330px}.controls fieldset>label:has(input[type=checkbox]){display:flex;flex-direction:row;align-items:center}.controls fieldset>p{color:#A1AEB6;font-size:12px}
-.voice-auditions{grid-column:1/-1}.voice-card{margin-top:12px;padding:10px;border:1px solid #fff2;border-radius:10px}.voice-card-title{display:flex;justify-content:space-between;color:#20D6CD}.voice-card-title span,.voice-sample small{color:#A1AEB6}.voice-sample{display:grid;gap:4px;margin-top:8px;padding:10px;border-radius:8px;background:#101518}.voice-sample code{overflow-wrap:anywhere;color:#FFB83D;font-size:10px}.voice-sample p{margin:0;color:#F5F7F8}.voice-sample small{font-size:10px}.voice-sample audio{width:100%;height:38px}
+.voice-auditions{grid-column:1/-1}.voice-card{margin-top:12px;padding:10px;border:1px solid #fff2;border-radius:10px}.voice-card-title{display:flex;justify-content:space-between;color:#20D6CD}.voice-card-title span,.voice-sample small,.audit-warning{color:#A1AEB6}.voice-sample{display:grid;gap:4px;margin-top:8px;padding:10px;border-radius:8px;background:#101518}.voice-sample code{overflow-wrap:anywhere;color:#FFB83D;font-size:10px}.voice-sample p{margin:0;color:#F5F7F8}.voice-sample small,.audit-status,.audit-warning{font-size:10px}.identity-results{max-height:240px;overflow:auto;color:#F5F7F8;font-size:11px}
 </style>

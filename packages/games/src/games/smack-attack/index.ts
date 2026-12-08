@@ -23,7 +23,7 @@ const DEFAULT_CELLAR_QUESTIONS = VERIFIED_STARTER_BANK.map((q) => ({ cat: q.cate
 export const smackAttack = defineGame({
   manifest: {
     id: 'smack-attack',
-    name: 'S’Mack Attack!',
+    name: 'Trivia Takedown',
     version: '1.0.0',
     description: 'Trivia with an attitude. Mack has questions, a cartoon hand, and no inside voice.',
     author: 'Tinzia Labs',
@@ -35,7 +35,7 @@ export const smackAttack = defineGame({
   blocks: [cellarBlock],
   components: { Host: MackAttackHost, Player: MackAttackPlayer },
   defaultConfig: {
-    title: 'S’Mack Attack!',
+    title: 'Trivia Takedown',
     rounds: [{ block: 'cellar', content: { qPerGame: 10, answerTime: 20, questions: DEFAULT_CELLAR_QUESTIONS.slice(0, 10), finalCats: [] } }],
   },
   contentPool: {
@@ -82,7 +82,7 @@ export const smackAttack = defineGame({
       }
     }).filter((q): q is NonNullable<typeof q> => q !== null)
     return {
-      title: 'S’Mack Attack!',
+      title: 'Trivia Takedown',
       rounds: [{ block: 'cellar', content: { qPerGame: Math.min(opts?.rounds ?? 10, Math.max(1, questions.length)), answerTime: 20, questions: questions.length ? questions : DEFAULT_CELLAR_QUESTIONS, finalCats: [] } }],
     }
   },

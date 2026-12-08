@@ -65,7 +65,7 @@ onBeforeUnmount(() => { clearTimer(); cancelSpeech(); audio.stop() })
 
 <template>
   <section class="episode">
-    <header><span>S’MACK ATTACK · SCRIPTED REVIEW CUT</span><b>{{ String(current + 1).padStart(2, '0') }} / {{ cues.length }}</b></header>
+    <header><span>TRIVIA TAKEDOWN · SCRIPTED REVIEW CUT</span><b>{{ String(current + 1).padStart(2, '0') }} / {{ cues.length }}</b></header>
     <div class="screen" :class="screenClass" :key="current">
       <OpeningSequence v-if="cue.kind === 'opening'" mode="random" :music-volume="musicVolume" :narration-volume="narrationVolume" :effects-volume="effectsVolume" />
       <template v-else-if="cue.kind === 'players'"><p class="kicker">TONIGHT’S CONTESTANTS</p><h1 class="players"><span>RILEY</span><span>CASEY</span><span>JORDAN</span></h1></template>
@@ -77,7 +77,7 @@ onBeforeUnmount(() => { clearTimer(); cancelSpeech(); audio.stop() })
       <template v-else-if="cue.kind === 'return'"><p class="return">RETURN OF THE…</p><MackHand class="return-hand" /></template>
       <template v-else-if="cue.kind === 'madness' || cue.kind === 'challenge'"><p class="return">MACK MADNESS</p><h1>{{ cue.kind === 'challenge' ? challenge.item : 'RAPID FIRE' }}</h1><div class="choices"><span>{{ challenge.trueLabel }}</span><b>OR</b><span>{{ challenge.falseLabel }}</span></div><MackHand class="madness-hand" /></template>
       <template v-else-if="cue.kind === 'winner'"><p class="kicker">THE CHAMPION</p><h1 class="champion">RILEY</h1><b>6,450 POINTS</b><MackHand class="winner-hand" /><strong class="confetti">✦ ✧ ✦ ✧ ✦</strong></template>
-      <template v-else><p class="credits-title">S’MACK ATTACK!</p><h1>THANKS FOR PLAYING</h1><p>Hosted by Mack · Questions by Tinzia · Music by the tiny synth orchestra</p></template>
+      <template v-else><p class="credits-title">TRIVIA TAKEDOWN</p><h1>THANKS FOR PLAYING</h1><p>Hosted by Mack · Questions by Tinzia · Music by the tiny synth orchestra</p></template>
     </div>
     <div class="caption"><b>{{ cue.title }}</b><span>{{ narration }}</span></div>
     <div class="transport"><button @click="previous">◀ Previous</button><button @click="isPlaying ? pause() : play()">{{ isPlaying ? 'Pause' : 'Play episode' }}</button><button @click="replay">Replay from start</button><button @click="next">Next ▶</button><label>Animation timing <input v-model.number="cueDuration" type="range" min="1600" max="8000" step="400" /><small>{{ (cueDuration / 1000).toFixed(1) }}s / scene</small></label></div>

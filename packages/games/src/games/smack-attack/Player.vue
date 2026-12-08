@@ -74,11 +74,11 @@ function madness(choice: number) {
 <template>
   <div class="phone" :class="{ retro: show?.hostState === 'retro' }" aria-live="polite">
     <div v-if="!room.ready.value" class="center"><h2>Joining the show…</h2></div>
-    <div v-else-if="room.phase.value === 'lobby'" class="center"><span class="eyebrow">S’MACK ATTACK!</span><h2>You’re in</h2><p>Keep this open. Mack has trivia, a retro surprise and one very large hand.</p><p class="score" v-if="room.isDriver.value">You’re the show runner. Start from the big screen when everyone is ready.</p></div>
+    <div v-else-if="room.phase.value === 'lobby'" class="center"><span class="eyebrow">TRIVIA TAKEDOWN</span><h2>You’re in</h2><p>Keep this open. Mack has trivia, a retro surprise and one very large hand.</p><p class="score" v-if="room.isDriver.value">You’re the show runner. Start from the big screen when everyone is ready.</p></div>
     <template v-else-if="room.phase.value === 'results' && room.results.value"><GameResults :results="room.results.value as any" :me="myId" compact /><a href="/" class="back">Back to games</a></template>
     <div v-else-if="!show" class="center"><h2>Waiting for Mack…</h2><p>Keep the phone awake. The show will appear here.</p></div>
     <template v-else>
-      <header class="top"><span class="eyebrow">{{ show.phase === 'mackback' ? '⏪ MACKBACK' : show.phase === 'finale' ? 'MACK MADNESS' : 'S’MACK ATTACK!' }}</span><span v-if="meRow" class="score">{{ meRow.score.toLocaleString() }} pts</span></header>
+      <header class="top"><span class="eyebrow">{{ show.phase === 'mackback' ? '⏪ MACKBACK' : show.phase === 'finale' ? 'MACK MADNESS' : 'TRIVIA TAKEDOWN' }}</span><span v-if="meRow" class="score">{{ meRow.score.toLocaleString() }} pts</span></header>
       <template v-if="inQuestion && show.question">
         <p class="category">{{ show.question.category }} · {{ show.question.bonus ? 'Bonus' : `Question ${show.question.index}` }}</p>
         <h1>{{ show.question.prompt }}</h1>

@@ -7,7 +7,7 @@
       <nav aria-label="About"><h2>About</h2><NuxtLink to="/about">About / Open Source</NuxtLink><a href="https://github.com/Tinzia-Labs/Games">Source</a><a href="https://github.com/Tinzia-Labs/Games/issues">Issues</a></nav>
       <nav aria-label="Support"><h2>Support</h2><NuxtLink to="/support">Support Games</NuxtLink><NuxtLink to="/privacy">Privacy</NuxtLink><NuxtLink to="/terms">Terms</NuxtLink></nav>
     </div>
-    <div class="footer-note"><span>Games by Tinzia-Labs</span><span>Built on Doot Games · <NuxtLink to="/about#upstream">Upstream credits</NuxtLink></span><a href="https://github.com/Tinzia-Labs/Games/releases">Releases</a></div>
+    <div class="footer-note"><span>Games by Tinzia-Labs</span><NuxtLink to="/about#upstream">Open-source credits</NuxtLink><a href="https://github.com/Tinzia-Labs/Games/releases">Releases</a></div>
   </footer>
 </template>
 

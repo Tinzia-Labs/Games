@@ -11,7 +11,7 @@ import {
 } from './logic'
 import { MACKBACK_BANK, MACK_MADNESS_BANK, QUESTION_BANK, VERIFIED_MACKBACK_BANK, VERIFIED_MACK_MADNESS_BANK, VERIFIED_STARTER_BANK, questionCountsByCategory } from './questions'
 
-describe('S’Mack Attack rules', () => {
+describe('Trivia Takedown rules', () => {
   it('parses prefixed relay keys for sabotage and finale events', () => {
     expect(parseSmackEventKey('smack/r-1/attacker/target')).toEqual({ turnId: 'r-1', attacker: 'attacker', target: 'target' })
     expect(parseMadnessEventKey('madness/3/player-1')).toEqual({ index: 3, playerId: 'player-1' })

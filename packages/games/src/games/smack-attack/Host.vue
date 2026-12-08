@@ -42,7 +42,7 @@ function start() {
   <div v-else-if="room.phase.value === 'lobby'" class="lobby">
     <section class="panel ticket"><RoomTicket :code="room.code.value" :url="joinUrl" /><div class="host-voice">MACK IS OFFSCREEN<br /><span>THE HAND IS NOT</span><MackHand /></div></section>
     <section class="panel roster">
-      <p class="eyebrow">TINZIA ORIGINALS · COMEDY TRIVIA</p><h1>S’Mack Attack!</h1><p class="desc">Trivia with an attitude. Mack is an invisible host with a very visible hand.</p>
+      <p class="eyebrow">TINZIA ORIGINALS · COMEDY TRIVIA</p><h1>Trivia Takedown</h1><p class="desc">A fast comedy quiz hosted by an invisible smartass and his very visible hand.</p>
       <div class="roster-heading"><b>Contestants</b><span>{{ room.players.value.length }} checked in</span></div><RosterChips :players="room.players.value" /><p class="hint">Default play uses 10 source-verified original questions and 2 verified MackBacks. The larger research library is audition-only until reviewed.</p>
       <div class="settings">
         <label v-if="roundConfig">{{ roundConfig.label }} <select v-model.number="roundConfig.value"><option v-for="n in 6" :key="n" :value="n + 4">{{ n + 4 }}</option></select></label>
@@ -69,7 +69,7 @@ function start() {
 
   <main v-else class="stage" :class="[`phase-${show?.phase ?? 'opening'}`, { retro: show?.hostState === 'retro', 'no-motion': skipMotion }]" aria-live="polite">
     <div class="grain" />
-    <header class="hud"><span class="brand">S’MACK ATTACK!</span><span v-if="show?.question" class="round">{{ show.question.bonus ? 'MACKBACK' : `QUESTION ${show.question.index} / ${show.question.total}` }}</span><span v-if="remaining != null" :key="remaining" class="clock countdown">{{ remaining }}</span><button class="sound" type="button" @click="toggleMute">{{ muted ? '🔇' : '🔊' }}</button></header>
+    <header class="hud"><span class="brand">TRIVIA TAKEDOWN</span><span v-if="show?.question" class="round">{{ show.question.bonus ? 'MACKBACK' : `QUESTION ${show.question.index} / ${show.question.total}` }}</span><span v-if="remaining != null" :key="remaining" class="clock countdown">{{ remaining }}</span><button class="sound" type="button" @click="toggleMute">{{ muted ? '🔇' : '🔊' }}</button></header>
     <section v-if="show" class="spotlight">
       <div v-if="show.phase === 'commercial'" class="commercial"><div class="ad-label">A WORD FROM OUR FICTIONAL SPONSOR</div><h1>{{ show.caption }}</h1><div class="ad-sticker">SNACKS<br />EVENTUALLY™</div></div>
       <div v-else-if="show.phase === 'opening'" class="title-card"><OpeningSequence :key="show.phase" :reduced-motion="skipMotion" :music-volume="musicVolume" :narration-volume="narrationVolume" :effects-volume="effectsVolume" /><div class="player-roll"><span v-for="(entrant,i) in show.scores" :key="entrant.id" :style="{animationDelay:`${i * .12}s`}">{{ entrant.name }}</span></div></div>

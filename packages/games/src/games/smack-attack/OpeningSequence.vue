@@ -58,7 +58,7 @@ function start() {
     later(1300, () => { step.value = 1; audio.play('slap-room') })
     later(1750, () => { step.value = 2 })
     for (let i = 0; i < 4; i++) later(1900 + i * 620, () => { slots.value[i] = 'MACK'; audio.play('transition') })
-    later(4650, () => { step.value = 2; heading.value = 'S’MACK ATTACK'; say(surveyLines[Math.floor(Math.random() * surveyLines.length)]!); audio.play('winner') })
+    later(4650, () => { step.value = 2; heading.value = 'TRIVIA TAKEDOWN'; say(surveyLines[Math.floor(Math.random() * surveyLines.length)]!); audio.play('winner') })
   }
 }
 onMounted(start)
@@ -76,7 +76,7 @@ defineExpose({ replay: start })
       </div>
       <div v-if="step === 1" class="mack-interrupt"><span>MACK INTERRUPTS</span><p>{{ chosenLine }}</p></div>
       <div v-if="step === 2" class="impact"><MackHand /><span>WHAP!</span></div>
-      <div v-if="step === 3" class="title-reveal"><p>TRIVIA WITH AN ATTITUDE</p><h1>S’Mack Attack</h1><span>THE SHOW STARTS NOW</span></div>
+      <div v-if="step === 3" class="title-reveal"><p>COMEDY TRIVIA · HOSTED BY MACK</p><h1>Trivia Takedown</h1><span>THE SHOW STARTS NOW</span></div>
     </template>
     <template v-else>
       <div class="survey-board">

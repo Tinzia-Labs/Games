@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import MackStudio from '../../../../../packages/games/src/games/smack-attack/MackStudio.vue'
 
-useHead({ title: 'Mack Studio · S’Mack Attack' })
+useHead({ title: 'Mack Studio · Trivia Takedown' })
 </script>
 
 <template>

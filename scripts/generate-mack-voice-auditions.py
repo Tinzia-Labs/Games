@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Generate private, local Mack auditions with Qwen3-TTS and Chatterbox Turbo.
 
-This script intentionally writes its output under an ignored public/audio folder
-so Mack Studio can play local files without committing or publishing them. It
-does not use a hosted TTS API, Kokoro, or browser speech synthesis.
+This script writes into the web app's ignored .data directory. Mack Studio's
+development-only endpoint serves the local files; production builds cannot.
+It does not use a hosted TTS API, Kokoro, or browser speech synthesis.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.metadata
 import json
 from pathlib import Path
+import subprocess
+from urllib.error import URLError
+from urllib.request import urlopen
 
-OUT_DEFAULT = Path("apps/web/public/audio/smack-attack/auditions")
+OUT_DEFAULT = Path("apps/web/.data/mack-auditions")
 QWEN_DESIGN = "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign"
 QWEN_CUSTOM = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
 CHATTERBOX = "ResembleAI/chatterbox-turbo"
@@ -86,7 +91,9 @@ def main() -> None:
     parser.add_argument("--engines", default="qwen-design,qwen-custom,chatterbox",
                         help="Comma-separated: qwen-design,qwen-custom,chatterbox")
     parser.add_argument("--device", default="cuda:0", help="Torch device; defaults to existing RTX GPU")
+    parser.add_argument("--ollama-url", default="http://192.168.1.43:11434", help="Existing Ollama API used for a fail-closed workload check")
     parser.add_argument("--skip-existing", action="store_true", help="Reuse already rendered WAVs")
+    parser.add_argument("--seed", type=int, default=1337, help="Stable per-clip seed for repeatable auditions")
     args = parser.parse_args()
     engines = {engine.strip() for engine in args.engines.split(",") if engine.strip()}
     unknown = engines - {"qwen-design", "qwen-custom", "chatterbox"}
@@ -103,6 +110,29 @@ def main() -> None:
 
     if args.device.startswith("cuda") and not torch.cuda.is_available():
         raise SystemExit("CUDA is unavailable here; no CPU or browser-speech fallback is used. Run on the existing RTX 3090 host.")
+
+    if args.device.startswith("cuda"):
+        device_index = int(args.device.split(":", 1)[1]) if ":" in args.device else 0
+        props = torch.cuda.get_device_properties(device_index)
+        if "3090" not in props.name:
+            raise SystemExit(f"Expected the authorized RTX 3090; found {props.name}. No model loaded.")
+        try:
+            active = subprocess.run(
+                ["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader"],
+                check=True, capture_output=True, text=True, timeout=10,
+            ).stdout.strip()
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise SystemExit(f"Cannot verify GPU workload state; stopping before model load: {exc}") from exc
+        if active:
+            raise SystemExit(f"GPU compute workload already active; refusing to compete with it:\n{active}")
+        try:
+            with urlopen(f"{args.ollama_url.rstrip('/')}/api/ps", timeout=5) as response:
+                ollama = json.loads(response.read().decode("utf-8"))
+        except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"Cannot verify the existing Ollama workload at {args.ollama_url}; stopping before model load: {exc}") from exc
+        if ollama.get("models"):
+            loaded = ", ".join(model.get("name", "unknown model") for model in ollama["models"])
+            raise SystemExit(f"Ollama has a loaded model ({loaded}); refusing to compete with it.")
 
     qwen = None
     chatterbox = None
@@ -163,6 +193,11 @@ def main() -> None:
 
             for engine_id, model_id, speaker in jobs:
                 audio_path = args.out / f"{voice_id}__{engine_id}__{line_index:02d}-{line_id}.wav"
+                seed_key = f"{args.seed}:{voice_id}:{engine_id}:{line_id}"
+                clip_seed = int.from_bytes(hashlib.sha256(seed_key.encode("utf-8")).digest()[:4], "big")
+                torch.manual_seed(clip_seed)
+                if args.device.startswith("cuda"):
+                    torch.cuda.manual_seed_all(clip_seed)
                 if args.skip_existing and audio_path.exists():
                     pass
                 elif engine_id == "qwen-voice-design":
@@ -192,6 +227,21 @@ def main() -> None:
                     "speaker": speaker,
                     "audio": audio_path.name,
                     "delivery": delivery,
+                    "generationSettings": {
+                        "language": "English",
+                        "voiceDesignPrompt": voice["design"] if engine_id != "qwen-custom-voice" else None,
+                        "speakerPreset": speaker,
+                        "seed": clip_seed,
+                        "device": args.device,
+                        "dtype": "bfloat16" if args.device.startswith("cuda") else "float32",
+                        "attentionImplementation": "flash_attention_2" if args.device.startswith("cuda") else "eager",
+                        "stochasticParameters": "model defaults; not overridden",
+                        "libraryVersions": {
+                            "torch": importlib.metadata.version("torch"),
+                            "qwen-tts": importlib.metadata.version("qwen-tts") if engine_id.startswith("qwen-") else None,
+                            "chatterbox-tts": importlib.metadata.version("chatterbox-tts") if engine_id == "chatterbox-turbo" else None,
+                        },
+                    },
                     "loudnessNormalization": {"targetIntegratedLufs": TARGET_LUFS, "samplePeakCeilingDbfs": PEAK_LIMIT_DBFS},
                     "rightsStatus": "private audition only; verify output and preset voice provenance before redistribution",
                 })
@@ -202,6 +252,11 @@ def main() -> None:
         "version": 1,
         "generatedLocally": True,
         "device": args.device,
+        "seed": args.seed,
+        "identityAudit": {
+            "status": "pending",
+            "instructions": "Run scripts/audit-mack-voice-identities.py on these local WAVs before describing candidates as verified distinct voices.",
+        },
         "sampleRateIsPerFile": True,
         "normalization": {"targetIntegratedLufs": TARGET_LUFS, "samplePeakCeilingDbfs": PEAK_LIMIT_DBFS},
         "licenseReview": {

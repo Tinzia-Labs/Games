@@ -304,7 +304,7 @@ export function useSmackShow() {
   function finishResults(winner = standings.value[0]) {
     audio.stopMusic()
     const summary: StandardResults = {
-      headline: winner ? `${winner.name} took the S’Mack Attack!` : 'Mack ran out of questions',
+      headline: winner ? `${winner.name} took down Trivia Takedown!` : 'Mack ran out of questions',
       leaderboard: standings.value.map((row) => ({ id: row.id, name: row.name, score: row.score })),
       stats: [{ label: 'Regular questions', value: questionCount.value }, { label: 'MackBacks', value: episodeBonusCount }],
     }
@@ -326,7 +326,7 @@ export function useSmackShow() {
     episodeBonusCount = episode.bonuses.length
     questionCount.value = episode.regular.length
     room.host.start()
-    publish({ ...baseShow('opening', 'classic', 'Ladies, gentlemen, and people who clicked the wrong Wi‑Fi network: welcome to S’Mack Attack!') })
+    publish({ ...baseShow('opening', 'classic', 'Ladies, gentlemen, and people who clicked the wrong Wi‑Fi network: welcome to Trivia Takedown!') })
     await delay(7000)
     await playRegular(episode)
   }
