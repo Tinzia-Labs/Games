@@ -99,9 +99,12 @@ audience (`audience*`), and custom decks and pools (`decks-ref`, `pool-*`).
 
 ## Not tested here (owner actions or future work)
 
-- **First admin account:** pending; the owner creates it (see `SELF_HOSTING.md`).
-- **Real phones and TVs on the LAN, and iOS Safari audio playback:** pending until the
-  owner opens LAN access after admin creation. Server-side prerequisites (byte ranges,
+- **First admin account:** done 2026-12-08. The owner created it from the only allowlisted
+  workstation; `check-admins.sh` reported `{"users":1,"admins":1}` before LAN access opened.
+- **Controlled LAN access:** opened 2026-12-08 with `GAMES_ALLOW_FROM` set to the two home LAN
+  subnets. From another LAN host: `/api/health` → 200, and the `/clasp` WebSocket upgrade → 101.
+- **Real phones and TVs on the LAN, and iOS Safari audio playback:** pending owner testing on
+  the devices. Server-side prerequisites (byte ranges,
   MIME types, same-origin relay) are verified above.
 - **Cover-image uploads** (signed-in user, presigned browser PUT through Caddy to Garage):
   **not exercised** end to end; no smoke covers it. The storage routing is unit-tested,
