@@ -175,6 +175,8 @@ useDootSeo()
   .nav {
     order: 10;
     flex-basis: 100%;
+    min-width: 0;
+    max-width: 100%;
     justify-content: flex-start;
     flex-wrap: nowrap;
     overflow-x: auto;
