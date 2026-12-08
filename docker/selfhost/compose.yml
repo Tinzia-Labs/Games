@@ -88,6 +88,9 @@ services:
   caddy:
     image: caddy:2.11.9-alpine
     restart: unless-stopped
+    environment:
+      # Optional client allowlist (see Caddyfile); unset admits everyone.
+      GAMES_ALLOW_FROM: ${GAMES_ALLOW_FROM:-0.0.0.0/0 ::/0}
     mem_limit: 128m
     logging: *logging
     ports:

@@ -15,6 +15,17 @@
 		-Server
 	}
 
+	# Optional client allowlist: GAMES_ALLOW_FROM (space-separated IPs/CIDRs).
+	# Unset = everyone who can reach the bind address. Used for the private
+	# first-admin bootstrap (admit only the owner's workstation). `rewrite`
+	# runs before every `handle`, so nothing (app, relay, S3) is reachable
+	# from a denied address.
+	@denied not remote_ip {$GAMES_ALLOW_FROM:0.0.0.0/0 ::/0}
+	rewrite @denied /__denied
+	handle /__denied {
+		respond "Not available from this network yet." 403
+	}
+
 	# Same click-jacking policy as upstream: account/admin/editor pages may not
 	# be framed; /play and /host stay embeddable.
 	@noframe path /login* /oauth/* /account* /admin* /editor* /forgot-password* /reset-password*
