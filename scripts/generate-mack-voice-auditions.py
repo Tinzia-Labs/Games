@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib.metadata
+import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -136,6 +137,10 @@ def main() -> None:
 
     qwen = None
     chatterbox = None
+    attention_implementation = (
+        "flash_attention_2" if args.device.startswith("cuda") and importlib.util.find_spec("flash_attn")
+        else "sdpa" if args.device.startswith("cuda") else "eager"
+    )
 
     def get_qwen(model_id: str):
         nonlocal qwen
@@ -146,7 +151,7 @@ def main() -> None:
                 model_id,
                 device_map=args.device,
                 dtype=dtype,
-                attn_implementation="flash_attention_2" if args.device.startswith("cuda") else "eager",
+                attn_implementation=attention_implementation,
             )
             qwen._mack_model_id = model_id
         return qwen
@@ -234,7 +239,7 @@ def main() -> None:
                         "seed": clip_seed,
                         "device": args.device,
                         "dtype": "bfloat16" if args.device.startswith("cuda") else "float32",
-                        "attentionImplementation": "flash_attention_2" if args.device.startswith("cuda") else "eager",
+                        "attentionImplementation": attention_implementation,
                         "stochasticParameters": "model defaults; not overridden",
                         "libraryVersions": {
                             "torch": importlib.metadata.version("torch"),
