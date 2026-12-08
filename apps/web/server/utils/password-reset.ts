@@ -27,24 +27,24 @@ const esc = (s: string) =>
 /** The reset email. Plain wording, no tracking pixels or third-party assets. */
 export function resetEmail(to: string, url: string): MailMessage {
   const text = [
-    'Someone asked to reset the password for your Doot account.',
+    'Someone asked to reset the password for your Tinzia Games account.',
     '',
     'Choose a new password here (the link works once, for 1 hour):',
     url,
     '',
     "If that wasn't you, ignore this email. Your password stays the same.",
     '',
-    'Doot - https://doot.games',
+    'Games by Tinzia-Labs',
   ].join('\n')
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f6f4ef;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1d1b16">
 <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:14px;padding:28px">
-<p style="margin:0 0 16px;font-size:20px;font-weight:700">Reset your Doot password</p>
-<p style="margin:0 0 20px;line-height:1.5">Someone asked to reset the password for your Doot account. The button works once, for 1 hour.</p>
+<p style="margin:0 0 16px;font-size:20px;font-weight:700">Reset your Tinzia Games password</p>
+<p style="margin:0 0 20px;line-height:1.5">Someone asked to reset the password for your Tinzia Games account. The button works once, for 1 hour.</p>
 <p style="margin:0 0 24px"><a href="${esc(url)}" style="display:inline-block;background:#1d1b16;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px">Choose a new password</a></p>
 <p style="margin:0 0 8px;font-size:13px;color:#5c574c;line-height:1.5">Or paste this link into your browser:<br><span style="word-break:break-all">${esc(url)}</span></p>
 <p style="margin:16px 0 0;font-size:13px;color:#5c574c;line-height:1.5">If that wasn't you, ignore this email. Your password stays the same.</p>
 </div></body></html>`
-  return { to, subject: 'Reset your Doot password', text, html }
+  return { to, subject: 'Reset your Tinzia Games password', text, html }
 }
 
 /**

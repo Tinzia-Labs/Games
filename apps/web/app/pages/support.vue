@@ -7,31 +7,28 @@ import { DootLogo } from '@doot-games/ui'
     <div class="wrap support">
       <div class="hero">
         <DootLogo :size="64" />
-        <span class="kicker">Support Doot</span>
-        <h1>Made with love, <span class="hl">free for everyone</span>.</h1>
+        <span class="kicker">About</span>
+        <h1>Games by <span class="hl">Tinzia-Labs</span></h1>
         <p class="lead">
-          Doot is a labor of love for the community, for fellow nerds, for friends, for
-          the rooms full of people who just want to play something together. It's free to
-          host and free to play: no player caps, no paywalls, no accounts required.
+          Party games for the living room: put a game on the TV, everyone joins from their
+          phone with a short code. No app to install and no account needed to play.
         </p>
         <p class="lead">
-          We keep it that way on purpose. If Doot has made a party, a panel, a classroom,
-          or a quiet night in a little better, chipping in helps a lot. It keeps the
-          servers running, keeps the games free, lets us actually eat, and frees us up to
-          build more things for you to play with.
+          This site runs privately on our own hardware. Source, issues and roadmap live on
+          GitHub.
         </p>
         <div class="cta">
-          <a class="btn btn-primary btn-lg" href="https://ko-fi.com/hackbuild" target="_blank" rel="noopener">
-            &#9749; Buy us a Ko-fi
-          </a>
-          <a class="btn btn-ghost btn-lg" href="https://patreon.com/HackBuild" target="_blank" rel="noopener">
-            Support on Patreon
-          </a>
+          <a class="btn btn-primary btn-lg" href="https://github.com/Tinzia-Labs/Games" target="_blank" rel="noopener">Source on GitHub</a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/Tinzia-Labs/Games/issues" target="_blank" rel="noopener">Report an issue</a>
         </div>
         <p class="madeby">
-          Built by <b>Moheeb Zara</b> and <b>Danielle Marie Pereira</b> at
+          Built on the open-source
+          <a href="https://github.com/virgilvox/doot-games" target="_blank" rel="noopener" class="hl-link">Doot Games</a>
+          platform (MIT licence) by <b>Moheeb Zara</b> and <b>Danielle Marie Pereira</b> at
           <a href="https://hack.build" target="_blank" rel="noopener" class="hl-link">hack.build</a>.
-          Thank you for being here.
+          You can support the original creators on
+          <a href="https://ko-fi.com/hackbuild" target="_blank" rel="noopener" class="hl-link">Ko-fi</a> or
+          <a href="https://patreon.com/HackBuild" target="_blank" rel="noopener" class="hl-link">Patreon</a>.
         </p>
         <NuxtLink to="/explore" class="back">&larr; Back to the games</NuxtLink>
       </div>

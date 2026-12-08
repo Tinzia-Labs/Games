@@ -283,7 +283,7 @@ function endGame() {
 <template>
   <Stage>
     <template #bar>
-      <NuxtLink to="/" class="home-link" aria-label="Doot home"><DootLogo :size="40" /></NuxtLink>
+      <NuxtLink to="/" class="home-link" aria-label="Tinzia Games home"><DootLogo :size="40" /></NuxtLink>
       <div class="bar-right">
         <span class="chip">{{ playerCount }} {{ playerCount === 1 ? 'player' : 'players' }}</span>
         <span class="chip" :class="room.connected.value ? 'live' : 'dead'">

@@ -178,7 +178,7 @@ function runIntro() {
   const beats: Array<{ card: { kicker?: string; big: string; sub?: string }; say: string; hold: number; fx?: () => void }> = [
     {
       card: { kicker: 'TONIGHT AT THE', big: 'DOOT COMEDY CELLAR' },
-      say: 'Goooood evening, and welcome to the Doot Comedy Cellar!',
+      say: 'Goooood evening, and welcome to the Tinzia Comedy Cellar!',
       hold: 2600,
       fx: () => audio.value?.applause(),
     },

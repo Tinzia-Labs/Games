@@ -141,7 +141,7 @@ async function revokeOAuthAccess({ user }: { user: { id: string } }): Promise<vo
 }
 
 export const authOptions = {
-  appName: 'Doot',
+  appName: 'Tinzia Games',
   database: { dialect: new LibsqlDialect({ url: databaseUrl() }), type: 'sqlite' },
   secret,
   baseURL,

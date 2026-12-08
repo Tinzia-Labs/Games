@@ -17,10 +17,10 @@ import { gameCatalog } from '@doot-games/games/catalog'
 import { parseMarkdownGame, parseSheet } from '@doot-games/games/markdown'
 import { withMcpAuth } from 'better-auth/plugins'
 
-const SERVER_INFO = { name: 'doot', title: 'Doot', version: '0.1.0' }
+const SERVER_INFO = { name: 'tinzia-games', title: 'Tinzia Games', version: '0.1.0' }
 const DEFAULT_PROTOCOL = '2025-06-18'
 const BASE = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
-const KNOWN_THEMES = new Set(['doot', 'cutesie', 'cyber', 'professional', 'playful'])
+const KNOWN_THEMES = new Set(['doot', 'classic', 'cutesie', 'cyber', 'professional', 'playful'])
 
 /** Conventional deck columns for a typed remixable game, surfaced when an agent tries the
  *  single-column csv path on a multi-column game (it must save_deck + pass a deckId). */
@@ -50,11 +50,11 @@ function writeAllowed(userId: string): boolean {
   return b.count <= 30
 }
 
-const FORMAT_GUIDE = `Write a Doot party game as a Markdown spec, then validate_doot_game and save_game to add it to the user's Doot account. Output ONLY the spec when you show it, no code fences.
+const FORMAT_GUIDE = `Write a Tinzia Games party game as a Markdown spec, then validate_doot_game and save_game to add it to the user's Tinzia Games account. Output ONLY the spec when you show it, no code fences.
 
 == SHAPE ==
 # Game Title
-theme: doot                 (optional; one of: doot, cutesie, cyber, professional, playful)
+theme: doot                 (optional; one of: doot (house style), classic, cutesie, cyber, professional, playful)
 description: A one-liner.    (optional; shown on cards + the detail page, <=300 chars)
 visibility: private         (optional; private | unlisted | public. Default private. "public" lists it in discovery; "unlisted" = anyone with the link)
 remixable: no               (optional; yes/no. yes = others may copy it into their own editor)
@@ -190,36 +190,36 @@ const TOOLS = [
   {
     name: 'list_game_types',
     description:
-      'List the Doot game types. Some are ready-made games to remix; others are simple building blocks to fill with your own content.',
+      'List the Tinzia Games game types. Some are ready-made games to remix; others are simple building blocks to fill with your own content.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { title: 'List Doot game types', readOnlyHint: true },
+    annotations: { title: 'List Tinzia Games game types', readOnlyHint: true },
   },
   {
     name: 'doot_format_guide',
-    description: 'Get the Doot markdown game format. Read this, then write a game and check it with validate_doot_game.',
+    description: 'Get the Tinzia Games markdown game format. Read this, then write a game and check it with validate_doot_game.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { title: 'Read the Doot game format', readOnlyHint: true },
+    annotations: { title: 'Read the Tinzia Games game format', readOnlyHint: true },
   },
   {
     name: 'validate_doot_game',
     description:
-      'Validate a Doot game written in the markdown format. Returns the parsed title, theme, rounds, and any warnings to fix. Call until clean, then save_game.',
+      'Validate a Tinzia Games game written in the markdown format. Returns the parsed title, theme, rounds, and any warnings to fix. Call until clean, then save_game.',
     inputSchema: {
       type: 'object',
-      properties: { markdown: { type: 'string', description: 'The game spec in Doot markdown format.' } },
+      properties: { markdown: { type: 'string', description: 'The game spec in Tinzia Games markdown format.' } },
       required: ['markdown'],
       additionalProperties: false,
     },
-    annotations: { title: 'Validate a Doot game', readOnlyHint: true },
+    annotations: { title: 'Validate a Tinzia Games game', readOnlyHint: true },
   },
   {
     name: 'save_game',
     description:
-      "Save a Doot game (in the markdown format) to the signed-in user's account and return a link to open it. Validate it first. Game-level settings (description, visibility, remixable, coverImage, tags) can be set here OR in the spec header; an argument here overrides the header.",
+      "Save a Tinzia Games game (in the markdown format) to the signed-in user's account and return a link to open it. Validate it first. Game-level settings (description, visibility, remixable, coverImage, tags) can be set here OR in the spec header; an argument here overrides the header.",
     inputSchema: {
       type: 'object',
       properties: {
-        markdown: { type: 'string', description: 'The game spec in Doot markdown format.' },
+        markdown: { type: 'string', description: 'The game spec in Tinzia Games markdown format.' },
         title: { type: 'string', description: 'Optional title override.' },
         description: { type: 'string', description: 'Optional one-line description shown on cards + the detail page (<=300 chars).' },
         visibility: {
@@ -234,7 +234,7 @@ const TOOLS = [
       required: ['markdown'],
       additionalProperties: false,
     },
-    annotations: { title: 'Save a Doot game to the account', readOnlyHint: false },
+    annotations: { title: 'Save a Tinzia Games game to the account', readOnlyHint: false },
   },
   {
     name: 'list_my_games',
@@ -250,7 +250,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         gameId: { type: 'string', description: 'The id of the game to update (from list_my_games or save_game).' },
-        markdown: { type: 'string', description: 'The full new game spec in Doot markdown format.' },
+        markdown: { type: 'string', description: 'The full new game spec in Tinzia Games markdown format.' },
         title: { type: 'string', description: 'Optional title override.' },
         description: { type: 'string', description: 'Optional one-line description (<=300 chars).' },
         visibility: { type: 'string', enum: ['private', 'unlisted', 'public'], description: 'private | unlisted | public.' },
@@ -280,7 +280,7 @@ const TOOLS = [
         remixable: { type: 'boolean', description: 'If true, others may copy this game into their own editor.' },
         coverImage: { type: 'string', description: 'A cover image URL (host it with upload_image first); empty string clears it.' },
         tags: { type: 'array', items: { type: 'string' }, description: 'Up to 8 short discovery tags; empty array clears them.' },
-        theme: { type: 'string', enum: ['doot', 'cutesie', 'cyber', 'professional', 'playful'], description: 'Optional theme change.' },
+        theme: { type: 'string', enum: ['doot', 'classic', 'cutesie', 'cyber', 'professional', 'playful'], description: 'Optional theme change.' },
       },
       required: ['gameId'],
       additionalProperties: false,
@@ -335,7 +335,7 @@ const TOOLS = [
   {
     name: 'remix_game',
     description:
-      "Remix a pool-driven Doot flagship to play YOUR content. Attach a content deck to a game and it plays your content instead of the built-in pool (the host still shuffles + picks how many each play). PROMPT games (quip-clash, open-mic, backronym, most-likely, hivemind, sketch-spot, split-room, tier-list) take a single text column: give it as 'csv' (one prompt per line). TYPED games (fib-finder, ballpark, what-you-didnt-know, faker, mad-libs) need multiple columns, so save_deck first and pass its 'deckId'. See list_game_types for which games are remixable and their deck kind. Returns a link to host the remix.",
+      "Remix a pool-driven Tinzia Games flagship to play YOUR content. Attach a content deck to a game and it plays your content instead of the built-in pool (the host still shuffles + picks how many each play). PROMPT games (quip-clash, open-mic, backronym, most-likely, hivemind, sketch-spot, split-room, tier-list) take a single text column: give it as 'csv' (one prompt per line). TYPED games (fib-finder, ballpark, what-you-didnt-know, faker, mad-libs) need multiple columns, so save_deck first and pass its 'deckId'. See list_game_types for which games are remixable and their deck kind. Returns a link to host the remix.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -352,7 +352,7 @@ const TOOLS = [
   {
     name: 'upload_image',
     description:
-      'Host an image on Doot and get back a Doot URL. Send EITHER "data" (base64 image bytes, with or without a data: URI prefix; the way to upload art you generated/rendered yourself) OR "url" (a public https URL to fetch). Use the returned URL for a round "image:" field or as a game "coverImage" (then pass it to save_game/update_game/set_game_meta). PNG, JPEG, GIF, or WebP, up to 5MB. For a cover, make a LANDSCAPE 16:9 image (e.g. 1200x675) and see the COVER ART section of doot_format_guide for composition + crop-safe rules.',
+      'Host an image on Tinzia Games and get back a Tinzia Games URL. Send EITHER "data" (base64 image bytes, with or without a data: URI prefix; the way to upload art you generated/rendered yourself) OR "url" (a public https URL to fetch). Use the returned URL for a round "image:" field or as a game "coverImage" (then pass it to save_game/update_game/set_game_meta). PNG, JPEG, GIF, or WebP, up to 5MB. For a cover, make a LANDSCAPE 16:9 image (e.g. 1200x675) and see the COVER ART section of doot_format_guide for composition + crop-safe rules.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -368,7 +368,7 @@ const TOOLS = [
       minProperties: 1,
       additionalProperties: false,
     },
-    annotations: { title: 'Upload an image to Doot', readOnlyHint: false },
+    annotations: { title: 'Upload an image to Tinzia Games', readOnlyHint: false },
   },
 ]
 
@@ -714,7 +714,7 @@ async function callTool(name: string, args: Record<string, unknown>, userId: str
   }
   if (name === 'upload_image') {
     if (!writeAllowed(userId)) return text('Too many uploads in a short time. Wait a minute and try again.', true)
-    if (!isStorageConfigured()) return text('Image upload is not set up on this Doot instance.', true)
+    if (!isStorageConfigured()) return text('Image upload is not set up on this Tinzia Games instance.', true)
     const data = typeof args.data === 'string' ? args.data.trim() : ''
     const src = typeof args.url === 'string' ? args.url.trim() : ''
     let img: { contentType: string; bytes: Uint8Array }
@@ -764,7 +764,7 @@ async function handleRpc(msg: RpcMessage, userId: string): Promise<object | null
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER_INFO,
         instructions:
-          'Build a Doot party game: call doot_format_guide first (it covers every block, the two-phase make/judge rounds, Mad Libs, the hidden Faker, plus game settings - description, visibility public/unlisted/private, remixable, cover image, tags). Write a markdown spec, validate_doot_game, then save_game. Host a cover image with upload_image and set it (and any settings) via save_game/update_game/set_game_meta.',
+          'Build a Tinzia Games party game: call doot_format_guide first (it covers every block, the two-phase make/judge rounds, Mad Libs, the hidden Faker, plus game settings - description, visibility public/unlisted/private, remixable, cover image, tags). Write a markdown spec, validate_doot_game, then save_game. Host a cover image with upload_image and set it (and any settings) via save_game/update_game/set_game_meta.',
       })
     case 'notifications/initialized':
     case 'notifications/cancelled':

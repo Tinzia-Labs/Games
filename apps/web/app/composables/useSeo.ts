@@ -25,7 +25,7 @@ interface DootSeoOptions {
   imageAlt?: string
 }
 
-const DEFAULT_TITLE = 'Doot, put a game on the big screen'
+const DEFAULT_TITLE = 'Tinzia Games, put a game on the big screen'
 const DEFAULT_DESCRIPTION =
   'Self-hostable live party games. Host on a screen, everyone joins from their phone, no app, no account to play.'
 const DEFAULT_IMAGE = '/og.png'
@@ -64,7 +64,7 @@ export function useDootSeo(opts: DootSeoOptions = {}): void {
     ogTitle: shareTitle,
     ogDescription: description,
     ogType: opts.type || 'website',
-    ogSiteName: 'Doot',
+    ogSiteName: 'Tinzia Games',
     ogUrl: url,
     ogImage: image,
     // The default card is exactly 1200x630; arbitrary covers let the scraper infer.

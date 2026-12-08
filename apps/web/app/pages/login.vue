@@ -39,7 +39,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthCard :kicker="mode === 'login' ? 'Welcome back' : 'Join Doot'" :title="mode === 'login' ? 'Sign in' : 'Create an account'">
+  <AuthCard :kicker="mode === 'login' ? 'Welcome back' : 'Join Tinzia Games'" :title="mode === 'login' ? 'Sign in' : 'Create an account'">
     <p class="auth-note">You only need an account to <strong>save</strong> games, hosting and playing are always open.</p>
     <form class="auth-form" @submit.prevent="submit">
       <label class="sf-field">

@@ -53,8 +53,8 @@ useDootSeo()
             @click="theme = t.id"
           />
         </div>
-        <NuxtLink to="/support" class="support-btn" title="Support Doot">
-          Support
+        <NuxtLink to="/support" class="support-btn" title="About Tinzia Games">
+          About
         </NuxtLink>
       </div>
     </header>

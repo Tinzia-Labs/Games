@@ -39,11 +39,12 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Doot, put a game on the big screen',
+      title: 'Tinzia Games, put a game on the big screen',
       htmlAttrs: { 'data-theme': 'doot', lang: 'en' },
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'theme-color', content: '#14171B' },
         {
           name: 'description',
           content:

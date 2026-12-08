@@ -216,7 +216,7 @@ async function pick(deck: DeckSummary) {
 
         <!-- Picker: their decks + official Doot decks (badged). -->
         <template v-else>
-          <p class="rx-sub">Pick a {{ noun.one }} deck. Official Doot decks and any you have built both work.</p>
+          <p class="rx-sub">Pick a {{ noun.one }} deck. Starter decks and any you have built both work.</p>
           <p v-if="loading" class="rx-empty">Loading decks…</p>
           <template v-else>
             <p v-if="error" class="rx-err">{{ error }}</p>

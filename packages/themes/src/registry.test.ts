@@ -6,8 +6,8 @@ import { TOKEN_TO_CSS_VAR, type ThemeTokens } from './tokens'
 const TOKEN_KEYS = Object.keys(TOKEN_TO_CSS_VAR) as Array<keyof ThemeTokens>
 
 describe('theme packs', () => {
-  it('expose six themes with the brand default first', () => {
-    expect(themeList).toHaveLength(6)
+  it('expose seven themes with the brand default first', () => {
+    expect(themeList).toHaveLength(7)
     expect(themeList[0]?.id).toBe(DEFAULT_THEME_ID)
     expect(DEFAULT_THEME_ID).toBe('doot')
   })
@@ -20,10 +20,11 @@ describe('theme packs', () => {
     }
   })
 
-  it('only cyber is dark', () => {
+  it('the house style and cyber are the dark themes', () => {
     expect(themes.cyber.dark).toBe(true)
-    expect(themes.doot.dark).toBe(false)
-    expect(themeList.filter((t) => t.dark).map((t) => t.id)).toEqual(['cyber'])
+    expect(themes.doot.dark).toBe(true)
+    expect(themes.classic.dark).toBe(false)
+    expect(themeList.filter((t) => t.dark).map((t) => t.id)).toEqual(['doot', 'cyber'])
   })
 })
 
@@ -42,7 +43,7 @@ describe('getTheme / isThemeId', () => {
 
 describe('css generation', () => {
   it('maps every token to its CSS variable', () => {
-    const vars = themeToCssVars(themes.doot.tokens)
+    const vars = themeToCssVars(themes.classic.tokens)
     expect(vars['--bg']).toBe('#FBF1E4')
     expect(vars['--primary']).toBe('#FF5A33')
     expect(Object.keys(vars)).toHaveLength(TOKEN_KEYS.length)

@@ -132,7 +132,7 @@ onUnmounted(() => cancelSpeech())
     </div>
     <!-- The animated robot performing the current verse. -->
     <div v-if="canPerform && performing" class="stage">
-      <RobotRapper :speaking="true" :size="190" accent="var(--primary)" name="MC Doot" />
+      <RobotRapper :speaking="true" :size="190" accent="var(--primary)" name="MC Tinzia" />
       <p class="verse" aria-live="polite">{{ currentText }}</p>
     </div>
     <p v-if="rows.length < 2" class="degenerate">

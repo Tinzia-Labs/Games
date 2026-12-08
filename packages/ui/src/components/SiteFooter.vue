@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Site footer (ported from doot-mockup.html's `.footer`): the doot mark, three
+ * Site footer (ported from doot-mockup.html's `.footer`): the Tinzia mark, three
  * link columns (Play / Create / About), and a tagline. Links are slots-free and
  * use plain anchors / router links via a small config so it can live in the UI
  * package without depending on the app router.
@@ -23,25 +23,22 @@ import DootLogo from './DootLogo.vue'
           <h5>Create</h5>
           <a href="/create">Make a game</a>
           <a href="/create">Game types</a>
-          <a href="https://github.com/virgilvox/doot-games/blob/main/docs/external-plugins.md" target="_blank" rel="noopener">Link your plugin</a>
+          <a href="https://github.com/Tinzia-Labs/Games/blob/main/docs/external-plugins.md" target="_blank" rel="noopener">Link your plugin</a>
         </div>
         <div class="fcol">
           <h5>About</h5>
-          <a href="https://github.com/virgilvox/doot-games" target="_blank" rel="noopener">Open source</a>
-          <a href="https://github.com/virgilvox/doot-games#deploy" target="_blank" rel="noopener">Self-host</a>
+          <a href="https://github.com/Tinzia-Labs/Games" target="_blank" rel="noopener">Source code</a>
+          <a href="https://github.com/Tinzia-Labs/Games/blob/main/docs/tinzia/SELF_HOSTING.md" target="_blank" rel="noopener">Self-host</a>
           <a href="https://clasp.to" target="_blank" rel="noopener">Built on CLASP</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
         </div>
-        <div class="fcol">
-          <h5>Support</h5>
-          <a href="https://ko-fi.com/hackbuild" target="_blank" rel="noopener">Ko-fi</a>
-          <a href="https://patreon.com/HackBuild" target="_blank" rel="noopener">Patreon</a>
-        </div>
       </div>
       <p class="fnote mono">
-        doot.games, a home for collaborative party games. Host on a screen, play on a phone.
-        Made by <a href="https://hack.build" target="_blank" rel="noopener" class="fmade">hack.build</a>.
+        Games by Tinzia-Labs. Host on a screen, play on a phone.
+        Built on the open-source
+        <a href="https://github.com/virgilvox/doot-games" target="_blank" rel="noopener" class="fmade">Doot Games</a>
+        platform by <a href="https://hack.build" target="_blank" rel="noopener" class="fmade">hack.build</a> (MIT).
       </p>
     </div>
   </footer>

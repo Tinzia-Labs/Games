@@ -27,8 +27,8 @@ const themeFilter = ref<string>('all')
 const types = computed(() => gameCatalog.map((c) => ({ id: c.id, name: c.name })))
 
 useDootSeo({
-  title: 'Browse party games on Doot',
-  description: 'Ready-to-play Games From Doot plus games made by the community. Host any of them on a big screen.',
+  title: 'Browse party games on Tinzia Games',
+  description: 'Ready-to-play games plus games made by the community. Host any of them on a big screen.',
 })
 
 const q = computed(() => search.value.trim().toLowerCase())
@@ -96,7 +96,7 @@ const featured = computed(
         <!-- featured Game From Doot -->
         <NuxtLink v-if="featured" :to="`/game/${featured.id}`" class="feature">
           <div class="fcontent">
-            <span class="fkick">Featured · Game From Doot</span>
+            <span class="fkick">Featured · Ready-to-Play Game</span>
             <h2>{{ featured.name }}</h2>
             <p>{{ featured.description }}</p>
             <span class="btn btn-primary">Host now</span>
@@ -107,7 +107,7 @@ const featured = computed(
 
       <!-- Games From Doot: ready to play -->
       <section v-if="doot.length" class="section">
-        <div class="section-head"><div><span class="kicker">Ready to play</span><h2>Games From Doot</h2></div></div>
+        <div class="section-head"><div><span class="kicker">Ready to play</span><h2>Ready-to-Play Games</h2></div></div>
         <div class="grid">
           <NuxtLink v-for="g in doot" :key="g.id" :to="`/game/${g.id}`" class="card">
             <GameCover :title="g.name" :type="g.id" />

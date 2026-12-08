@@ -825,11 +825,11 @@ scale: 1-10`
 // A ready-to-paste prompt for an AI assistant: hand it your topic and it returns
 // a spec you paste straight into the box below. This is the "I don't want to
 // learn a format, I'll ask an AI" path.
-const AI_PROMPT = `Write a party game for Doot as a Markdown spec. Output ONLY the spec, no commentary or code fences.
+const AI_PROMPT = `Write a party game for Tinzia Games as a Markdown spec. Output ONLY the spec, no commentary or code fences.
 
 Format:
 # Game Title
-theme: doot        (or: cutesie, cyber, professional, playful)
+theme: doot        (the house style; or: classic, cutesie, cyber, professional, playful)
 
 Then one or more rounds. Each round is a "## type" heading, then "key: value" lines and "- item" lines:
 
@@ -1496,7 +1496,7 @@ onScopeDispose(() => {
                   here, then Import. It replaces the rounds below.
                 </p>
               </div>
-              <a href="https://github.com/virgilvox/doot-games/blob/main/docs/markdown-games.md" target="_blank" rel="noopener" class="ed-import-doc">Full guide ↗</a>
+              <a href="https://github.com/Tinzia-Labs/Games/blob/main/docs/markdown-games.md" target="_blank" rel="noopener" class="ed-import-doc">Full guide ↗</a>
             </div>
 
             <div class="ed-import-actions ed-import-actions--top">

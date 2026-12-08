@@ -48,7 +48,7 @@ const flagshipsSorted = [...flagshipGames].sort((a, b) => {
 
 useDootSeo({
   description:
-    'Doot runs live party games for any room. Host trivia, drawing, polls, and party games on a screen, everyone joins from their phone. No app, no account to play.',
+    'Tinzia Games runs live party games for any room. Host trivia, drawing, polls, and party games on a screen, everyone joins from their phone. No app, no account to play.',
 })
 </script>
 
@@ -60,7 +60,7 @@ useDootSeo({
           <span class="tag"><i /> Host on a screen, play on your phone</span>
           <h1>Put a game on the <span class="hl">big screen.</span> Everyone joins from their phone.</h1>
           <p class="lead">
-            Doot runs party games for any room. Host trivia at the bar, guess characters at a con
+            Tinzia Games runs party games for any room. Host trivia at the bar, guess characters at a con
             panel, run a live poll in class, or start something silly on the TV. No app to install,
             no account to play.
           </p>
@@ -113,7 +113,7 @@ useDootSeo({
       <!-- Games From Doot: ready to play -->
       <section class="section">
         <div class="section-head">
-          <div><span class="kicker">Ready to play</span><h2>Games From Doot</h2></div>
+          <div><span class="kicker">Ready to play</span><h2>Ready-to-Play Games</h2></div>
           <NuxtLink class="more" to="/explore">See all &rarr;</NuxtLink>
         </div>
         <div class="rail">
@@ -152,7 +152,7 @@ useDootSeo({
 
       <!-- How Doot works: the three-step flow -->
       <section class="section how">
-        <div class="section-head"><div><span class="kicker">Three steps</span><h2>How Doot works</h2></div></div>
+        <div class="section-head"><div><span class="kicker">Three steps</span><h2>How it works</h2></div></div>
         <div class="how-steps">
           <div class="how-step" style="--accent: var(--c4)">
             <div class="how-top">
@@ -162,7 +162,7 @@ useDootSeo({
               <span class="how-num">1</span>
             </div>
             <h4>Pick or make a game</h4>
-            <p>Grab a Game From Doot or build your own. Choose a theme that styles the lobby and the whole game.</p>
+            <p>Grab a Ready-to-Play Game or build your own. Choose a theme that styles the lobby and the whole game.</p>
           </div>
           <div class="how-step" style="--accent: var(--c2)">
             <div class="how-top">
@@ -212,7 +212,7 @@ useDootSeo({
               width="1600"
               height="1295"
               loading="lazy"
-              alt="The Doot builder editing a custom game: a rounds rail with poll, guess, hivemind, and survey rounds, the survey round open for editing, and a live phone preview beside it."
+              alt="The Tinzia Games builder editing a custom game: a rounds rail with poll, guess, hivemind, and survey rounds, the survey round open for editing, and a live phone preview beside it."
             />
           </div>
         </div>

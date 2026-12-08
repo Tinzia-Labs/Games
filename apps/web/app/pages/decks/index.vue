@@ -36,8 +36,8 @@ const kindLabel = { generic: 'Generic', quiz: 'Quiz', prompt: 'Prompt', card: 'C
 const visLabel = { private: 'Private', unlisted: 'Unlisted', public: 'Public' } as const
 
 useDootSeo({
-  title: 'Content decks on Doot',
-  description: 'Reusable content decks for Doot party games: trivia, prompts, and cards. Browse, remix, or build your own.',
+  title: 'Content decks on Tinzia Games',
+  description: 'Reusable content decks for Tinzia Games party games: trivia, prompts, and cards. Browse, remix, or build your own.',
 })
 
 // The catalog gives a game id its display name (and a stable display order for the chips).
@@ -82,7 +82,7 @@ const browseDecks = computed(() => (tab.value === 'mine' ? (mineData.value?.deck
         <!-- Decks by Doot: the official decks, filterable by game. -->
         <div v-if="official.length" class="doot">
           <div class="doot-head">
-            <h3>Decks by Doot</h3>
+            <h3>Starter Decks</h3>
             <span class="doot-sub">Official, remixable into any compatible game.</span>
           </div>
           <div class="chips" v-if="officialGames.length">

@@ -3,7 +3,7 @@
  *  address has an account, so this page can't be used to discover accounts. */
 import { ref } from 'vue'
 
-useHead({ title: 'Reset your password · Doot' })
+useHead({ title: 'Reset your password · Tinzia Games' })
 
 const route = useRoute()
 const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
@@ -46,7 +46,7 @@ async function submit() {
     </template>
     <div v-else role="status">
       <p class="auth-done">
-        If <strong>{{ email.trim() }}</strong> has a Doot account, a reset link is on its way. It works once, for 1 hour.
+        If <strong>{{ email.trim() }}</strong> has a Tinzia Games account, a reset link is on its way. It works once, for 1 hour.
       </p>
       <p class="auth-note">Nothing after a few minutes? Check your spam folder, or make sure that's the address you signed up with.</p>
     </div>

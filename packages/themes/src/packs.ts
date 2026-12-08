@@ -1,15 +1,52 @@
 /**
- * The starter theme packs, transcribed faithfully from `doot-mockup.html`.
+ * The starter theme packs, (the house style first).
  * To add a theme, define a {@link Theme} here (or in your own module) and
  * register it, see `registry.ts`.
  */
 import type { Theme } from './tokens'
 
-/** Doot brand (default): warm cream, coral primary, chunky tactile shadows. */
+/**
+ * Tinzia (default house style): modern charcoal base, teal primary, amber
+ * highlight, soft depth instead of hard ink shadows. The id stays `doot` so
+ * every saved game and existing default keeps resolving to the house style.
+ */
 export const doot: Theme = {
   id: 'doot',
-  name: 'Doot',
-  description: 'The warm, chunky house style, cream paper, coral accents, hard ink shadows.',
+  name: 'Tinzia',
+  description: 'The house style: charcoal base, teal and amber accents, soft modern depth.',
+  dark: true,
+  tokens: {
+    bg: '#14171B',
+    bg2: '#1A1E23',
+    surface: '#20252C',
+    surface2: '#283039',
+    ink: '#F3F0EA',
+    inkSoft: '#B7BEC7',
+    mute: '#8A939E',
+    line: '#3A444F',
+    lineSoft: '#2C343D',
+    primary: '#19C2AE',
+    primaryInk: '#05211D',
+    c1: '#FFB23F',
+    c2: '#2DD4BF',
+    c3: '#FF7A6B',
+    c4: '#7EA2FF',
+    c5: '#A6E35A',
+    radius: '14px',
+    radiusLg: '22px',
+    bd: '1.5px',
+    shadow: '0 12px 32px rgba(0,0,0,.42)',
+    shadowSm: '0 4px 14px rgba(0,0,0,.34)',
+    grain: '.03',
+    glow: 'none',
+  },
+}
+
+/** Classic: the original warm cream, coral primary, chunky tactile shadows. */
+export const classic: Theme = {
+  id: 'classic',
+  name: 'Classic',
+  description: 'The original warm, chunky style, cream paper, coral accents, hard ink shadows.',
   dark: false,
   tokens: {
     bg: '#FBF1E4',

@@ -22,7 +22,7 @@ export interface MailMessage {
 }
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
-const DEFAULT_FROM = 'Doot <no-reply@doot.games>'
+const DEFAULT_FROM = 'Tinzia Games <no-reply@games.tinzia.com>'
 
 export function isMailConfigured(): boolean {
   return !!process.env.RESEND_API_KEY?.trim()

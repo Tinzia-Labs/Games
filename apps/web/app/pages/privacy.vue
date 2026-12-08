@@ -1,20 +1,20 @@
 <script setup lang="ts">
-/** Privacy policy for doot.games. Plain language, no tracking, no data sales. */
-useHead({ title: 'Privacy, Doot' })
+/** Privacy policy for Tinzia Games. Plain language, no tracking, no data sales. */
+useHead({ title: 'Privacy, Tinzia Games' })
 const updated = 'June 2, 2026'
 </script>
 
 <template>
   <main>
     <div class="wrap legal">
-      <span class="kicker">Doot</span>
+      <span class="kicker">Tinzia Games</span>
       <h1>Privacy</h1>
       <p class="updated">Last updated {{ updated }}</p>
 
       <p class="lead">
-        Doot is a place to host live party games on a screen while everyone plays from their phone.
-        This policy covers doot.games. It is written plainly: what we store, why, and what we never do.
-        Doot is open source and self-hostable, so a copy you host yourself is governed by whoever runs it.
+        Tinzia Games is a place to host live party games on a screen while everyone plays from their phone.
+        This policy covers this Tinzia Games site. It is written plainly: what we store, why, and what we never do.
+        Tinzia Games is open source and self-hostable, so a copy you host yourself is governed by whoever runs it.
       </p>
 
       <section>
@@ -67,9 +67,9 @@ const updated = 'June 2, 2026'
       <section>
         <h2>Connect with Claude</h2>
         <p>
-          Doot can connect to Claude through the Model Context Protocol so your own Claude can write a game and
-          save it straight to your Doot account. You authorize this with a standard OAuth flow and an explicit
-          consent screen, and you can disconnect it at any time. Doot runs no AI itself and stores no AI
+          Tinzia Games can connect to Claude through the Model Context Protocol so your own Claude can write a game and
+          save it straight to your Tinzia Games account. You authorize this with a standard OAuth flow and an explicit
+          consent screen, and you can disconnect it at any time. Tinzia Games runs no AI itself and stores no AI
           provider keys: the work happens in your Claude, and only the finished game (and any image you ask it
           to attach) is saved to your account, exactly as if you had built it in the editor.
         </p>
@@ -88,7 +88,7 @@ const updated = 'June 2, 2026'
         <p>
           Delete any saved game yourself from Your Games. To delete your whole account and the games tied to
           it, or to ask what we hold about you, open an issue on our
-          <a href="https://github.com/virgilvox/doot-games/issues" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/Tinzia-Labs/Games/issues" target="_blank" rel="noopener">GitHub</a>
           and we will take care of it.
         </p>
       </section>
@@ -103,7 +103,7 @@ const updated = 'June 2, 2026'
 
       <p class="contact">
         Questions: open an issue on our
-        <a href="https://github.com/virgilvox/doot-games/issues" target="_blank" rel="noopener">GitHub</a>.
+        <a href="https://github.com/Tinzia-Labs/Games/issues" target="_blank" rel="noopener">GitHub</a>.
       </p>
     </div>
   </main>

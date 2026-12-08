@@ -24,8 +24,8 @@ useHead({ title: 'Connect with Claude' })
         <span class="kicker">Build with Claude</span>
         <h1>Connect with Claude</h1>
         <p class="lead">
-          Link your Doot account inside Claude and it builds games for you, then saves them straight to your account.
-          You use your own Claude, so it stays free, and Doot runs no AI of its own.
+          Link your Tinzia Games account inside Claude and it builds games for you, then saves them straight to your account.
+          You use your own Claude, so it stays free, and Tinzia Games runs no AI of its own.
         </p>
       </div>
 
@@ -33,7 +33,7 @@ useHead({ title: 'Connect with Claude' })
         <li>
           <span class="step-n">1</span>
           <div class="step-b">
-            <h3>Add Doot as a connector</h3>
+            <h3>Add Tinzia Games as a connector</h3>
             <p>Pick how you use Claude. You only need one.</p>
             <div class="seg" role="group" aria-label="Which Claude are you using?">
               <button type="button" :aria-pressed="kind === 'app'" :class="{ on: kind === 'app' }" @click="kind = 'app'">Claude app (claude.ai)</button>
@@ -47,7 +47,7 @@ useHead({ title: 'Connect with Claude' })
               <p>In a terminal, run this once:</p>
               <pre class="cmd">{{ claudeCodeCmd }}</pre>
             </template>
-            <p>Claude opens Doot in your browser. Sign in and click <b>Allow</b>. That links your account, once.</p>
+            <p>Claude opens Tinzia Games in your browser. Sign in and click <b>Allow</b>. That links your account, once.</p>
           </div>
         </li>
         <li>
@@ -55,8 +55,8 @@ useHead({ title: 'Connect with Claude' })
           <div class="step-b">
             <h3>Ask Claude to build a game</h3>
             <p>
-              Say what you want, for example: <i>"Make a Doot trivia game about 90s movies, five rounds, mix the
-              types, and save it to my account."</i> Claude reads Doot's format, writes the game, and checks it.
+              Say what you want, for example: <i>"Make a Tinzia Games trivia game about 90s movies, five rounds, mix the
+              types, and save it to my account."</i> Claude reads Tinzia Games' format, writes the game, and checks it.
             </p>
           </div>
         </li>
@@ -73,8 +73,8 @@ useHead({ title: 'Connect with Claude' })
       </ol>
 
       <div class="note">
-        Your Claude does the work against Doot's real game format, so what it builds is ready to host. You can remove
-        Doot's access any time from your account settings or from Claude.
+        Your Claude does the work against Tinzia Games' real game format, so what it builds is ready to host. You can remove
+        Tinzia Games' access any time from your account settings or from Claude.
       </div>
     </div>
   </main>

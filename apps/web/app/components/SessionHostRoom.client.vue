@@ -198,7 +198,7 @@ function newRoom() {
 <template>
   <Stage>
     <template #bar>
-      <NuxtLink to="/" class="home-link" aria-label="Doot home"><DootLogo :size="40" /></NuxtLink>
+      <NuxtLink to="/" class="home-link" aria-label="Tinzia Games home"><DootLogo :size="40" /></NuxtLink>
       <div class="bar-right">
         <span v-if="idx >= 0 && !finished" class="chip">Game {{ idx + 1 }}/{{ picks.length }}</span>
         <span class="chip">{{ playerCount }} {{ playerCount === 1 ? 'player' : 'players' }}</span>

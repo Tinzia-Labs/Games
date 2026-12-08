@@ -139,7 +139,7 @@ const dirIds = computed(() => {
    hugging the left, faces hugging the right, and the system column centered. The
    body is vertically centered so a short layout (NES) sits mid-screen instead of
    clinging to an edge. Controls self-size with `vmin` clamps, so the whole pad
-   adapts to any phone without measuring anything. Mirrors the Doot emulator
+   adapts to any phone without measuring anything. Mirrors the Tinzia Games emulator
    prototype's `#pad`. */
 .pad {
   display: flex;

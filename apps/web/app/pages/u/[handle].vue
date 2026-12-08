@@ -42,9 +42,9 @@ const avatarBroken = ref(false)
 const typeName = (id: string) => gameCatalog.find((c) => c.id === id)?.name ?? id
 
 useDootSeo({
-  title: `${displayName.value} on Doot`,
+  title: `${displayName.value} on Tinzia Games`,
   shareTitle: displayName.value,
-  description: profile.value.bio || `${displayName.value}'s party games on Doot.`,
+  description: profile.value.bio || `${displayName.value}'s party games on Tinzia Games.`,
   image: profile.value.image || undefined,
   type: 'profile',
 })
