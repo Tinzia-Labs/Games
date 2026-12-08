@@ -10,7 +10,8 @@ const displayName = ref('')
 const snapshot = ref<GameNightSnapshot | null>(null)
 const error = ref('')
 const busy = ref(false)
-let pollTimer: ReturnType<typeof setInterval> | undefined
+let pollTimer: ReturnType<typeof setTimeout> | undefined
+let heartbeatTimer: ReturnType<typeof setInterval> | undefined
 const tokenKey = computed(() => `tinzia-night:${code.value}${display.value ? ':display' : ''}`)
 const token = ref('')
 const copied = ref(false)
@@ -31,6 +32,12 @@ async function load() {
     snapshot.value = await $fetch<GameNightSnapshot>(`/api/game-night/${code.value}`, { headers: { Authorization: `Bearer ${token.value}` } })
     error.value = ''
   } catch (e: unknown) { error.value = e instanceof Error ? e.message : 'Connection interrupted.' }
+}
+async function pollSnapshot() {
+  await load()
+  const active = snapshot.value?.status === 'playing'
+  const delay = active && ttd.value?.phase === 'reveal' ? 750 : active ? 1_500 : 5_000
+  pollTimer = setTimeout(pollSnapshot, delay)
 }
 async function join() {
   if (busy.value) return
@@ -92,15 +99,15 @@ onMounted(async () => {
   else if (token.value) await load()
   if (token.value) {
     await $fetch(`/api/game-night/${code.value}/heartbeat`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` } }).catch(() => {})
-    pollTimer = setInterval(async () => {
+    heartbeatTimer = setInterval(async () => {
       await $fetch(`/api/game-night/${code.value}/heartbeat`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` } }).catch(() => {})
-      await load()
     }, 5000)
+    pollTimer = setTimeout(pollSnapshot, 1_000)
   }
   updateClock()
   clockTimer = setInterval(updateClock, 250)
 })
-onBeforeUnmount(() => { if (pollTimer) clearInterval(pollTimer); if (clockTimer) clearInterval(clockTimer) })
+onBeforeUnmount(() => { if (pollTimer) clearTimeout(pollTimer); if (heartbeatTimer) clearInterval(heartbeatTimer); if (clockTimer) clearInterval(clockTimer) })
 </script>
 
 <template>
