@@ -1,12 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
+import { requireAdmin } from '../../../../utils/admin'
 
 const auditionRoot = resolve(process.cwd(), '.data/mack-auditions')
 
 export default defineEventHandler(async (event) => {
-  if (!import.meta.dev) {
-    throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  }
+  if (!import.meta.dev) await requireAdmin(event)
 
   const filename = getRouterParam(event, 'path') ?? ''
   if (!/^[a-zA-Z0-9._-]+$/.test(filename) || !/\.(wav|json)$/.test(filename)) {

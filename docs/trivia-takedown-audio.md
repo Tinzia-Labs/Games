@@ -10,10 +10,13 @@ settings. It does not substitute Kokoro or browser speech when a clip is missing
 `scripts/generate-mack-voice-auditions.py` generates the five original voice
 personalities across Qwen3-TTS VoiceDesign, Qwen3-TTS CustomVoice, and
 Chatterbox Turbo. Chatterbox uses a reference take generated from the matching
-original Qwen VoiceDesign prompt. The generator writes its WAVs and manifest to
-`apps/web/.data/mack-auditions/`, which is ignored by Git. Mack Studio reads
-these files through a development-only API route; production cannot serve them.
-Never move these auditions into `public/` or commit them.
+original Qwen VoiceDesign prompt. The default generator output is
+`apps/web/.data/mack-auditions/`, which is ignored by Git. Copy production
+auditions to VM191's `/data/games/app/mack-auditions/`; this directory is a
+private app data volume and is never served as a public static asset. Mack
+Studio and its audio API require an admin session in production and remain
+available only through the private LAN deployment. Never move these auditions
+into `public/` or commit them.
 
 Audition playback is normalized to -18 LUFS integrated loudness with a -1 dBFS
 sample peak ceiling. The generated manifest records the model ID, voice,
