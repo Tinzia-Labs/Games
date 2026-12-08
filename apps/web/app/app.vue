@@ -6,6 +6,7 @@ import GamesFooter from './components/GamesFooter.vue'
 
 const theme = useState('doot-theme', () => 'doot')
 const route = useRoute()
+const immersive = computed(() => route.path === '/' || route.path === '/night/new' || route.path.startsWith('/night/'))
 const chrome = computed(
   () => !route.path.startsWith('/host/') && !route.path.startsWith('/play/') && !route.path.startsWith('/watch/'),
 )
@@ -23,8 +24,8 @@ useDootSeo()
 
 <template>
   <ThemeProvider :theme-id="theme">
-    <div :class="{ 'games-platform': route.path === '/' || route.path === '/explore' || route.path.startsWith('/game/') || route.path.startsWith('/g/') || route.path.startsWith('/host/') }">
-      <header v-if="chrome" class="topbar">
+    <div :class="{ 'games-platform': immersive || route.path === '/explore' || route.path.startsWith('/game/') || route.path.startsWith('/g/') || route.path.startsWith('/host/') }">
+      <header v-if="chrome && !immersive" class="topbar">
         <div class="inner">
           <NuxtLink to="/" class="navlink" style="padding:0;background:none;border:none">
             <GamesBrand />
@@ -59,13 +60,13 @@ useDootSeo()
         </div>
       </header>
       <NuxtPage />
-      <GamesFooter v-if="chrome" />
+      <GamesFooter v-if="chrome && !immersive" />
     </div>
   </ThemeProvider>
 </template>
 
 <style scoped>
-.games-platform{--bg:#14171B;--bg-2:#1A1E23;--surface:#20252C;--surface-2:#283039;--ink:#F3F0EA;--ink-soft:#B7BEC7;--mute:#8A939E;--line:#3A444F;--line-soft:#3A444F;--primary:#19C2AE;--primary-ink:#14171B;--c1:#FFB23F;--c2:#36C98F;--c3:#EF6262;--c4:#19C2AE;--c5:#FFB23F;--radius:12px;--radius-lg:20px;--bd:1px;--shadow:0 10px 32px #0006;--shadow-sm:0 4px 14px #0005;min-height:100vh;background:#14171B;color:#F3F0EA}
+.games-platform{--bg:#101518;--bg-2:#181F24;--surface:#222B32;--surface-2:#2C363E;--ink:#F5F7F8;--ink-soft:#A1AEB6;--mute:#829099;--line:#34434B;--line-soft:#34434B;--primary:#20D6CD;--primary-ink:#101518;--c1:#FFB83D;--c2:#20D6CD;--c3:#F26C63;--c4:#20D6CD;--c5:#FFB83D;--radius:14px;--radius-lg:22px;--bd:1px;--shadow:0 14px 42px #0008;--shadow-sm:0 5px 18px #0006;min-height:100vh;background:#101518;color:#F5F7F8}
 /* The account control is <AccountMenu>; this just spaces it from the theme bar.
    A parent's scoped style reaches a child component's root element, so this lands
    on the AccountMenu root (which carries class="account"). */

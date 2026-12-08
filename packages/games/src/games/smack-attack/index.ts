@@ -28,6 +28,7 @@ export const smackAttack = defineGame({
     description: 'Trivia with an attitude. Mack has questions, a cartoon hand, and no inside voice.',
     author: 'Tinzia Labs',
     capabilities: ['timer', 'music'],
+    hostingModes: ['automated'],
     minPlayers: 2,
     maxPlayers: 30,
     flagship: true,

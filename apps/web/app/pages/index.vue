@@ -1,665 +1,207 @@
 <script setup lang="ts">
 import { flagshipGames, gameCatalog } from '@doot-games/games/catalog'
-import { GameCover } from '@doot-games/ui'
-import { computed, ref } from 'vue'
-
-const code = ref('')
-function join() {
-  const c = code.value.trim().toUpperCase()
-  if (c.length === 4) navigateTo(`/play/${c}`)
-}
-
-interface SavedGameSummary {
-  id: string
-  pluginId: string
-  title: string
-  themeId: string
-  authorName: string | null
-  authorHandle: string | null
-  coverImage: string | null
-  description: string | null
-  featured: boolean
-  createdAt: number
-}
-const { data: pub } = await useFetch<{ games: SavedGameSummary[] }>('/api/games', {
-  default: () => ({ games: [] }),
-})
-const publicGames = computed(() => pub.value?.games ?? [])
-// Rails only appear once there's a real shelf to browse (no thin/empty rows).
-const MIN_RAIL = 5
-const enoughCommunity = computed(() => publicGames.value.length >= MIN_RAIL)
-// Admin-featured games lead the rail, then newest first within each group.
-const fresh = computed(() =>
-  [...publicGames.value]
-    .sort((a, b) => Number(b.featured) - Number(a.featured) || b.createdAt - a.createdAt)
-    .slice(0, 8),
-)
-const typeName = (id: string) => gameCatalog.find((c) => c.id === id)?.name ?? id
-
-// Tinzia Originals: lead with the marquee flagships in a hand-picked order, then the
-// rest alphabetically for a predictable, scannable rail.
-const FLAGSHIP_LEAD = ['smack-attack', 'retro-arcade', 'circuit-cypher', 'quiz-or-die', 'quip-clash', 'open-mic']
-const flagshipsSorted = [...flagshipGames].sort((a, b) => {
-  const ai = FLAGSHIP_LEAD.indexOf(a.id)
-  const bi = FLAGSHIP_LEAD.indexOf(b.id)
-  if (ai !== -1 || bi !== -1) return (ai === -1 ? Infinity : ai) - (bi === -1 ? Infinity : bi)
-  return a.name.localeCompare(b.name)
-})
+import { themeList } from '@doot-games/themes'
+import HomeActionArt from '~/components/home/HomeActionArt.vue'
+import FeaturedGameArtwork from '~/components/home/FeaturedGameArtwork.vue'
+import { chooseSpatialTarget } from '~/utils/spatialNavigation'
 
 useDootSeo({
   title: 'Games by Tinzia-Labs · Game Night',
-  description: 'Good games. Great company. Browse party games, host them on a screen, and let everyone join from a phone.',
+  description: 'Good games. Great company. Pick a game and bring everyone together.',
+})
+
+const joinCode = ref('')
+const joinOpen = ref(false)
+const settingsOpen = ref(false)
+const menu = ref<HTMLElement | null>(null)
+const theme = useState('doot-theme', () => 'doot')
+const featuredOrder = ['smack-attack', 'votebox', 'bingo', 'retro-arcade', 'circuit-cypher', 'quiz-or-die', 'quip-clash']
+const featured = featuredOrder.map((id) => flagshipGames.find((game) => game.id === id) ?? gameCatalog.find((game) => game.id === id)).filter((game) => game != null)
+let gamepadFrame = 0
+let lastGamepadDirection = ''
+let lastGamepadMove = 0
+let lastGamepadActivate = false
+
+async function joinRoom() {
+  const code = joinCode.value.trim().toUpperCase()
+  if (code.length === 4) { await navigateTo(`/play/${code}`); return }
+  if (code.length !== 6 || !joinName.value.trim()) return
+  try {
+    const result = await $fetch<{ code: string; token: string }>('/api/game-night/join', { method: 'POST', body: { code, name: joinName.value } })
+    localStorage.setItem(`tinzia-night:${result.code}`, result.token)
+    localStorage.setItem('tinzia-active-night', result.code)
+    await navigateTo(`/night/${result.code}`)
+  } catch (e: unknown) { joinError.value = e instanceof Error ? e.message : 'Could not join that Game Night.' }
+}
+const joinName = ref('')
+const joinError = ref('')
+const activeNight = ref<{ code: string; players: Array<{ role: string; connected: boolean }> } | null>(null)
+
+function focusDirection(direction: 'left' | 'right' | 'up' | 'down') {
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement) || !active.matches('[data-spatial]')) return
+  const nodes = [...document.querySelectorAll<HTMLElement>('[data-spatial]')]
+    .filter((node) => node.offsetParent !== null)
+    .map((node) => {
+      const rect = node.getBoundingClientRect()
+      return { id: node, rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height } }
+    })
+  const rect = active.getBoundingClientRect()
+  const target = chooseSpatialTarget({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, nodes, direction)
+  target?.id.focus()
+}
+
+function onHomeKeydown(event: KeyboardEvent) {
+  const directions = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' } as const
+  if (!(event.key in directions)) return
+  if (!(document.activeElement instanceof HTMLElement) || !document.activeElement.matches('[data-spatial]')) return
+  event.preventDefault()
+  focusDirection(directions[event.key as keyof typeof directions])
+}
+
+function pollGamepad() {
+  const pad = navigator.getGamepads?.().find((candidate) => candidate?.connected)
+  if (pad) {
+    const x = pad.axes[0] ?? 0
+    const y = pad.axes[1] ?? 0
+    const direction = Math.max(Math.abs(x), Math.abs(y)) < 0.6 ? '' : Math.abs(x) > Math.abs(y) ? x < 0 ? 'left' : 'right' : y < 0 ? 'up' : 'down'
+    const now = performance.now()
+    if (direction && (direction !== lastGamepadDirection || now - lastGamepadMove > 260)) {
+      focusDirection(direction)
+      lastGamepadMove = now
+    }
+    lastGamepadDirection = direction
+    const activate = !!(pad.buttons[0]?.pressed || pad.buttons[1]?.pressed)
+    if (activate && !lastGamepadActivate && document.activeElement instanceof HTMLElement) document.activeElement.click()
+    lastGamepadActivate = activate
+  } else {
+    lastGamepadDirection = ''
+    lastGamepadActivate = false
+  }
+  gamepadFrame = requestAnimationFrame(pollGamepad)
+}
+
+function onOutsideClick(event: MouseEvent) {
+  if (menu.value && !menu.value.contains(event.target as Node)) settingsOpen.value = false
+}
+
+onMounted(() => {
+  const code = localStorage.getItem('tinzia-active-night')
+  const token = code ? localStorage.getItem(`tinzia-night:${code}`) : null
+  if (code && token) {
+    $fetch<{ code: string; players: Array<{ role: string; connected: boolean }> }>(`/api/game-night/${code}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((night) => { activeNight.value = night })
+      .catch(() => { localStorage.removeItem('tinzia-active-night') })
+  }
+  window.addEventListener('keydown', onHomeKeydown)
+  document.addEventListener('click', onOutsideClick)
+  gamepadFrame = requestAnimationFrame(pollGamepad)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onHomeKeydown)
+  document.removeEventListener('click', onOutsideClick)
+  cancelAnimationFrame(gamepadFrame)
 })
 </script>
 
 <template>
-  <main class="game-night">
-    <div class="wrap">
-      <section class="night-hero">
-        <div class="night-heading"><span class="night-kicker">TINZIA ORIGINALS · GAME NIGHT</span><h1>Game Night</h1><p>Good games. Great company.</p></div>
-        <NuxtLink to="/game/smack-attack" class="tt-spotlight" aria-label="Play Trivia Takedown">
-          <div class="tt-art"><GameCover title="Trivia Takedown" type="smack-attack" ratio="16 / 9" /></div>
-          <div class="tt-copy"><span class="tt-label"><i /> TINZIA ORIGINAL · FEATURED GAME</span><h2>Trivia Takedown</h2><p>Big questions. Bigger smack talk. Mack's running the show.</p><span class="tt-cta">Host a game <b>→</b></span></div>
-          <span class="tt-mark" aria-hidden="true">TT</span>
+  <main class="home">
+    <header class="home-top">
+      <NuxtLink to="/" class="brand" aria-label="Games by Tinzia-Labs home">
+        <GamesBrand />
+      </NuxtLink>
+      <div class="top-actions">
+        <NuxtLink :to="activeNight ? `/night/${activeNight.code}` : '/night/new'" class="room-pill" data-spatial :aria-label="activeNight ? `Game Night ${activeNight.code}, ${activeNight.players.filter(p => p.role === 'player' && p.connected).length} players connected` : 'No active Game Night. Start a Game Night to create a room'">
+          <span class="live-dot" :class="{ connected: activeNight }" />
+          <span class="room-copy"><strong>{{ activeNight ? `Room ${activeNight.code}` : 'No active Game Night' }}</strong><small>{{ activeNight ? `${activeNight.players.filter(p => p.role === 'player' && p.connected).length} players connected` : 'Start a game to create a room' }}</small></span>
+          <span class="room-arrow" aria-hidden="true">↗</span>
         </NuxtLink>
-        <nav class="home-tiles" aria-label="Game Night shortcuts">
-          <NuxtLink :to="`/game/${flagshipsSorted[0]?.id ?? 'retro-arcade'}`" class="home-tile quick-tile"><span class="tile-icon">▶</span><span><b>Quick Play</b><small>Pick a game and get the room going</small></span><i>→</i></NuxtLink>
-          <NuxtLink to="/explore" class="home-tile"><span class="tile-icon amber">▦</span><span><b>Library</b><small>Browse the full collection</small></span><i>→</i></NuxtLink>
-          <div id="join" class="home-tile join-tile"><span class="tile-icon">⌕</span><span class="join-copy"><b>Join a Game</b><small>Enter the room code from your host</small><span class="join-form"><input v-model="code" placeholder="ROOM CODE" maxlength="4" aria-label="Room code" @keyup.enter="join" @input="code = code.toUpperCase()" /><button @click="join">Join</button></span></span></div>
-          <NuxtLink to="/editor/custom" class="home-tile"><span class="tile-icon amber">✳</span><span><b>Game Builder</b><small>Make a game night your own</small></span><i>→</i></NuxtLink>
-        </nav>
-      </section>
+        <div ref="menu" class="settings-wrap">
+          <button class="round-button" type="button" :aria-expanded="settingsOpen" aria-label="Open settings and links" @click.stop="settingsOpen = !settingsOpen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z"/><path d="m19.2 13.8 1.2.9-1.2 2.1-1.4-.5a7.7 7.7 0 0 1-1.5.9l-.2 1.5h-2.4l-.4-1.4a7.3 7.3 0 0 1-1.8 0l-.7 1.2-2.1-1.2.5-1.4a7.7 7.7 0 0 1-.9-1.5l-1.5-.2v-2.4l1.4-.4a7.3 7.3 0 0 1 0-1.8l-1.2-.7 1.2-2.1 1.4.5a7.7 7.7 0 0 1 1.5-.9l.2-1.5h2.4l.4 1.4a7.3 7.3 0 0 1 1.8 0l.7-1.2 2.1 1.2-.5 1.4a7.7 7.7 0 0 1 .9 1.5l1.5.2v2.4l-1.4.4a7.3 7.3 0 0 1 0 1.8Z"/></svg>
+          </button>
+          <Transition name="menu">
+            <div v-if="settingsOpen" class="settings-menu">
+              <span class="menu-label">Your Games</span>
+              <NuxtLink to="/explore">Browse library</NuxtLink>
+              <NuxtLink to="/decks">Decks</NuxtLink>
+              <NuxtLink to="/editor/custom">Game Builder</NuxtLink>
+              <NuxtLink to="/mine">Your Games</NuxtLink>
+              <NuxtLink to="/saved">Saved Games</NuxtLink>
+              <span class="menu-label theme-label">Theme</span>
+              <div class="theme-choices" role="group" aria-label="Choose a theme"><button v-for="t in themeList" :key="t.id" type="button" :title="t.name" :aria-label="`Theme: ${t.name}`" :aria-pressed="theme === t.id" :class="{ selected: theme === t.id }" :style="{ background: `linear-gradient(135deg, ${t.tokens.primary}, ${t.tokens.c1})` }" @click="theme = t.id" /></div>
+              <NuxtLink to="/account">Profile and settings</NuxtLink>
+              <NuxtLink to="/support">Support</NuxtLink>
+              <NuxtLink to="/about">About Tinzia-Labs</NuxtLink>
+            </div>
+          </Transition>
+        </div>
+        <AccountMenu compact />
+      </div>
+    </header>
 
-      <!-- Tinzia Originals: ready to play -->
-      <section class="section">
-        <div class="section-head">
-          <div><span class="kicker">Ready to play</span><h2>Tinzia Originals</h2></div>
-          <NuxtLink class="more" to="/explore">See all &rarr;</NuxtLink>
-        </div>
-        <div class="rail">
-          <NuxtLink v-for="g in flagshipsSorted" :key="g.id" :to="`/game/${g.id}`" class="card rail-card">
-            <GameCover :title="g.name" :type="g.id" />
-            <div class="card-body">
-              <div class="card-title">{{ g.name }}</div>
-              <p class="rail-desc">{{ g.description }}</p>
-              <span class="card-cta">Host now &rarr;</span>
-            </div>
-          </NuxtLink>
-        </div>
-      </section>
+    <section class="hero" aria-labelledby="home-title">
+      <div class="hero-glow teal" aria-hidden="true" /><div class="hero-glow amber" aria-hidden="true" />
+      <div class="hero-title">
+        <span class="eyebrow">TINZIA-LABS PRESENTS</span>
+        <h1 id="home-title">Game Night</h1>
+        <p>Good games. Great company.</p>
+      </div>
+      <nav class="actions" aria-label="Game Night actions">
+        <NuxtLink to="/night/new" class="action-card action-primary" data-spatial>
+          <HomeActionArt kind="quick-play" />
+          <span class="action-label"><strong>Quick Play</strong><span>Choose a game and get started</span></span><span class="action-arrow" aria-hidden="true">↗</span>
+        </NuxtLink>
+        <NuxtLink to="/explore" class="action-card" data-spatial>
+          <HomeActionArt kind="library" />
+          <span class="action-label"><strong>Library</strong><span>Find your next favorite</span></span><span class="action-arrow" aria-hidden="true">↗</span>
+        </NuxtLink>
+        <button type="button" class="action-card" data-spatial @click="joinOpen = true">
+          <HomeActionArt kind="join" />
+          <span class="action-label"><strong>Join with your Phone</strong><span>Enter a room code to join in</span></span><span class="action-arrow" aria-hidden="true">↗</span>
+        </button>
+        <NuxtLink to="/editor/custom" class="action-card" data-spatial>
+          <HomeActionArt kind="builder" />
+          <span class="action-label"><strong>Game Builder</strong><span>Make a game night your own</span></span><span class="action-arrow" aria-hidden="true">↗</span>
+        </NuxtLink>
+      </nav>
+    </section>
 
-      <!-- Fresh from creators (right after the flagships; only once there's a real shelf) -->
-      <section v-if="enoughCommunity" class="section">
-        <div class="section-head">
-          <div><span class="kicker">New this week</span><h2>Fresh from creators</h2></div>
-          <NuxtLink class="more" to="/explore">See all &rarr;</NuxtLink>
-        </div>
-        <div class="rail">
-          <div v-for="g in fresh" :key="g.id" class="card rail-card card-link">
-            <NuxtLink :to="`/g/${g.id}`" class="card-stretch" :aria-label="`${g.title}, view and host`" />
-            <GameCover :title="g.title" :type="g.pluginId" :image="g.coverImage" />
-            <span v-if="g.featured" class="feat-badge">Featured</span>
-            <div class="card-body">
-              <div class="card-title">{{ g.title }}</div>
-              <p v-if="g.description" class="rail-desc">{{ g.description }}</p>
-              <div v-else class="card-meta"><span class="badge type">{{ typeName(g.pluginId) }}</span></div>
-              <NuxtLink v-if="g.authorHandle" :to="`/u/@${g.authorHandle}`" class="card-by card-by-link">by @{{ g.authorHandle }}</NuxtLink>
-              <p v-else-if="g.authorName" class="card-by">by {{ g.authorName }}</p>
-            </div>
-          </div>
-        </div>
-      </section>
+    <section class="featured" aria-labelledby="featured-title">
+      <div class="section-heading"><div><span class="eyebrow">PICK YOUR NEXT GAME</span><h2 id="featured-title">Featured Games</h2></div><NuxtLink to="/explore" class="browse-link" data-spatial>Browse all games <span aria-hidden="true">→</span></NuxtLink></div>
+      <div class="game-rail">
+        <NuxtLink v-for="game in featured" :key="game.id" :to="game.id === 'smack-attack' ? '/night/new' : `/game/${game.id}`" class="game-card" data-spatial :aria-label="game.id === 'smack-attack' ? 'Start a server-hosted Trivia Takedown Game Night' : `Open ${game.name}`">
+          <FeaturedGameArtwork :game-id="game.id" />
+          <span class="game-name">{{ game.name }}</span>
+        </NuxtLink>
+      </div>
+    </section>
 
-      <!-- How Game Night works: the three-step flow -->
-      <section class="section how">
-        <div class="section-head"><div><span class="kicker">Three steps</span><h2>How Game Night works</h2></div></div>
-        <div class="how-steps">
-          <div class="how-step" style="--accent: var(--c4)">
-            <div class="how-top">
-              <div class="how-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 16 8" /><path d="m13.5 6 4.5 4.5" /><path d="M18.4 3.2l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" fill="currentColor" stroke="none" /></svg>
-              </div>
-              <span class="how-num">1</span>
-            </div>
-            <h4>Pick or make a game</h4>
-            <p>Choose a Tinzia Original or build your own. Pick a theme for the lobby and play experience.</p>
-          </div>
-          <div class="how-step" style="--accent: var(--c2)">
-            <div class="how-top">
-              <div class="how-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
-              </div>
-              <span class="how-num">2</span>
-            </div>
-            <h4>Put it on the big screen</h4>
-            <p>Open it on a TV, a projector, or a shared laptop. A join code and QR appear for the room.</p>
-          </div>
-          <div class="how-step" style="--accent: var(--primary)">
-            <div class="how-top">
-              <div class="how-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>
-              </div>
-              <span class="how-num">3</span>
-            </div>
-            <h4>Everyone plays along</h4>
-            <p>The crowd joins from their phones, answers each round, and the results pop on screen.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Build a custom game: the differentiator, with a peek at the editor's rounds -->
-      <section class="section">
-        <div class="section-head">
-          <div><span class="kicker">Make your own</span><h2>Build a custom game</h2></div>
-          <NuxtLink class="more" to="/create">More ways to create &rarr;</NuxtLink>
-        </div>
-        <div class="cbuild card-link">
-          <NuxtLink to="/editor/custom" class="card-stretch" aria-label="Open the custom game builder" />
-          <div class="cbuild-text">
-            <p class="cbuild-lead">
-              A game is a stack of rounds, and you pick the mix. Trivia, polls, drawing, write-and-vote,
-              hot takes, and more, all in one game. Choose a theme, drop in your content, and host it.
-              No account needed to host.
-            </p>
-            <div class="cbuild-actions">
-              <span class="btn btn-primary btn-lg">Open the builder &rarr;</span>
-              <NuxtLink to="/create" class="cbuild-sub">or start from a single round type &rarr;</NuxtLink>
-            </div>
-          </div>
-          <div class="cbuild-shot">
-            <img
-              src="/home-editor.jpg"
-              width="1600"
-              height="1295"
-              loading="lazy"
-              alt="The Games builder editing a custom game: a rounds rail with poll, guess, hivemind, and survey rounds, the survey round open for editing, and a live phone preview beside it."
-            />
-          </div>
-        </div>
-      </section>
-
-    </div>
+    <Transition name="fade">
+      <div v-if="joinOpen" class="modal-scrim" @click.self="joinOpen = false">
+        <form class="join-modal" @submit.prevent="joinRoom">
+          <button class="modal-close" type="button" aria-label="Close" @click="joinOpen = false">×</button>
+          <span class="eyebrow">JOIN GAME NIGHT</span><h2>Got a room code?</h2><p>Enter the code shown on the big screen.</p>
+          <label for="room-code">Room code</label><input id="room-code" v-model="joinCode" autofocus maxlength="6" autocomplete="off" placeholder="ABC123" @input="joinCode = joinCode.toUpperCase()" />
+          <template v-if="joinCode.trim().length === 6"><label for="join-name">Your name</label><input id="join-name" v-model="joinName" maxlength="32" autocomplete="name" placeholder="Name" /></template>
+          <p v-if="joinError" class="join-error" role="alert">{{ joinError }}</p>
+          <button type="submit" class="join-submit" :disabled="![4, 6].includes(joinCode.trim().length) || (joinCode.trim().length === 6 && !joinName.trim())">Join Game Night <span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+    </Transition>
   </main>
 </template>
 
 <style scoped>
-.game-night{min-height:70vh;padding:0 0 36px;background:#14171B;color:#F3F0EA}.game-night .wrap{max-width:1320px}.night-hero{padding:50px 0 24px}.night-heading{text-align:center;margin-bottom:30px}.night-kicker{font:700 11px/1.4 var(--font-mono,monospace);letter-spacing:.2em;color:#19C2AE}.night-heading h1{margin:8px 0 4px;font:800 clamp(42px,6vw,68px)/1 var(--font-display,system-ui);letter-spacing:-.04em}.night-heading p{margin:0;color:#B7BEC7;font-size:18px}.home-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.home-tile{min-height:132px;display:flex;align-items:flex-start;gap:13px;padding:18px;border:1px solid #3A444F;border-radius:14px;background:linear-gradient(150deg,#20252C,#1A1E23);color:#F3F0EA;box-shadow:0 10px 30px #0003;transition:transform .16s ease,border-color .16s ease,background .16s ease}.home-tile:hover{transform:translateY(-3px);border-color:#19C2AE;background:#26343B}.home-tile b{display:block;margin:2px 0 7px;font-size:18px}.home-tile small{display:block;color:#B7BEC7;font-size:12px;line-height:1.4}.home-tile i{margin-left:auto;color:#19C2AE;font-style:normal;font-size:22px}.quick-tile{border-color:#19C2AE;background:linear-gradient(145deg,#173c3d,#202b31)}.tile-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:10px;background:#19C2AE;color:#14171B;font-size:16px;font-weight:900}.tile-icon.amber{background:#FFB23F}.join-tile{min-height:132px}.join-copy{min-width:0;flex:1}.join-form{display:flex;gap:4px;margin-top:12px;border:1px solid #3A444F;border-radius:8px;background:#14171B;overflow:hidden}.join-form input{width:100%;min-width:0;border:0;outline:0;padding:8px 9px;background:transparent;color:#F3F0EA;font:700 11px var(--font-mono,monospace);letter-spacing:.1em}.join-form button{border:0;padding:0 12px;background:#19C2AE;color:#14171B;font-weight:900}.game-night .section{color:#F3F0EA}.game-night .section-head h2{color:#F3F0EA}.game-night .section-head .kicker{color:#19C2AE}.game-night .more{color:#19C2AE}.game-night .rail-card,.game-night .cbuild{border-color:#3A444F;background:#1A1E23;color:#F3F0EA}.game-night .card-title,.game-night .how-step h4{color:#F3F0EA}.game-night .rail-desc,.game-night .cbuild-lead,.game-night .how-step p{color:#B7BEC7}.game-night .how-step{border-color:#3A444F;background:#1A1E23}.game-night .home-tile:focus-visible{outline:3px solid #FFB23F;outline-offset:3px}@media(max-width:1000px){.home-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.night-hero{padding:30px 0 14px}.night-heading{margin-bottom:20px}.night-heading p{font-size:15px}.home-tiles{grid-template-columns:1fr;gap:9px}.home-tile{min-height:104px;padding:14px}.game-night .wrap{padding:0 16px}}@media(prefers-reduced-motion:reduce){.home-tile{transition:none}}
-.hero-text {
-  min-width: 0;
-}
-.joinbig {
-  display: flex;
-  align-items: center;
-  border: var(--bd) solid var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-.joinbig input {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: var(--font-mono);
-  font-size: 18px;
-  padding: 14px 8px 14px 20px;
-  /* Wide enough that the letter-spaced "ENTER CODE" placeholder is never clipped. */
-  width: 188px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.joinbig button {
-  border: none;
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 800;
-  padding: 0 24px;
-  align-self: stretch;
-  cursor: pointer;
-}
-.hero-foot {
-  margin-top: 22px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: var(--ink-soft);
-  font-size: 14px;
-  font-weight: 600;
-}
-.facepile {
-  display: flex;
-}
-.facepile span {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 2.5px solid var(--bg);
-  margin-left: -9px;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 12px;
-  color: #fff;
-}
-.facepile span:first-child {
-  margin-left: 0;
-}
-.hero-vis {
-  position: relative;
-  min-height: 380px;
-}
-.screen {
-  position: absolute;
-  inset: 6% 12% 18% 0;
-  background: var(--surface);
-  border: var(--bd) solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-  transform: rotate(-2deg);
-}
-.scr-top {
-  height: 34px;
-  background: var(--surface-2);
-  border-bottom: var(--bd) solid var(--line-soft);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-}
-.scr-top i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--line-soft);
-}
-.scr-body {
-  padding: 18px 18px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-}
-.scr-q {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 21px;
-  line-height: 1.05;
-}
-.scr-img {
-  height: 84px;
-  border-radius: 12px;
-  border: var(--bd) solid var(--line-soft);
-  background: linear-gradient(135deg, var(--c4), var(--c3));
-  position: relative;
-  overflow: hidden;
-}
-.scr-img::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.5) 1.5px, transparent 1.6px);
-  background-size: 13px 13px;
-  opacity: 0.5;
-}
-.scr-opts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.scr-opt {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: var(--bd) solid var(--line-soft);
-  border-radius: 11px;
-  padding: 8px 10px;
-  font-weight: 700;
-  font-size: 13px;
-  position: relative;
-  overflow: hidden;
-}
-.scr-opt b {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  background: var(--surface-2);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: 13px;
-  flex: none;
-}
-.scr-opt .fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: color-mix(in srgb, var(--primary) 20%, transparent);
-}
-.scr-opt span {
-  position: relative;
-}
-.phone {
-  position: absolute;
-  right: -2%;
-  bottom: 0;
-  width: 118px;
-  height: 228px;
-  background: var(--ink);
-  border-radius: 26px;
-  padding: 8px;
-  box-shadow: var(--shadow);
-  transform: rotate(6deg);
-}
-.phone .pscr {
-  width: 100%;
-  height: 100%;
-  background: var(--primary);
-  border-radius: 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 11px;
-  padding: 14px;
-  text-align: center;
-}
-.phone .pscr .ttl {
-  font-family: var(--font-display);
-  font-weight: 800;
-  color: var(--primary-ink);
-  font-size: 15px;
-  line-height: 1.05;
-}
-.phone .pscr .opt {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 11px;
-  padding: 9px;
-  font-weight: 800;
-  font-size: 12px;
-  color: #241910;
-}
-.phone .pscr .opt.sel {
-  background: var(--ink);
-  color: #fff;
-}
-.float-badge {
-  position: absolute;
-  background: var(--surface);
-  border: var(--bd) solid var(--line);
-  border-radius: 14px;
-  padding: 8px 12px;
-  box-shadow: var(--shadow);
-  font-weight: 800;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  z-index: 2;
-}
-.float-badge .ic {
-  width: 17px;
-  height: 17px;
-  stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.fb-1 {
-  top: 2%;
-  left: 8%;
-  transform: rotate(-6deg);
-  color: var(--c2);
-}
-.fb-2 {
-  bottom: 6%;
-  left: 2%;
-  transform: rotate(5deg);
-  color: var(--c3);
-}
-.more {
-  color: var(--primary);
-  font-weight: 700;
-  font-size: 14px;
-}
-.rail {
-  display: flex;
-  gap: 18px;
-  overflow-x: auto;
-  padding: 6px 2px 14px;
-  scroll-snap-type: x mandatory;
-}
-.rail-card {
-  min-width: 248px;
-  scroll-snap-align: start;
-}
-.feat-badge {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 3;
-  pointer-events: none;
-  background: var(--primary);
-  color: var(--primary-ink);
-  font-weight: 800;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 4px 10px;
-  border-radius: 999px;
-  box-shadow: var(--shadow-sm);
-}
-.card-by {
-  margin: 8px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-.rail-desc {
-  font-size: 14px;
-  color: var(--ink-soft);
-  line-height: 1.5;
-  margin: 0 0 12px;
-  min-height: 42px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.card-cta {
-  display: inline-block;
-  color: var(--primary);
-  font-weight: 800;
-  font-size: 14px;
-}
-/* Build-a-custom-game band: pitch on the left, a real screenshot of the builder on
-   the right (the full editor layout: rounds rail + the open round + phone preview). */
-.cbuild {
-  display: grid;
-  grid-template-columns: minmax(280px, 360px) 1fr;
-  gap: 32px;
-  align-items: center;
-  padding: 30px 32px;
-  border-radius: var(--radius-lg);
-  /* Neutral panel; the screenshot inside carries the color. */
-  background: linear-gradient(135deg, var(--surface), var(--surface-2));
-  border: var(--bd) solid var(--line);
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.12s, box-shadow 0.12s;
-}
-.cbuild:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow), var(--glow) color-mix(in srgb, var(--primary) 35%, transparent);
-}
-.cbuild-lead {
-  font-size: 16px;
-  color: var(--ink-soft);
-  line-height: 1.6;
-  margin: 0 0 18px;
-  max-width: 56ch;
-}
-.cbuild-actions {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-.cbuild-sub {
-  position: relative;
-  z-index: 2;
-  color: var(--primary);
-  font-weight: 700;
-  font-size: 14px;
-}
-/* Builder screenshot ------------------------------------------------------------- */
-.cbuild-shot {
-  min-width: 0;
-}
-.cbuild-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 12px;
-  border: var(--bd) solid var(--line);
-  box-shadow: var(--shadow);
-}
-/* On a narrow column the screenshot stacks below the pitch and scales the whole
-   layout down to fit, rather than dropping panes. */
-@media (max-width: 760px) {
-  .cbuild {
-    grid-template-columns: 1fr;
-  }
-}
-/* How Game Night works: playful three-step flow */
-.how-steps {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-}
-/* dashed connector threading the gaps between cards */
-.how-steps::before {
-  content: '';
-  position: absolute;
-  top: 54px;
-  left: 9%;
-  right: 9%;
-  border-top: 3px dashed var(--line-soft);
-  z-index: 0;
-}
-.how-step {
-  --accent: var(--primary);
-  position: relative;
-  z-index: 1;
-  background: var(--surface);
-  border: var(--bd) solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: 24px 24px 26px;
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-/* soft accent wash bleeding from the top-right corner */
-.how-step::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 150px;
-  height: 150px;
-  background: radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%);
-  pointer-events: none;
-}
-.how-step:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow), var(--glow) color-mix(in srgb, var(--accent) 42%, transparent);
-}
-.how-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-.how-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  border: var(--bd) solid color-mix(in srgb, var(--accent) 45%, var(--line-soft));
-  box-shadow: var(--shadow-sm);
-  transform: rotate(-6deg);
-  transition: transform 0.15s ease;
-}
-.how-step:hover .how-icon {
-  transform: rotate(0deg) scale(1.06);
-}
-.how-icon svg {
-  width: 28px;
-  height: 28px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.how-num {
-  position: relative;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 58px;
-  line-height: 1;
-  color: var(--accent);
-  opacity: 0.24;
-}
-.how-step h4 {
-  position: relative;
-  font-size: 21px;
-  font-weight: 800;
-  margin: 0 0 8px;
-}
-.how-step p {
-  position: relative;
-  font-size: 15px;
-  color: var(--ink-soft);
-  line-height: 1.55;
-  margin: 0;
-}
-.tt-spotlight{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(260px,.9fr) 1fr;align-items:center;gap:clamp(24px,5vw,64px);min-height:290px;margin:0 0 18px;padding:clamp(20px,4vw,48px);overflow:hidden;border:1px solid #3c6461;border-radius:22px;background:radial-gradient(ellipse at 80% 50%,#244744 0,transparent 48%),linear-gradient(120deg,#1d282b,#1a1e22 64%);color:#f3f0ea;text-decoration:none;box-shadow:0 24px 60px #0005;transition:border-color .18s ease,transform .18s ease}.tt-spotlight:hover{transform:translateY(-2px);border-color:#19c2ae}.tt-art{position:relative;z-index:1;overflow:hidden;border:1px solid #49615d;border-radius:15px;box-shadow:0 18px 32px #0005}.tt-art :deep(.cover){height:auto;aspect-ratio:16/9;border:0}.tt-copy{position:relative;z-index:1}.tt-label{display:flex;align-items:center;gap:9px;color:#80d7c9;font:700 10px/1.4 var(--font-mono,monospace);letter-spacing:.16em}.tt-label i{width:8px;height:8px;border-radius:50%;background:#ffb23f;box-shadow:0 0 14px #ffb23f}.tt-copy h2{margin:15px 0 8px;font:800 clamp(34px,5vw,58px)/.98 var(--font-display,system-ui);letter-spacing:-.045em}.tt-copy p{max-width:410px;margin:0;color:#c3c9cc;font-size:clamp(15px,1.7vw,18px);line-height:1.55}.tt-cta{display:inline-flex;align-items:center;gap:18px;margin-top:24px;padding:12px 17px;border-radius:9px;background:#ffb23f;color:#171b1e;font-weight:850}.tt-cta b{font-size:19px}.tt-mark{position:absolute;z-index:-1;right:24px;bottom:-72px;color:#ffffff08;font:900 210px/.9 var(--font-display,system-ui);letter-spacing:-.12em}
-@media (max-width: 980px) {
-  .tt-spotlight{grid-template-columns:minmax(220px,.8fr) 1fr;gap:24px}
-  .how-steps {
-    grid-template-columns: 1fr;
-  }
-  .how-steps::before {
-    display: none;
-  }
-}
-@media (max-width: 860px) {
-  .hero-vis {
-    min-height: 320px;
-  }
-}
-/* Phones: let the join box fill the row so "ENTER CODE" isn't clipped, and let
-   the primary CTA go full-width beneath it. */
-@media (max-width: 560px) {
-  .night-hero{padding-top:30px}.night-heading{margin-bottom:20px}.tt-spotlight{grid-template-columns:1fr;gap:20px;margin-bottom:14px;padding:18px;border-radius:17px}.tt-art{max-width:100%}.tt-copy h2{margin-top:10px}.tt-cta{margin-top:16px}.tt-mark{right:12px;bottom:-24px;font-size:130px}
-  .hero-cta {
-    width: 100%;
-  }
-  .joinbig {
-    width: 100%;
-  }
-  .joinbig input {
-    width: auto;
-    flex: 1;
-    min-width: 0;
-  }
-  .hero-cta .btn-lg {
-    width: 100%;
-  }
-}
+.home{--bg:#101518;--panel:#182126;--panel-hi:#1e2b30;--ink:#f2f3ef;--muted:#9eabb0;--teal:#20d6cd;--amber:#ffb83d;min-height:100vh;padding:0 2.6vw 42px;overflow:hidden;background:var(--bg);color:var(--ink)}
+.home-top{height:74px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:5}.brand{display:flex;align-items:center;width:180px}.brand :deep(.games-brand){gap:9px}.brand :deep(.brand-mark){width:40px;height:32px}.brand :deep(.brand-copy strong){font-size:24px}.top-actions{display:flex;align-items:center;gap:12px}.room-pill{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 11px;border:1px solid #3a4a4c;border-radius:999px;background:#172226;color:var(--ink);text-decoration:none;min-width:245px}.live-dot{width:9px;height:9px;border-radius:50%;background:#849196;box-shadow:0 0 0 4px #84919620}.live-dot.connected{background:var(--teal);box-shadow:0 0 0 4px #20d6cd24}.room-copy strong,.room-copy small{display:block}.room-copy strong{font:700 12px/1.3 var(--font-display,system-ui)}.room-copy small{font:500 10px/1.3 var(--font-display,system-ui);color:var(--muted)}.room-arrow{margin-left:auto;color:var(--teal);font-size:17px}.round-button{width:40px;height:40px;border:1px solid #39464b;border-radius:50%;background:#192226;color:#d8e0e1;display:grid;place-items:center;cursor:pointer}.round-button svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.settings-wrap{position:relative}.settings-menu{position:absolute;right:0;top:50px;width:230px;padding:9px;border:1px solid #354348;border-radius:14px;background:#1a2429;box-shadow:0 16px 50px #0008;display:grid;gap:3px}.settings-menu a{padding:9px 11px;border-radius:8px;color:#e6eceb;text-decoration:none;font-size:12px}.settings-menu a:hover,.settings-menu a:focus-visible{background:#27363a;outline:none}.menu-label{padding:6px 11px 4px;color:var(--teal);font:700 10px var(--font-mono,monospace);letter-spacing:.13em;text-transform:uppercase}.theme-choices{display:flex;gap:8px;padding:4px 11px 8px}.theme-choices button{width:23px;height:23px;border:2px solid #314247;border-radius:8px;cursor:pointer}.theme-choices button.selected{outline:2px solid white;outline-offset:2px}
+.hero{display:block;position:relative;padding-top:29px}.hero-glow{position:absolute;width:42vw;height:38vw;max-height:460px;top:-70px;filter:blur(75px);opacity:.13;pointer-events:none}.hero-glow.teal{left:-17vw;background:radial-gradient(ellipse,#13aca7,transparent 68%)}.hero-glow.amber{right:-21vw;background:radial-gradient(ellipse,#c27d21,transparent 65%)}.hero-title{position:relative;text-align:center;margin-bottom:27px}.eyebrow{color:var(--teal);font:700 10px/1.3 var(--font-mono,monospace);letter-spacing:.2em}.hero-title h1{margin:8px 0 5px;font:800 clamp(46px,5.6vw,76px)/.96 var(--font-display,system-ui);letter-spacing:-.065em}.hero-title p{margin:0;color:#bec8c8;font:500 clamp(14px,1.4vw,19px)/1.4 var(--font-display,system-ui);letter-spacing:.01em}
+.actions{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:1480px;margin:0 auto}.action-card{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;height:clamp(190px,27vh,310px);padding:0;border:1px solid #344348;border-radius:19px;overflow:hidden;text-align:left;text-decoration:none;color:var(--ink);background:linear-gradient(145deg,#1c292d,#171f23 75%);box-shadow:0 18px 42px #0002;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}.action-card:hover{transform:translateY(-4px);border-color:#567275;box-shadow:0 24px 52px #0005}.action-card:focus-visible,.game-card:focus-visible,.browse-link:focus-visible,.room-pill:focus-visible{outline:3px solid var(--amber);outline-offset:3px}.action-primary{border-color:#237d7a;background:linear-gradient(145deg,#173639,#182327 78%)}.action-primary:hover{border-color:var(--teal)}.action-card :deep(.action-art){height:72%;min-height:0;flex:1;width:100%}.action-label{position:relative;display:block;padding:0 17px 16px}.action-label strong{display:block;font:800 clamp(16px,1.5vw,21px)/1.2 var(--font-display,system-ui);letter-spacing:-.025em}.action-label span{display:block;margin-top:5px;color:#9dabad;font:500 clamp(11px,1vw,13px)/1.35 var(--font-display,system-ui)}.action-arrow{position:absolute;right:15px;bottom:15px;color:var(--teal);font-size:20px;transition:transform .15s}.action-card:hover .action-arrow{transform:translate(2px,-2px)}
+.featured{max-width:1480px;margin:34px auto 0}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:13px}.section-heading h2{margin:4px 0 0;font:800 clamp(21px,2vw,27px)/1.15 var(--font-display,system-ui);letter-spacing:-.035em}.browse-link{display:flex;align-items:center;gap:7px;padding:8px 0;color:#d3dddc;text-decoration:none;font-size:12px}.browse-link span{color:var(--teal);font-size:17px}.game-rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:13px}.game-card{min-width:0;color:var(--ink);text-decoration:none}.game-card :deep(.art){width:100%;aspect-ratio:16/9;border:1px solid #344348;border-radius:12px;overflow:hidden;background:#192226;transition:transform .18s,border-color .18s}.game-card:hover :deep(.art){transform:translateY(-3px);border-color:#7b9698}.game-card :deep(svg){display:block;width:100%;height:100%}.game-name{display:block;margin-top:7px;font:700 clamp(11px,1.05vw,14px)/1.25 var(--font-display,system-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal-scrim{position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:20px;background:#080d10c9;backdrop-filter:blur(8px)}.join-modal{position:relative;width:min(100%,430px);padding:32px;border:1px solid #3b5154;border-radius:20px;background:#172125;box-shadow:0 25px 80px #0009}.modal-close{position:absolute;top:13px;right:16px;border:0;background:none;color:#a8b7b9;font-size:28px;cursor:pointer}.join-modal h2{margin:9px 0 5px;font:800 29px var(--font-display,system-ui);letter-spacing:-.04em}.join-modal p{margin:0 0 22px;color:var(--muted);font-size:14px}.join-modal label{display:block;margin:11px 0 7px;font-size:12px;font-weight:700}.join-modal input{width:100%;height:55px;padding:0 17px;border:1px solid #43575a;border-radius:11px;outline:none;background:#0f171a;color:var(--ink);font:800 22px var(--font-mono,monospace);letter-spacing:.2em;text-align:center}.join-modal input:focus{border-color:var(--teal);box-shadow:0 0 0 3px #20d6cd2b}.join-submit{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;padding:15px 18px;border:0;border-radius:10px;background:var(--teal);color:#102021;font:800 14px var(--font-display,system-ui);cursor:pointer}.join-submit:disabled{opacity:.4;cursor:not-allowed}.join-error{margin:10px 0 0!important;color:#ff8278!important;font-size:12px!important}.fade-enter-active,.fade-leave-active,.menu-enter-active,.menu-leave-active{transition:opacity .14s,transform .14s}.fade-enter-from,.fade-leave-to{opacity:0}.menu-enter-from,.menu-leave-to{opacity:0;transform:translateY(-5px)}
+@media(min-width:1600px){.home-top{height:82px}.hero{padding-top:42px}.hero-title{margin-bottom:33px}.featured{margin-top:39px}}
+@media(max-width:1100px){.actions{gap:10px}.action-card{height:clamp(205px,24vw,260px);border-radius:15px}.action-label{padding:0 12px 13px}.game-rail{gap:9px}.featured{margin-top:25px}}
+@media(max-width:760px){.home{padding:0 18px 28px}.home-top{height:66px}.brand{width:135px}.top-actions{gap:8px}.room-pill{min-width:0;padding:8px 10px}.room-copy small{display:none}.room-copy strong{font-size:10px}.room-arrow{display:none}.round-button{width:36px;height:36px}.hero{padding-top:31px}.hero-title{margin-bottom:21px}.actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.action-card{height:clamp(180px,43vw,245px)}.action-label strong{font-size:16px}.action-label span{font-size:11px}.action-arrow{right:11px;bottom:12px}.featured{margin-top:28px}.game-rail{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 11px}.game-name{font-size:13px}.section-heading{margin-bottom:10px}}
+@media(max-width:420px){.home{padding:0 13px 24px}.brand{width:115px}.room-pill{padding:7px 8px;gap:7px}.room-copy strong{font-size:9px}.hero-title h1{font-size:46px}.actions{gap:8px}.action-card{height:176px;border-radius:13px}.action-label{padding:0 10px 11px}.action-label strong{font-size:14px}.action-label span{max-width:85%;font-size:10px}.game-rail{gap:13px 8px}}
+@media(prefers-reduced-motion:reduce){.action-card,.action-arrow,.game-card :deep(.art),.fade-enter-active,.fade-leave-active,.menu-enter-active,.menu-leave-active{transition:none!important}.action-card:hover,.game-card:hover :deep(.art){transform:none}}
 </style>

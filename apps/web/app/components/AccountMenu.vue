@@ -10,6 +10,8 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
+const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
+
 const session = authClient.useSession()
 const user = computed(() => session.value?.data?.user ?? null)
 const loggedIn = computed(() => !!user.value)
@@ -158,8 +160,31 @@ async function logout() {
     </template>
 
     <template v-else>
-      <NuxtLink to="/login" class="navlink">Log in</NuxtLink>
-      <NuxtLink to="/login?signup=1" class="signup-btn">Sign up</NuxtLink>
+      <template v-if="props.compact">
+        <button
+          ref="btnRef"
+          type="button"
+          class="avatar-btn guest-avatar"
+          :class="{ on: open }"
+          :aria-expanded="open"
+          aria-haspopup="menu"
+          aria-label="Open account menu"
+          @click.stop="toggle"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.5-3.3 2.8-5 6.5-5s6 1.7 6.5 5"/></svg>
+        </button>
+        <Transition name="dd">
+          <div v-if="open" ref="menuRef" class="menu" role="menu" @keydown="onMenuKeydown">
+            <div class="menu-head"><span class="menu-name">Your account</span><span class="menu-handle muted">Sign in to save your games</span></div>
+            <NuxtLink to="/login" class="menu-item" role="menuitem" @click="close()">Log in</NuxtLink>
+            <NuxtLink to="/login?signup=1" class="menu-item" role="menuitem" @click="close()">Create account</NuxtLink>
+          </div>
+        </Transition>
+      </template>
+      <template v-else>
+        <NuxtLink to="/login" class="navlink">Log in</NuxtLink>
+        <NuxtLink to="/login?signup=1" class="signup-btn">Sign up</NuxtLink>
+      </template>
     </template>
   </div>
 </template>
@@ -200,6 +225,7 @@ async function logout() {
   height: 100%;
   object-fit: cover;
 }
+.guest-avatar svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.guest-avatar{color:var(--ink-soft)}
 .avatar-btn .mono {
   font-weight: 800;
   font-size: 16px;

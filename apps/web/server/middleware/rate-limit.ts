@@ -12,6 +12,9 @@ const MAX_WRITES = 40 // per IP per window
 // gallery + the results, a player offloading a dense drawing), so they get a more
 // generous bucket than game-save writes.
 const MAX_EPHEMERAL = 120
+const MAX_GAME_NIGHT_JOIN = 60
+const MAX_GAME_NIGHT_COMMANDS = 360
+const MAX_GAME_NIGHT_HEARTBEATS = 500
 const SWEEP_MS = 5 * 60_000
 
 interface Bucket {
@@ -41,11 +44,13 @@ export default defineEventHandler((event) => {
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return
   const path = event.path || ''
   const isEphemeral = path.startsWith('/api/rooms/') && path.includes('/blobs/')
+  const isGameNight = path.startsWith('/api/game-night')
   if (
     !path.startsWith('/api/games') &&
     !path.startsWith('/api/uploads') &&
     !path.startsWith('/api/client-errors') &&
     !path.startsWith('/api/reports') &&
+    !isGameNight &&
     !isEphemeral
   )
     return
@@ -55,14 +60,23 @@ export default defineEventHandler((event) => {
   // Anonymous, high-volume endpoints get their own bucket so a burst from one venue's
   // shared IP (an error storm, or report spam) can't starve a host's legitimate game
   // saves from that same IP.
-  const key = isEphemeral
+  const isNightHeartbeat = isGameNight && path.endsWith('/heartbeat')
+  const isNightCommand = isGameNight && path.endsWith('/commands')
+  const key = isNightHeartbeat
+    ? `gn-heartbeat:${ip}`
+    : isNightCommand
+      ? `gn-command:${ip}`
+      : isGameNight
+        ? `gn-join:${ip}`
+        : isEphemeral
     ? `eph:${ip}`
     : path.startsWith('/api/client-errors')
       ? `ce:${ip}`
       : path.startsWith('/api/reports')
         ? `rep:${ip}`
         : ip
-  if (limited(key, Date.now(), isEphemeral ? MAX_EPHEMERAL : MAX_WRITES)) {
+  const max = isNightHeartbeat ? MAX_GAME_NIGHT_HEARTBEATS : isNightCommand ? MAX_GAME_NIGHT_COMMANDS : isGameNight ? MAX_GAME_NIGHT_JOIN : isEphemeral ? MAX_EPHEMERAL : MAX_WRITES
+  if (limited(key, Date.now(), max)) {
     throw createError({ statusCode: 429, statusMessage: 'Too many requests, slow down a moment.' })
   }
 })

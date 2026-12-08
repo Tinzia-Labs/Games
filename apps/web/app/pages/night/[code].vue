@@ -1,0 +1,140 @@
+<script setup lang="ts">
+import type { GameNightSnapshot } from '../../../server/utils/gameNight'
+import type { TtdPublicState } from '../../../server/utils/gameNightTtd'
+import { QrCode } from '@doot-games/ui'
+
+const route = useRoute()
+const code = computed(() => String(route.params.code).toUpperCase())
+const display = computed(() => route.query.display === '1')
+const displayName = ref('')
+const snapshot = ref<GameNightSnapshot | null>(null)
+const error = ref('')
+const busy = ref(false)
+let pollTimer: ReturnType<typeof setInterval> | undefined
+const tokenKey = computed(() => `tinzia-night:${code.value}${display.value ? ':display' : ''}`)
+const token = ref('')
+const copied = ref(false)
+const ttd = computed(() => snapshot.value?.selectedGame === 'smack-attack' ? snapshot.value.state as TtdPublicState : null)
+const joinUrl = ref('')
+const remaining = ref(0)
+let clockTimer: ReturnType<typeof setInterval> | undefined
+const orderedPlayers = computed(() => [...(snapshot.value?.players.filter(player => player.role === 'player') ?? [])].sort((a, b) => b.score - a.score))
+const winner = computed(() => orderedPlayers.value[0])
+
+function updateClock() {
+  remaining.value = ttd.value?.deadline ? Math.max(0, Math.ceil((ttd.value.deadline - Date.now()) / 1000)) : 0
+}
+
+async function load() {
+  if (!token.value) return
+  try {
+    snapshot.value = await $fetch<GameNightSnapshot>(`/api/game-night/${code.value}`, { headers: { Authorization: `Bearer ${token.value}` } })
+    error.value = ''
+  } catch (e: unknown) { error.value = e instanceof Error ? e.message : 'Connection interrupted.' }
+}
+async function join() {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    const result = await $fetch<{ code: string; token: string }>('/api/game-night/join', { method: 'POST', body: { code: code.value, name: display.value ? 'TV display' : displayName.value, role: display.value ? 'display' : 'player' } })
+    token.value = result.token
+    localStorage.setItem(tokenKey.value, result.token)
+    if (!display.value) localStorage.setItem('tinzia-active-night', code.value)
+    await load()
+  } catch (e: unknown) { error.value = e instanceof Error ? e.message : 'Could not join that Game Night.' }
+  finally { busy.value = false }
+}
+async function command(action: string, payload: Record<string, unknown> = {}) {
+  if (!token.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await $fetch(`/api/game-night/${code.value}/commands`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` }, body: { id: crypto.randomUUID(), action, payload } })
+    await load()
+  } catch (e: unknown) { error.value = e instanceof Error ? e.message : 'That action could not be completed.' }
+  finally { busy.value = false }
+}
+function answer(choice: number) { return command('answer', { choice }) }
+function laySmack(playerId: string) { return command('lay-smack', { playerId }) }
+async function leave() {
+  if (!token.value || !confirm('Leave this Game Night?')) return
+  busy.value = true
+  try {
+    await $fetch(`/api/game-night/${code.value}/leave`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` } })
+    localStorage.removeItem(tokenKey.value)
+    if (localStorage.getItem('tinzia-active-night') === code.value) localStorage.removeItem('tinzia-active-night')
+    token.value = ''
+    snapshot.value = null
+    await navigateTo('/')
+  } catch (e: unknown) { error.value = e instanceof Error ? e.message : 'Could not leave this Game Night.' }
+  finally { busy.value = false }
+}
+async function copyCode() {
+  try {
+    await navigator.clipboard.writeText(code.value)
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 1500)
+  } catch { error.value = 'Could not copy the room code on this browser.' }
+}
+
+onMounted(async () => {
+  joinUrl.value = `${window.location.origin}/night/${code.value}`
+  token.value = localStorage.getItem(tokenKey.value) ?? ''
+  if (display.value && !token.value) await join()
+  else if (token.value) await load()
+  if (token.value) {
+    await $fetch(`/api/game-night/${code.value}/heartbeat`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` } }).catch(() => {})
+    pollTimer = setInterval(async () => {
+      await $fetch(`/api/game-night/${code.value}/heartbeat`, { method: 'POST', headers: { Authorization: `Bearer ${token.value}` } }).catch(() => {})
+      await load()
+    }, 5000)
+  }
+  updateClock()
+  clockTimer = setInterval(updateClock, 250)
+})
+onBeforeUnmount(() => { if (pollTimer) clearInterval(pollTimer); if (clockTimer) clearInterval(clockTimer) })
+</script>
+
+<template>
+  <main class="night-room" :class="{ display }">
+    <header class="night-top"><NuxtLink to="/" class="back">Games by Tinzia-Labs</NuxtLink><div class="top-room-actions"><NuxtLink v-if="!display && snapshot?.viewer.isLeader" :to="`/night/${code}?display=1`" target="_blank" class="display-link">Open TV display</NuxtLink><span class="code-pill"><i /> ROOM <b>{{ code }}</b><button type="button" aria-label="Copy room code" @click="copyCode">{{ copied ? 'Copied' : 'Copy' }}</button></span></div></header>
+    <section v-if="!snapshot && !display" class="join-card">
+      <span class="eyebrow">YOU’RE INVITED</span><h1>Join Game Night</h1><p>Enter your name and you’ll stay in the room as everyone switches games.</p>
+      <form @submit.prevent="join"><input v-model="displayName" maxlength="32" autocomplete="name" autofocus placeholder="Your name" /><button :disabled="busy || !displayName.trim()">Join room →</button></form><p v-if="error" class="error">{{ error }}</p>
+    </section>
+    <section v-else-if="snapshot" class="room-layout">
+      <div class="room-title"><span class="eyebrow">{{ display ? 'ON THE BIG SCREEN' : snapshot.viewer.isLeader ? 'YOU’RE THE PARTY LEADER' : 'GAME NIGHT' }}</span><h1>{{ snapshot.status === 'lobby' ? 'Good games. Great company.' : snapshot.status === 'results' ? 'That’s a wrap!' : snapshot.status === 'ended' ? 'Game Night ended' : 'Game in progress' }}</h1><p>{{ snapshot.players.filter(p => p.role === 'player' && p.connected).length }} players connected · Room {{ code }}</p><button v-if="!display" class="leave-room" :disabled="busy" @click="leave">Leave Game Night</button></div>
+      <div class="columns">
+        <section class="panel players"><h2>Players <span>{{ snapshot.players.filter(p => p.role === 'player' && p.connected).length }}</span></h2><ul><li v-for="player in snapshot.players.filter(p => p.role === 'player')" :key="player.id"><i :class="{ off: !player.connected }"/><b>{{ player.name }}</b><em v-if="player.isLeader">PARTY LEADER</em><button v-if="snapshot.viewer.isLeader && !player.isLeader" @click="command('transfer-leadership', { playerId: player.id })">Make leader</button></li></ul></section>
+        <section v-if="ttd && ['playing','paused','results'].includes(snapshot.status)" class="panel gameplay" :class="[`phase-${ttd.phase}`, `kind-${ttd.kind ?? 'done'}`]">
+          <header class="game-hud"><span>TRIVIA TAKEDOWN</span><b v-if="snapshot.status === 'paused'" class="paused-label">PAUSED</b><b v-else-if="snapshot.status === 'playing' && ttd.phase === 'question'" class="clock">{{ remaining }}</b><span v-if="ttd.kind === 'classic'">QUESTION {{ ttd.index }}</span><span v-else-if="ttd.kind === 'mackback'">MACKBACK</span><span v-else-if="ttd.kind === 'madness'">MACK MADNESS</span><span v-else>FINAL SCORES</span></header>
+          <div v-if="snapshot.status === 'results' || ttd.phase === 'finished'" class="finale"><span class="eyebrow">THE WINNER</span><div class="winner-name">{{ winner?.name ?? 'Everybody wins' }}</div><p>Against all reasonable expectations, the scores are in.</p></div>
+          <div v-else class="question-view">
+            <span class="category">{{ ttd.category }}</span><span v-if="ttd.item" class="madness-item">{{ ttd.item }}</span><h2>{{ ttd.prompt }}</h2>
+            <div class="answers-grid"><template v-for="(choice, index) in ttd.choices ?? []" :key="`${ttd.index}-${index}`"><button v-if="snapshot.status === 'playing' && snapshot.viewer.role === 'player' && ttd.eligible && ttd.phase === 'question' && !ttd.submitted" class="answer-choice" @click="answer(index)"><kbd>{{ String.fromCharCode(65 + index) }}</kbd>{{ choice }}</button><div v-else class="answer-choice" :class="{ correct: ttd.phase === 'reveal' && ttd.correct === index, chosen: ttd.answers?.[snapshot.viewer.id]?.choice === index }"><kbd>{{ String.fromCharCode(65 + index) }}</kbd>{{ choice }}<b v-if="ttd.phase === 'reveal' && ttd.correct === index">✓</b></div></template></div>
+            <p v-if="ttd.phase === 'question' && ttd.submitted" class="locked">Answer locked. Mack is judging the rest of the room.</p><p v-if="ttd.phase === 'question' && snapshot.viewer.role === 'display'" class="locked">Players, lock in your answers on your phones.</p>
+            <p v-if="ttd.phase === 'question' && snapshot.viewer.role === 'player' && !ttd.eligible" class="locked">You’re in the room. Catch the next game to play.</p>
+            <div v-if="ttd.phase === 'reveal'" class="explanation"><p>{{ ttd.explanation }}</p><ul><li v-for="player in orderedPlayers" :key="player.id">{{ player.name }} <b>{{ ttd.answers?.[player.id]?.points ?? 0 }} pts</b></li></ul></div>
+            <div v-if="ttd.phase === 'question' && snapshot.viewer.role === 'player' && ttd.eligible && !ttd.smacked?.includes(snapshot.viewer.id)" class="sabotage"><span>Lay the S’Mack once this game</span><button v-for="player in snapshot.players.filter(p => p.role === 'player' && p.id !== snapshot!.viewer.id && ttd!.eligible)" :key="player.id" @click="laySmack(player.id)">🖐 {{ player.name }}</button></div>
+            <div v-if="ttd.effect && ttd.phase === 'question'" :key="ttd.effect.id" class="impact-hand" aria-hidden="true">🖐️</div>
+          </div>
+          <footer class="scoreboard"><div v-for="(player, index) in orderedPlayers" :key="player.id" :class="{ leading: index === 0 }"><b>{{ player.name }}</b><span>{{ player.score.toLocaleString() }}</span></div></footer>
+          <div v-if="snapshot.viewer.isLeader && !display" class="game-controls"><button v-if="snapshot.status === 'playing'" @click="command('pause')">Pause</button><button v-if="snapshot.status === 'paused'" @click="command('resume')">Resume</button><button v-if="snapshot.status === 'playing' || snapshot.status === 'paused'" @click="command('end')">End game</button><button v-if="snapshot.status === 'results'" class="primary" @click="command('return-to-lobby')">Return to Game Night</button></div>
+        </section>
+        <section v-else-if="snapshot.viewer.isLeader && !display && snapshot.status !== 'ended'" class="panel selection"><h2>Choose a game</h2><button class="selected-game" :class="{ selected: snapshot.selectedGame === 'smack-attack' }" @click="command('select-game', { gameId: 'smack-attack' })"><span><b>Trivia Takedown</b><small>Automated game show · Mack hosts</small></span><span>{{ snapshot.selectedGame === 'smack-attack' ? 'Selected' : 'Select' }}</span></button><p class="engine-note">You’ll play as a normal contestant. The server runs the questions, timer, answers, scoring, MackBack and Mack Madness.</p><button v-if="snapshot.selectedGame === 'smack-attack'" class="start-game" :disabled="busy || snapshot.players.filter(p => p.role === 'player' && p.connected).length < 2" @click="command('start')">Start Trivia Takedown <span>→</span></button><p v-if="snapshot.selectedGame === 'smack-attack' && snapshot.players.filter(p => p.role === 'player' && p.connected).length < 2" class="engine-note">At least two connected players are needed to start.</p><button v-if="snapshot.status === 'results'" class="start-game" @click="command('return-to-lobby')">Return to Game Night</button></section>
+        <section v-else class="panel display-panel"><span class="screen-icon">▣</span><h2>{{ snapshot!.selectedGame ? 'Trivia Takedown' : 'Waiting for the Party Leader' }}</h2><p>Scan to join on your phone, or open the same address and enter room code <b>{{ code }}</b>.</p><QrCode v-if="joinUrl" class="join-qr" :value="joinUrl" :size="142" /><NuxtLink v-if="display" :to="`/night/${code}`">Join as a player</NuxtLink></section>
+      </div>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+    </section>
+    <section v-else-if="display" class="display-wait"><span class="eyebrow">CONNECTING TV DISPLAY</span><p v-if="error">{{ error }}</p></section>
+  </main>
+</template>
+
+<style scoped>
+.night-room{--teal:#20d6cd;min-height:100vh;padding:0 4vw 50px;background:#101518;color:#f1f4f1}.night-top{height:76px;display:flex;align-items:center;justify-content:space-between}.back{color:#b9c4c5;text-decoration:none;font:700 14px var(--font-display,system-ui)}.code-pill{display:flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid #3c5052;border-radius:999px;background:#172226;color:#aab7b8;font:600 10px var(--font-mono,monospace);letter-spacing:.1em}.code-pill i,.players li>i{width:8px;height:8px;border-radius:50%;background:#20d6cd;box-shadow:0 0 0 4px #20d6cd20}.code-pill b{color:#fff;font-size:15px;letter-spacing:.14em}.code-pill button{border:0;background:none;color:var(--teal);font-size:11px;cursor:pointer}.join-card{width:min(100%,470px);margin:12vh auto 0;padding:34px;border:1px solid #37494d;border-radius:18px;background:#182226}.eyebrow{color:var(--teal);font:700 10px var(--font-mono,monospace);letter-spacing:.18em}.join-card h1,.room-title h1{margin:9px 0 5px;font:800 clamp(31px,4vw,50px)/1.05 var(--font-display,system-ui);letter-spacing:-.05em}.join-card p,.room-title p{color:#a5b2b5;line-height:1.5}.join-card form{display:flex;gap:8px;margin-top:19px}.join-card input{flex:1;min-width:0;height:49px;padding:0 13px;border:1px solid #46585b;border-radius:9px;background:#101719;color:white;font-size:15px}.join-card button{padding:0 17px;border:0;border-radius:9px;background:var(--teal);color:#102020;font-weight:800;white-space:nowrap}.room-layout{max-width:1380px;margin:5vh auto}.room-title{text-align:center;margin-bottom:32px}.room-title p{margin:8px 0}.columns{display:grid;grid-template-columns:minmax(270px,.8fr) minmax(400px,1.35fr);gap:18px}.panel{padding:22px;border:1px solid #34464b;border-radius:16px;background:linear-gradient(150deg,#1c292e,#171f23)}.panel h2{margin:0 0 17px;font:800 18px var(--font-display,system-ui)}.panel h2 span{margin-left:5px;color:var(--teal)}.players ul{list-style:none;padding:0;margin:0}.players li{display:flex;align-items:center;gap:10px;min-height:43px;border-top:1px solid #2c3a3e}.players li>i{width:7px;height:7px;flex:none}.players li>i.off{background:#778487;box-shadow:none}.players li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.players li em{margin-left:auto;color:var(--teal);font:700 8px var(--font-mono,monospace);letter-spacing:.08em;font-style:normal}.players li button{margin-left:auto;border:0;background:none;color:#aab9ba;font-size:10px;cursor:pointer}.game-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.game-list button{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:48px;padding:9px 11px;border:1px solid #384a4e;border-radius:9px;background:#141d20;color:#e6eceb;text-align:left;cursor:pointer}.game-list button span{color:#9aa9ab;font-size:10px}.game-list button.selected{border-color:var(--teal);background:#173638}.game-list button.selected span{color:var(--teal)}.engine-note{margin:16px 0 0;color:#9ba9ab;font-size:12px;line-height:1.5}.display-panel{display:grid;place-content:center;text-align:center;min-height:260px}.display-panel p{max-width:420px;color:#a6b3b5;line-height:1.6}.display-panel a{color:var(--teal)}.screen-icon{font-size:36px;color:var(--teal)}.error{color:#ff8278;font-size:13px}.display-wait{display:grid;place-content:center;min-height:65vh;text-align:center}.display .room-layout{margin-top:8vh}.display .room-title h1{font-size:clamp(42px,6vw,72px)}.display .code-pill{font-size:13px}.display .code-pill b{font-size:22px}@media(max-width:760px){.night-room{padding:0 16px 30px}.night-top{height:65px}.code-pill{gap:6px;padding:8px}.columns{grid-template-columns:1fr}.game-list{grid-template-columns:1fr}.room-layout{margin:35px auto}.room-title{margin-bottom:20px}.join-card{margin-top:8vh;padding:25px}.join-card form{flex-direction:column}.join-card button{height:47px}}
+.leave-room{margin-top:5px;border:0;background:none;color:#93a3a5;text-decoration:underline;text-underline-offset:3px;font-size:12px;cursor:pointer}
+.top-room-actions{display:flex;align-items:center;gap:12px}.display-link{color:#a8c4c3;font-size:12px;text-decoration:none}.display-link:hover{color:var(--teal)}
+.paused-label{padding:8px 11px;border:1px solid #ffd078;border-radius:8px;color:#ffd078;font:800 11px var(--font-mono,monospace);letter-spacing:.12em}
+.selected-game{display:flex;align-items:center;justify-content:space-between;width:100%;padding:15px;border:1px solid #20d6cd;border-radius:10px;background:#173638;color:#f1f4f1;text-align:left;cursor:pointer}.selected-game span:first-child{display:grid;gap:4px}.selected-game small{color:#aab7b8}.selected-game>span:last-child{color:var(--teal);font-size:12px}.start-game{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:16px;padding:16px;border:0;border-radius:10px;background:#ffb83d;color:#171b1e;font-weight:850;font-size:15px;cursor:pointer}.start-game:disabled{opacity:.45;cursor:not-allowed}.gameplay{position:relative;overflow:hidden;min-height:530px;display:flex;flex-direction:column}.game-hud{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #ffffff18;color:#b2c2c2;font:700 10px var(--font-mono,monospace);letter-spacing:.13em}.game-hud span:first-child{color:var(--teal)}.clock{display:grid;place-items:center;width:42px;height:42px;border:2px solid #ffb83d;border-radius:50%;color:#fff;font:900 18px var(--font-display,system-ui)}.question-view{position:relative;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:25px 8px;text-align:center}.category{color:var(--teal);font:700 10px var(--font-mono,monospace);letter-spacing:.18em}.question-view h2{max-width:36ch;margin:0;font:800 clamp(22px,3vw,34px)/1.12 var(--font-display,system-ui);letter-spacing:-.03em}.madness-item{font:900 clamp(28px,4vw,46px) var(--font-display,system-ui);color:#ffb83d}.answers-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:min(700px,100%);margin-top:10px}.answer-choice{display:flex;align-items:center;gap:10px;min-height:59px;padding:11px;border:1px solid #405256;border-radius:10px;background:#11191c;color:#f2f3ef;text-align:left;font-weight:750;line-height:1.3}.answer-choice button{cursor:pointer}.answer-choice kbd{display:grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;background:#ffffff1a;color:var(--teal);font:800 12px var(--font-mono,monospace)}button.answer-choice:hover,button.answer-choice:focus-visible{border-color:var(--teal);background:#173638;outline:2px solid #20d6cd55;outline-offset:1px}.answer-choice.correct{border-color:#61dfa0;background:#174532}.answer-choice.chosen{box-shadow:inset 0 0 0 2px #ffb83d}.answer-choice>b{margin-left:auto;color:#74eeaa}.locked{margin:0;color:#b5c2c3;font-size:13px}.explanation{width:min(650px,100%);margin-top:7px;color:#d8e0df;font-size:13px;line-height:1.45}.explanation p{margin:0}.explanation ul{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;list-style:none}.explanation li{padding:6px 9px;border:1px solid #ffffff24;border-radius:8px}.explanation li b{margin-left:5px;color:#ffb83d}.sabotage{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;margin-top:7px;color:#aebabc;font-size:10px}.sabotage button{padding:6px 8px;border:1px solid #7d5554;border-radius:20px;background:#362323;color:#ffbc9b;font-size:10px;cursor:pointer}.impact-hand{position:absolute;top:16%;left:45%;z-index:2;pointer-events:none;font-size:clamp(75px,16vw,160px);filter:drop-shadow(0 10px 0 #7c3d33);animation:hand-smack .7s cubic-bezier(.2,.8,.2,1) both}@keyframes hand-smack{from{transform:translateY(-220%) rotate(-30deg) scale(1.3)}65%{transform:translateY(0) rotate(6deg) scale(.9,1.12)}to{transform:translateY(0) rotate(0) scale(1)}}.scoreboard{display:flex;gap:7px;overflow-x:auto;padding:11px 0 1px;border-top:1px solid #ffffff18}.scoreboard div{display:grid;gap:3px;min-width:85px;padding:7px 9px;border:1px solid #35464a;border-radius:8px;background:#121a1d}.scoreboard b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bec9ca;font-size:10px}.scoreboard span{color:#fff;font:800 15px var(--font-mono,monospace)}.scoreboard .leading{border-color:#ffb83d}.scoreboard .leading span{color:#ffca64}.game-controls{display:flex;justify-content:center;gap:8px;margin-top:9px}.game-controls button{padding:9px 12px;border:1px solid #46565a;border-radius:8px;background:#222f33;color:#e7efee;font-weight:700;cursor:pointer}.game-controls button.primary{border:0;background:#20d6cd;color:#102020}.finale{display:grid;place-content:center;flex:1;text-align:center}.finale .winner-name{margin-top:10px;color:#ffbd4a;font:900 clamp(35px,5vw,62px) var(--font-display,system-ui)}.finale p{color:#bac5c5}.join-qr{margin:0 auto}.display-panel{gap:8px}.display-panel h2{margin:8px 0 0}.display-panel p{margin:0}.gameplay.phase-reveal .question-view h2{animation:reveal-in .45s ease-out}@keyframes reveal-in{from{opacity:.3;transform:translateY(8px)}to{opacity:1;transform:none}}@media(max-width:760px){.gameplay{min-height:570px;padding:16px}.answers-grid{grid-template-columns:1fr;gap:7px}.answer-choice{min-height:52px}.scoreboard div{min-width:75px}.game-controls{flex-wrap:wrap}.game-hud{letter-spacing:.08em}}@media(prefers-reduced-motion:reduce){.impact-hand,.gameplay *{animation:none!important;transition:none!important}}
+</style>

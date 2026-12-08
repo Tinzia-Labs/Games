@@ -1,6 +1,7 @@
 /**
- * The durable store, game definitions only. Per Doot's architecture, nothing
- * about an in-progress room is ever written here; live state lives on the relay.
+ * The durable store for game definitions and server-authoritative Game Night rooms.
+ * Legacy relay games still keep their in-progress state on CLASP; Game Night and
+ * automated games use this store so their authority survives client disconnects.
  *
  * Drizzle over libSQL keeps the app zero-config in development: with no
  * `DATABASE_URL` it opens a local SQLite file (`.data/doot.sqlite`). A libSQL /
@@ -193,7 +194,8 @@ function assertExistingDb(url: string): void {
   existingDbChecked = true
 }
 
-let initPromise: Promise<LibSQLDatabase> | null = null
+type AppDatabase = LibSQLDatabase & { $client: Client }
+let initPromise: Promise<AppDatabase> | null = null
 
 async function ensureSchema(c: Client): Promise<void> {
   await c.execute(`
@@ -300,16 +302,57 @@ async function ensureSchema(c: Client): Promise<void> {
       updated_at INTEGER NOT NULL
     )
   `)
+  // Persistent Game Night sessions. Player capabilities are stored as hashes only;
+  // `state_json` is advanced by server handlers and never accepted from clients.
+  await c.execute(`
+    CREATE TABLE IF NOT EXISTS game_night_rooms (
+      code TEXT PRIMARY KEY,
+      status TEXT NOT NULL DEFAULT 'lobby',
+      party_leader_id TEXT NOT NULL,
+      selected_game TEXT,
+      game_state TEXT NOT NULL DEFAULT '{}',
+      revision INTEGER NOT NULL DEFAULT 1,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    )
+  `)
+  await c.execute(`
+    CREATE TABLE IF NOT EXISTS game_night_players (
+      id TEXT PRIMARY KEY,
+      room_code TEXT NOT NULL REFERENCES game_night_rooms(code) ON DELETE CASCADE,
+      display_name TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'player',
+      capability_hash TEXT NOT NULL UNIQUE,
+      connected INTEGER NOT NULL DEFAULT 1,
+      score INTEGER NOT NULL DEFAULT 0,
+      joined_at INTEGER NOT NULL,
+      last_seen_at INTEGER NOT NULL
+    )
+  `)
+  await c.execute('CREATE INDEX IF NOT EXISTS game_night_players_room_idx ON game_night_players(room_code, joined_at)')
+  await c.execute('CREATE INDEX IF NOT EXISTS game_night_rooms_expiry_idx ON game_night_rooms(expires_at)')
+  // Idempotency records protect state-changing commands from retry/double-clicks.
+  await c.execute(`
+    CREATE TABLE IF NOT EXISTS game_night_commands (
+      room_code TEXT NOT NULL REFERENCES game_night_rooms(code) ON DELETE CASCADE,
+      command_id TEXT NOT NULL,
+      actor_id TEXT NOT NULL,
+      result_json TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (room_code, command_id)
+    )
+  `)
 }
 
-async function init(): Promise<LibSQLDatabase> {
+async function init(): Promise<AppDatabase> {
   const url = databaseUrl()
   if (url.startsWith('file:')) {
     // libSQL won't create missing parent directories for a file URL.
     mkdirSync(dirname(url.slice('file:'.length)), { recursive: true })
   }
   const client = createClient({ url })
-  const db = drizzle(client)
+  const db = drizzle(client) as AppDatabase
   try {
     await ensureSchema(client)
   } catch (err) {
@@ -325,7 +368,7 @@ async function init(): Promise<LibSQLDatabase> {
  * A single shared init promise makes concurrent first-callers safe (no double
  * connect, no duplicate schema runs).
  */
-export function useDb(): Promise<LibSQLDatabase> {
+export function useDb(): Promise<AppDatabase> {
   if (!initPromise) {
     // Don't cache a rejected init, a transient failure should be retryable.
     initPromise = init().catch((err) => {

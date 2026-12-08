@@ -19,6 +19,11 @@ export const CAPABILITIES = [
 export const capabilitySchema = z.enum(CAPABILITIES)
 export type Capability = z.infer<typeof capabilitySchema>
 
+/** Who advances a game's rules. Legacy games may omit this while they migrate. */
+export const HOSTING_MODES = ['automated', 'player-controlled', 'dedicated-host'] as const
+export const hostingModeSchema = z.enum(HOSTING_MODES)
+export type HostingMode = z.infer<typeof hostingModeSchema>
+
 export const gameManifestSchema = z.object({
   /** Reverse-dns or short slug, globally unique. */
   id: z.string().min(1),
@@ -30,6 +35,8 @@ export const gameManifestSchema = z.object({
   /** URL or packaged asset. */
   icon: z.string().optional(),
   capabilities: z.array(capabilitySchema).default([]),
+  /** Supported operating modes. Omitted legacy manifests keep their old behavior. */
+  hostingModes: z.array(hostingModeSchema).min(1).optional(),
   minPlayers: z.number().int().positive().optional(),
   maxPlayers: z.number().int().positive().optional(),
   /** A first-party, ready-to-play "Game From Doot": a curated, deeply replayable
