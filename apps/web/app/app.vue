@@ -160,9 +160,8 @@ useDootSeo()
     padding: 7px 11px;
   }
 }
-/* Phones: the logo + account + Support don't fit on one row with the nav, so
-   wrap the nav onto its own full-width row (scrollable if needed). Drop the flex
-   spacer so the top row packs logo (left) against the actions (right). */
+/* Phones: put the whole navigation on a compact second row, with every route
+   visible at once. Drop the flex spacer so the top row packs logo and account. */
 @media (max-width: 620px) {
   .topbar .inner {
     flex-wrap: wrap;
@@ -177,19 +176,19 @@ useDootSeo()
     flex-basis: 100%;
     min-width: 0;
     max-width: 100%;
-    justify-content: flex-start;
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
     padding: 2px 0 6px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .nav::-webkit-scrollbar {
-    display: none;
   }
   .navlink {
-    flex: 0 0 auto;
+    min-width: 0;
+    justify-content: center;
+    padding: 7px 3px;
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
     background: #20252c;
     border: 1px solid #343d46;
   }

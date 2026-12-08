@@ -14,6 +14,8 @@ import { computed } from 'vue'
 const route = useRoute()
 const id = computed(() => String(route.params.id))
 const game = computed(() => gameCatalog.find((g) => g.id === id.value) ?? null)
+const hostPath = computed(() => id.value === 'smack-attack' ? '/night/new' : `/host/${id.value}`)
+const hostAction = computed(() => id.value === 'smack-attack' ? 'Start Game Night' : 'Host now')
 if (!game.value) {
   throw createError({ statusCode: 404, statusMessage: 'Game not found' })
 }
@@ -41,12 +43,16 @@ useDootSeo({
         <span class="kicker">{{ game.flagship ? 'Tinzia Original' : 'Game type' }}</span>
         <h1 class="detail-title">{{ game.name }}</h1>
         <p v-if="game.description" class="detail-desc">{{ game.description }}</p>
-        <p class="detail-note">
+        <p v-if="game.id === 'smack-attack'" class="detail-note">
+          Start a Game Night. The TV runs the show while everyone answers from their phone.
+          Mack stays off-camera and keeps score on the Games server.
+        </p>
+        <p v-else class="detail-note">
           Host it on a big screen and players join from their phones with the room code that appears.
           Open it in the editor to remix the rounds and save your own version.
         </p>
         <div class="detail-actions">
-          <NuxtLink :to="`/host/${game.id}`" class="btn btn-primary btn-lg">Host now</NuxtLink>
+          <NuxtLink :to="hostPath" class="btn btn-primary btn-lg">{{ hostAction }}</NuxtLink>
           <RemixWithDeck v-if="canRemix" :plugin-id="game.id" :game-name="game.name" />
           <NuxtLink :to="`/editor/${game.id}`" class="btn btn-ghost btn-lg">Customize &amp; remix</NuxtLink>
           <NuxtLink to="/explore" class="btn btn-ghost btn-lg">Back to games</NuxtLink>
