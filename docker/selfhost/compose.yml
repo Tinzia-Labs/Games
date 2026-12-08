@@ -1,0 +1,89 @@
+# Games by Tinzia-Labs - self-hosted stack (single Docker host, LAN-first).
+#
+#   app     Doot Nuxt/Nitro server (libSQL/SQLite file on the data disk)
+#   relay   self-hosted CLASP relay (replaces public wss://relay.clasp.to)
+#   garage  S3-compatible object storage (uploads, ephemeral blobs, DB backups)
+#   caddy   single HTTP origin: / -> app, /clasp -> relay, /doot/* -> Garage
+#
+# No PostgreSQL: the application uses libSQL/SQLite. No analytics service.
+# Secrets come from ./.env (never committed); see .env.example beside this file.
+# Run from this directory:  docker compose --env-file .env up -d --build
+name: games
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    image: games-app:${GAMES_APP_TAG:-local}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: file:/app/.data/doot.sqlite
+    mem_limit: 1g
+    logging: *logging
+    volumes:
+      - ${GAMES_DATA_DIR:-/data/games}/app:/app/.data
+    expose:
+      - '3000'
+    depends_on:
+      relay:
+        condition: service_healthy
+      garage:
+        condition: service_started
+
+  relay:
+    build:
+      context: ../clasp-relay
+    image: games-clasp-relay:4.3.1
+    restart: unless-stopped
+    # Values carry an 8h absolute TTL from the engine; keep the relay's default
+    # param/signal TTL at least that long so a long game night never loses state.
+    command:
+      - --ws-port=7330
+      - --health-port=7360
+      - --name=games-relay
+      - --param-ttl=28800
+      - --signal-ttl=28800
+      - --max-sessions=500
+    mem_limit: 256m
+    logging: *logging
+    expose:
+      - '7330'
+
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?set GARAGE_RPC_SECRET in .env}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?set GARAGE_ADMIN_TOKEN in .env}
+    mem_limit: 256m
+    logging: *logging
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - ${GAMES_DATA_DIR:-/data/games}/garage/meta:/var/lib/garage/meta
+      - ${GAMES_DATA_DIR:-/data/games}/garage/data:/var/lib/garage/data
+    expose:
+      - '3900'
+      - '3902'
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+    ports:
+      - '${GAMES_HTTP_BIND:-0.0.0.0}:80:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${GAMES_DATA_DIR:-/data/games}/caddy/data:/data
+      - ${GAMES_DATA_DIR:-/data/games}/caddy/config:/config
+    depends_on:
+      app:
+        condition: service_healthy
