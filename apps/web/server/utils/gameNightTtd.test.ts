@@ -1,9 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { advanceTtd, createTtdGame, publicTtdState, reduceTtdAnswer, reduceTtdSmack, settleTtd } from './gameNightTtd'
 
+function questionGame(seed: string, playerIds: string[], now = 1_000) {
+  const opening = createTtdGame(seed, playerIds, now)
+  return advanceTtd(opening, playerIds, {}, opening.deadline).game
+}
+
 describe('server-hosted Trivia Takedown reducer', () => {
+  it('holds back the first question until the silent show opening has played', () => {
+    const game = createTtdGame('opening', ['p1', 'p2'], 1_000)
+    const opening = publicTtdState(game, {}, 'p1')
+    expect(game.phase).toBe('opening')
+    expect(opening).toMatchObject({ phase: 'opening', index: 0, total: game.cards.length })
+    expect(opening).not.toHaveProperty('choices')
+    expect(opening).not.toHaveProperty('correct')
+    expect(reduceTtdAnswer(game, 'p1', 0, ['p1', 'p2'], {}, 1_100).ok).toBe(false)
+    expect(reduceTtdSmack(game, 'p1', 'p2', ['p1', 'p2'], {}, 1_100).ok).toBe(false)
+
+    const early = advanceTtd(game, ['p1', 'p2'], {}, game.deadline - 1)
+    expect(early.changed).toBe(false)
+    expect(early.game.phase).toBe('opening')
+    const started = advanceTtd(game, ['p1', 'p2'], {}, game.deadline)
+    expect(started.changed).toBe(true)
+    expect(started.game.phase).toBe('question')
+    expect(publicTtdState(started.game, {}, 'p1')).toHaveProperty('choices')
+  })
+
   it('hides the answer until reveal and scores only server-validated choices', () => {
-    const game = createTtdGame('seed', ['p1', 'p2'], 1_000)
+    const game = questionGame('seed', ['p1', 'p2'])
     expect(game.cards.filter(card => card.kind === 'mackback').length).toBeGreaterThan(0)
     expect(game.cards.slice(-5).every(card => card.kind === 'madness')).toBe(true)
     const question = publicTtdState(game, {})
@@ -20,7 +44,7 @@ describe('server-hosted Trivia Takedown reducer', () => {
   })
 
   it('rejects duplicate, invalid and late answers', () => {
-    const game = createTtdGame('seed', ['p1', 'p2'], 1_000)
+    const game = questionGame('seed', ['p1', 'p2'])
     const first = reduceTtdAnswer(game, 'p1', 0, ['p1', 'p2'], {}, 1_100)
     expect(reduceTtdAnswer(first.game, 'p1', 1, ['p1', 'p2'], {}, 1_200).ok).toBe(false)
     expect(reduceTtdAnswer(game, 'p1', 8, ['p1', 'p2'], {}, 1_100).ok).toBe(false)
@@ -28,7 +52,7 @@ describe('server-hosted Trivia Takedown reducer', () => {
   })
 
   it('advances timed rounds and permits only one server-scored smack per player', () => {
-    const game = createTtdGame('seed', ['p1', 'p2'], 1_000)
+    const game = questionGame('seed', ['p1', 'p2'])
     const hit = reduceTtdSmack(game, 'p1', 'p2', ['p1', 'p2'], {}, 1_100)
     expect(hit.ok).toBe(true)
     expect(hit.deltas.p2).toBe(-200)

@@ -8,7 +8,7 @@ export interface TtdGame {
   participants: string[]
   cards: TtdCard[]
   cursor: number
-  phase: 'question' | 'reveal' | 'finished'
+  phase: 'opening' | 'question' | 'reveal' | 'finished'
   startedAt: number
   deadline: number
   pausedRemainingMs?: number
@@ -40,6 +40,7 @@ export type TtdPublicState = {
 
 const CLASSIC_SECONDS = 20
 const MADNESS_SECONDS = 8
+const OPENING_MS = 4_500
 const REVEAL_MS = 5_000
 
 function seedHash(value: string) {
@@ -66,15 +67,14 @@ export function createTtdGame(seed: string, playerIds: string[], now = Date.now(
     const swap = seedHash(`${seed}:${source.id}:choice`) % 2 === 1
     cards.push({ kind: 'madness', challenge: swap ? { ...source, trueLabel: source.falseLabel, falseLabel: source.trueLabel, answer: source.answer === 0 ? 1 : 0 } : source })
   }
-  const first = cards[0]
   return {
     version: 1,
     participants: [...playerIds],
     cards,
     cursor: 0,
-    phase: 'question',
-    startedAt: now,
-    deadline: now + ((first?.kind === 'madness' ? MADNESS_SECONDS : CLASSIC_SECONDS) * 1_000),
+    phase: 'opening',
+    startedAt: now + OPENING_MS,
+    deadline: now + OPENING_MS,
     answers: {},
     smacked: [],
     effect: null,
@@ -132,6 +132,13 @@ export function settleTtd(game: TtdGame, playerIds: string[], scores: Record<str
 }
 
 export function advanceTtd(game: TtdGame, playerIds: string[], scores: Record<string, number>, now = Date.now()) {
+  if (game.phase === 'opening') {
+    if (now < game.deadline) return { changed: false, game, deltas: {} as Record<string, number> }
+    const card = game.cards[game.cursor]
+    if (!card) return { changed: true, game: { ...game, phase: 'finished' as const }, deltas: {} as Record<string, number> }
+    const seconds = card.kind === 'madness' ? MADNESS_SECONDS : card.kind === 'mackback' ? 15 : CLASSIC_SECONDS
+    return { changed: true, game: { ...game, phase: 'question' as const, startedAt: now, deadline: now + seconds * 1_000 }, deltas: {} as Record<string, number> }
+  }
   if (game.phase === 'question') {
     const settled = settleTtd(game, playerIds, scores, now)
     return { ...settled, changed: settled.ok }
@@ -147,9 +154,10 @@ export function advanceTtd(game: TtdGame, playerIds: string[], scores: Record<st
 export function publicTtdState(game: TtdGame, _scores: Record<string, number> = {}, viewerId?: string): TtdPublicState {
   const card = game.cards[game.cursor]
   const base: TtdPublicState = {
-    mode: 'trivia-takedown', phase: game.phase, index: Math.min(game.cursor + 1, game.cards.length), total: game.cards.length,
+    mode: 'trivia-takedown', phase: game.phase, index: game.phase === 'opening' ? 0 : Math.min(game.cursor + 1, game.cards.length), total: game.cards.length,
     deadline: game.deadline, answeredCount: Object.keys(game.answers).length, smacked: game.smacked, effect: game.effect,
   }
+  if (game.phase === 'opening') return base
   if (!card || game.phase === 'finished') return base
   base.submitted = viewerId ? !!game.answers[viewerId] : false
   base.eligible = viewerId ? game.participants.includes(viewerId) : false
