@@ -63,7 +63,7 @@ const featured = computed(
 </script>
 
 <template>
-  <main>
+  <main class="library-page">
     <div class="wrap">
       <section class="section" style="padding-top: 34px">
         <div class="section-head" style="margin-bottom: 18px">
@@ -149,6 +149,7 @@ const featured = computed(
 </template>
 
 <style scoped>
+.library-page{min-height:100vh;padding-bottom:48px;background:#14171b;color:#f3f0ea}.library-page .wrap{max-width:1320px}.library-page .section-head h2{color:#f3f0ea}.library-page .section-head .kicker{color:#19c2ae}.library-page .search{background:#20252c;border-color:#3a444f;box-shadow:0 8px 24px #0003}.library-page .search .ic{color:#19c2ae}.library-page .search input{color:#f3f0ea}.library-page .chip{background:#20252c;border-color:#3a444f;color:#b7bec7}.library-page .chip:hover{border-color:#19c2ae;color:#f3f0ea}.library-page .chip.on{background:#19c2ae;border-color:#19c2ae;color:#14171b}.library-page .feature{grid-template-columns:1.05fr 1fr;border-color:#3c6461;background:radial-gradient(ellipse at 78% 42%,#244744 0,transparent 45%),linear-gradient(120deg,#1d282b,#1a1e23 64%);color:#f3f0ea}.library-page .feature:hover{border-color:#19c2ae;transform:translateY(-2px)}.library-page .fcontent{padding:clamp(22px,4vw,48px)}.library-page .fcontent h2{font-size:clamp(34px,5vw,58px);line-height:.98;letter-spacing:-.045em}.library-page .fcontent p{color:#c3c9cc}.library-page .fcontent .btn{background:#ffb23f;color:#171b1e;border:0}.library-page .fart{min-height:260px}.library-page .fart :deep(.cover){border:0}.library-page .grid .card{overflow:hidden;border-color:#343d46;background:linear-gradient(155deg,#20252c,#191d22);color:#f3f0ea;box-shadow:0 12px 30px #0004;transition:transform .16s ease,border-color .16s ease}.library-page .grid .card:hover{transform:translateY(-3px);border-color:#19c2ae}.library-page .grid .card-body{padding:16px}.library-page .grid .card-title{color:#f3f0ea}.library-page .card-desc,.library-page .card-by{color:#b7bec7}.library-page .card-cta,.library-page .explore-link{color:#19c2ae}
 .toolbar {
   display: flex;
   flex-direction: column;

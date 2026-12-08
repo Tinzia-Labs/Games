@@ -23,7 +23,7 @@ useDootSeo()
 
 <template>
   <ThemeProvider :theme-id="theme">
-    <div :class="{ 'games-platform': route.path === '/' }">
+    <div :class="{ 'games-platform': route.path === '/' || route.path === '/explore' }">
       <header v-if="chrome" class="topbar">
         <div class="inner">
           <NuxtLink to="/" class="navlink" style="padding:0;background:none;border:none">
