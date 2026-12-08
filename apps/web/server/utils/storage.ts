@@ -3,14 +3,20 @@
  * (DigitalOcean Spaces in prod, MinIO locally). Browsers upload directly to the
  * store via the presigned URL; the app only signs. Configured by env:
  *   SPACES_ENDPOINT, SPACES_REGION, SPACES_BUCKET, SPACES_KEY, SPACES_SECRET,
- *   SPACES_PUBLIC_URL (optional; defaults to <endpoint>/<bucket>).
+ *   SPACES_PUBLIC_URL (optional; defaults to <endpoint>/<bucket>),
+ *   SPACES_INTERNAL_ENDPOINT (optional; where the SERVER itself talks to the store,
+ *   e.g. http://garage:3900 on a private container network, so backups and blobs
+ *   never depend on the browser-facing endpoint being reachable).
  * With none set, uploads are simply disabled and the editor falls back to URL.
  */
 import { createHash } from 'node:crypto'
 import { AwsClient } from 'aws4fetch'
 
 interface StorageConfig {
+  /** Browser-facing endpoint: presigned URLs the client uses. */
   endpoint: string
+  /** Endpoint for the server's own requests (defaults to `endpoint`). */
+  serverEndpoint: string
   region: string
   bucket: string
   accessKey: string
@@ -25,7 +31,8 @@ function readConfig(): StorageConfig | null {
   const secretKey = process.env.SPACES_SECRET
   if (!endpoint || !bucket || !accessKey || !secretKey) return null
   const publicBase = (process.env.SPACES_PUBLIC_URL || `${endpoint}/${bucket}`).replace(/\/$/, '')
-  return { endpoint, region: process.env.SPACES_REGION || 'us-east-1', bucket, accessKey, secretKey, publicBase }
+  const serverEndpoint = (process.env.SPACES_INTERNAL_ENDPOINT || endpoint).replace(/\/$/, '')
+  return { endpoint, serverEndpoint, region: process.env.SPACES_REGION || 'us-east-1', bucket, accessKey, secretKey, publicBase }
 }
 
 export function isStorageConfigured(): boolean {
@@ -79,7 +86,7 @@ export async function presignUpload(objectKey: string, contentType: string): Pro
 export async function uploadObject(objectKey: string, contentType: string, body: Uint8Array): Promise<string> {
   const cfg = readConfig()
   if (!cfg) throw createError({ statusCode: 501, statusMessage: 'Uploads are not configured.' })
-  const objectUrl = `${cfg.endpoint}/${cfg.bucket}/${objectKey}`
+  const objectUrl = `${cfg.serverEndpoint}/${cfg.bucket}/${objectKey}`
   const res = await awsClient(cfg).fetch(objectUrl, {
     method: 'PUT',
     headers: { 'content-type': contentType, 'x-amz-acl': 'public-read' },
@@ -99,7 +106,7 @@ export async function uploadObject(objectKey: string, contentType: string, body:
 export async function uploadPrivateObject(objectKey: string, contentType: string, body: Uint8Array): Promise<void> {
   const cfg = readConfig()
   if (!cfg) throw createError({ statusCode: 501, statusMessage: 'Storage is not configured.' })
-  const objectUrl = `${cfg.endpoint}/${cfg.bucket}/${objectKey}`
+  const objectUrl = `${cfg.serverEndpoint}/${cfg.bucket}/${objectKey}`
   const res = await awsClient(cfg).fetch(objectUrl, {
     method: 'PUT',
     headers: { 'content-type': contentType, 'x-amz-acl': 'private' },
@@ -159,7 +166,7 @@ export function ephemeralObjectKey(roomCode: string, id: string): string {
 export async function putEphemeralObject(objectKey: string, contentType: string, body: Uint8Array): Promise<void> {
   const cfg = readConfig()
   if (!cfg) throw createError({ statusCode: 501, statusMessage: 'Ephemeral storage is not configured.' })
-  const res = await awsClient(cfg).fetch(`${cfg.endpoint}/${cfg.bucket}/${objectKey}`, {
+  const res = await awsClient(cfg).fetch(`${cfg.serverEndpoint}/${cfg.bucket}/${objectKey}`, {
     method: 'PUT',
     headers: { 'content-type': contentType, 'x-amz-acl': 'private' },
     body: body as unknown as BodyInit,
@@ -171,7 +178,7 @@ export async function putEphemeralObject(objectKey: string, contentType: string,
 export async function getEphemeralObject(objectKey: string): Promise<{ body: Uint8Array; contentType: string } | null> {
   const cfg = readConfig()
   if (!cfg) return null
-  const res = await awsClient(cfg).fetch(`${cfg.endpoint}/${cfg.bucket}/${objectKey}`, { method: 'GET' })
+  const res = await awsClient(cfg).fetch(`${cfg.serverEndpoint}/${cfg.bucket}/${objectKey}`, { method: 'GET' })
   if (res.status === 404 || res.status === 403) return null
   if (!res.ok) throw createError({ statusCode: 502, statusMessage: `Ephemeral read failed (${res.status}).` })
   return {
@@ -209,7 +216,7 @@ export async function ensureEphemeralLifecycle(): Promise<'created' | 'merged' |
   const cfg = readConfig()
   if (!cfg) return 'skipped'
   const client = awsClient(cfg)
-  const url = `${cfg.endpoint}/${cfg.bucket}?lifecycle`
+  const url = `${cfg.serverEndpoint}/${cfg.bucket}?lifecycle`
 
   let existing: string | null = null
   const get = await client.fetch(url, { method: 'GET' })

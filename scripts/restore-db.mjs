@@ -6,7 +6,7 @@
  * so you can verify a backup is good. It does NOT overwrite the live DB; it prints
  * the swap-in steps. Backup objects are private, so this signs its own requests.
  *
- * Env: SPACES_ENDPOINT, SPACES_REGION, SPACES_BUCKET, SPACES_KEY, SPACES_SECRET
+ * Env: SPACES_ENDPOINT, SPACES_REGION, SPACES_BUCKET, SPACES_KEY, SPACES_SECRET (SPACES_INTERNAL_ENDPOINT preferred when set)
  *      (optional) BACKUP_KEY=backups/db/.../<stamp>.sqlite.gz to pick a specific one
  *      (optional) BACKUP_PREFIX (default backups/db/)
  * Usage: node scripts/restore-db.mjs [out-path]   (default ./restored-doot.sqlite)
@@ -16,7 +16,7 @@ import { gunzipSync } from 'node:zlib'
 import { createClient } from '@libsql/client'
 import { AwsClient } from 'aws4fetch'
 
-const endpoint = (process.env.SPACES_ENDPOINT || '').replace(/\/$/, '')
+const endpoint = (process.env.SPACES_INTERNAL_ENDPOINT || process.env.SPACES_ENDPOINT || '').replace(/\/$/, '')
 const bucket = process.env.SPACES_BUCKET
 const region = process.env.SPACES_REGION || 'us-east-1'
 const accessKey = process.env.SPACES_KEY

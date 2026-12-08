@@ -36,6 +36,9 @@ services:
       NUXT_PUBLIC_RELAY_URL: ${CLASP_RELAY_URL:?set CLASP_RELAY_URL in .env}
       NUXT_PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL in .env}
       NUXT_PUBLIC_GOATCOUNTER_URL: ''
+      # The server's own S3 calls (DB backups, ephemeral blobs) stay on the private
+      # container network, so they work even while Caddy is not reachable.
+      SPACES_INTERNAL_ENDPOINT: http://garage:3900
     mem_limit: 1g
     logging: *logging
     volumes:
