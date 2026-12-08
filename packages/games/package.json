@@ -8,7 +8,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./catalog": "./src/catalog.ts",
-    "./markdown": "./src/markdown.ts"
+    "./markdown": "./src/markdown.ts",
+    "./smack-attack/audio": "./src/games/smack-attack/audio.ts",
+    "./smack-attack/MackHand.vue": "./src/games/smack-attack/MackHand.vue"
   },
   "scripts": {
     "build": "vue-tsc -p tsconfig.json",
