@@ -1,5 +1,15 @@
 <script setup lang="ts">
-defineProps<{ gameId: string }>()
+const props = defineProps<{ gameId: string }>()
+const artworkTitles: Record<string, string> = {
+  'smack-attack': 'TRIVIA TAKEDOWN',
+  votebox: 'VOTEBOX',
+  bingo: 'BINGO!',
+  'retro-arcade': 'RETRO ARCADE',
+  'circuit-cypher': 'CIRCUIT CYPHER',
+  'quiz-or-die': 'QUIZ OR DIE',
+  'quip-clash': 'QUIP CLASH',
+}
+const artworkTitle = computed(() => artworkTitles[props.gameId] ?? props.gameId.toUpperCase())
 </script>
 
 <template>
@@ -46,10 +56,16 @@ defineProps<{ gameId: string }>()
         <path d="M117 83h200a28 28 0 0 1 28 28v83a28 28 0 0 1-28 28H117a28 28 0 0 1-28-28v-83a28 28 0 0 1 28-28Z" fill="#F5F0DE" stroke="#FFB83D" stroke-width="5" transform="rotate(-7 217 152)"/><path d="M325 140h200a28 28 0 0 1 28 28v83a28 28 0 0 1-28 28H325a28 28 0 0 1-28-28v-83a28 28 0 0 1 28-28Z" fill="#EAF5EF" stroke="#20D6CD" stroke-width="5" transform="rotate(7 425 200)"/><path d="M153 131h100m-100 29h70m-70 29h112" stroke="#22413D" stroke-width="8" stroke-linecap="round" transform="rotate(-7 207 160)"/><path d="M359 183h108m-108 30h78" stroke="#24413D" stroke-width="8" stroke-linecap="round" transform="rotate(7 413 198)"/><path d="m310 84 10 21 23 3-17 16 4 24-20-12-21 12 5-24-17-16 23-3 10-21Z" fill="#FFB83D"/>
       </template>
       <rect y="180" width="640" height="180" fill="url(#art-fade)"/>
+      <g class="title-lockup">
+        <rect x="20" y="274" width="600" height="72" rx="12" fill="#101518" fill-opacity=".68"/>
+        <path d="M38 286h4v48h-4z" fill="#20D6CD"/>
+        <text x="57" y="324" class="art-title">{{ artworkTitle }}</text>
+      </g>
     </svg>
   </div>
 </template>
 
 <style scoped>
 .art{position:relative;aspect-ratio:16/9;overflow:hidden;background:#182027}.art svg{display:block;width:100%;height:100%;transition:transform .4s cubic-bezier(.2,.75,.2,1)}.art-trivia,.art-smack-attack{background:#0e2229}.art-votebox{background:#123a39}.art-bingo{background:#422126}.art-retro-arcade{background:#172336}.art-circuit-cypher{background:#20272b}.art-quiz-or-die{background:#321e23}.art-quip-clash{background:#1c352e}
+.title-lockup{pointer-events:none}.art-title{fill:#f5f7f8;font:900 31px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:1px}
 </style>

@@ -51,6 +51,7 @@ export const voteBox = defineGame({
     description: 'Guess characters and rate them, the party classic, composed from Guess + Rate.',
     author: 'Doot',
     capabilities: ['timer', 'images'],
+    hostingModes: ['automated'],
     minPlayers: 1,
   },
   blocks: [guessBlock, rateBlock],

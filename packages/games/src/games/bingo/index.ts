@@ -27,6 +27,7 @@ export const bingo = defineGame({
     description: 'Everyone gets a unique card. The host calls it; mark yours and race to a line. First bingo wins.',
     author: 'Doot',
     capabilities: [],
+    hostingModes: ['player-controlled'],
     minPlayers: 2,
     flagship: true,
   },

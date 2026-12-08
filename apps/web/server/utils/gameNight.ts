@@ -2,6 +2,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Client } from '@libsql/client'
 import { useDb } from './db'
 import { advanceTtd, createTtdGame, publicTtdState, reduceTtdAnswer, reduceTtdSmack, settleTtd, type TtdGame } from './gameNightTtd'
+import { advanceVoteBox, createVoteBoxGame, publicVoteBoxState, reduceVoteBoxAnswer, reduceVoteBoxRating, type VoteBoxGame } from './gameNightVoteBox'
+import { createBingoGame, publicBingoState, reduceBingoCall, reduceBingoClaim, type BingoGame } from './gameNightBingo'
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const ROOM_TTL_MS = 6 * 60 * 60 * 1000
@@ -57,7 +59,22 @@ async function advanceTtdForRoom(code: string) {
   try {
     const roomResult = await tx.execute({ sql: 'SELECT status, selected_game, game_state FROM game_night_rooms WHERE code = ? AND expires_at > ?', args: [code, now] })
     const room = roomResult.rows[0]
-    if (!room || s(room.status) !== 'playing' || s(room.selected_game) !== 'smack-attack') { await tx.commit(); return }
+    if (!room || s(room.status) !== 'playing') { await tx.commit(); return }
+    if (s(room.selected_game) === 'votebox') {
+      const game = json<VoteBoxGame | null>(room.game_state, null)
+      if (!game || game.version !== 1 || game.mode !== 'votebox') { await tx.commit(); return }
+      const players = await tx.execute({ sql: "SELECT id, score FROM game_night_players WHERE room_code = ? AND role = 'player'", args: [code] })
+      const ids = game.participants.filter((id) => players.rows.some((row) => s(row.id) === id))
+      const normalized = ids.length === game.participants.length ? game : { ...game, participants: ids }
+      const advanced = advanceVoteBox(normalized, now)
+      if (advanced.changed || normalized !== game) {
+        await tx.execute({ sql: 'UPDATE game_night_rooms SET status = ?, game_state = ?, revision = revision + 1, updated_at = ? WHERE code = ?', args: [advanced.game.phase === 'finished' ? 'results' : 'playing', JSON.stringify(advanced.game), now, code] })
+        for (const [playerId, delta] of Object.entries(advanced.deltas)) await tx.execute({ sql: 'UPDATE game_night_players SET score = score + ? WHERE room_code = ? AND id = ?', args: [delta, code, playerId] })
+      }
+      await tx.commit()
+      return
+    }
+    if (s(room.selected_game) !== 'smack-attack') { await tx.commit(); return }
     const game = json<TtdGame | null>(room.game_state, null)
     if (!game || game.version !== 1) { await tx.commit(); return }
     const players = await tx.execute({ sql: "SELECT id, score FROM game_night_players WHERE room_code = ? AND role = 'player'", args: [code] })
@@ -143,10 +160,20 @@ export async function gameNightSnapshot(codeInput: unknown, tokenInput: unknown)
     partyLeaderId: leaderId,
     selectedGame: rows[0]?.selected_game == null ? null : s(rows[0].selected_game),
     state: (() => {
-      const privateState = json<TtdGame | null>(rows[0]?.game_state, null)
-      return s(rows[0]?.selected_game) === 'smack-attack' && privateState?.version === 1 && Array.isArray(privateState.cards)
-        ? publicTtdState(privateState, {}, s(viewer.id)) as unknown as Record<string, unknown>
-        : {}
+      const gameId = s(rows[0]?.selected_game)
+      if (gameId === 'smack-attack') {
+        const privateState = json<TtdGame | null>(rows[0]?.game_state, null)
+        return privateState?.version === 1 && Array.isArray(privateState.cards) ? publicTtdState(privateState, {}, s(viewer.id)) as unknown as Record<string, unknown> : {}
+      }
+      if (gameId === 'votebox') {
+        const privateState = json<VoteBoxGame | null>(rows[0]?.game_state, null)
+        return privateState?.version === 1 && privateState.mode === 'votebox' ? publicVoteBoxState(privateState, s(viewer.id)) as unknown as Record<string, unknown> : {}
+      }
+      if (gameId === 'bingo') {
+        const privateState = json<BingoGame | null>(rows[0]?.game_state, null)
+        return privateState?.version === 1 && privateState.mode === 'bingo' ? publicBingoState(privateState, code, s(viewer.id)) as unknown as Record<string, unknown> : {}
+      }
+      return {}
     })(),
     revision: n(rows[0]?.revision),
     expiresAt: n(rows[0]?.expires_at),
@@ -155,7 +182,7 @@ export async function gameNightSnapshot(codeInput: unknown, tokenInput: unknown)
   }
 }
 
-const GAME_IDS = new Set(['smack-attack', 'votebox', 'bingo', 'retro-arcade', 'circuit-cypher', 'quiz-or-die', 'quip-clash', 'open-mic'])
+const GAME_IDS = new Set(['smack-attack', 'votebox', 'bingo'])
 export async function gameNightCommand(codeInput: unknown, tokenInput: unknown, commandId: string, action: string, payload: Record<string, unknown> = {}) {
   const code = roomCode(codeInput)
   const tokenHash = requireCapability(tokenInput)
@@ -173,6 +200,34 @@ export async function gameNightCommand(codeInput: unknown, tokenInput: unknown, 
     const already = await tx.execute({ sql: 'SELECT result_json FROM game_night_commands WHERE room_code = ? AND command_id = ? AND actor_id = ?', args: [code, commandId, s(actor.id)] })
     if (already.rows[0]) { const result = json(already.rows[0]?.result_json, {}); await tx.commit(); return result }
     if (s(actor.role) !== 'player') throw createError({ statusCode: 403, statusMessage: 'TV displays cannot control a Game Night.' })
+    if (s(room.selected_game) === 'votebox' && (action === 'answer' || action === 'submit-ratings')) {
+      if (s(room.status) !== 'playing') throw createError({ statusCode: 409, statusMessage: 'VoteBox is not accepting player input.' })
+      const game = json<VoteBoxGame | null>(room.game_state, null)
+      if (!game || game.version !== 1 || game.mode !== 'votebox') throw createError({ statusCode: 409, statusMessage: 'VoteBox state is unavailable.' })
+      const result = action === 'answer'
+        ? reduceVoteBoxAnswer(game, s(actor.id), Number(payload.choice), now)
+        : reduceVoteBoxRating(game, s(actor.id), (payload.ratings ?? {}) as Record<string, number>, now)
+      if (!result.ok) throw createError({ statusCode: 409, statusMessage: 'That VoteBox response is invalid, late or already locked.' })
+      await tx.execute({ sql: 'UPDATE game_night_rooms SET game_state = ?, revision = revision + 1, updated_at = ?, expires_at = ? WHERE code = ?', args: [JSON.stringify(result.game), now, now + ROOM_TTL_MS, code] })
+      for (const [playerId, delta] of Object.entries(result.deltas)) await tx.execute({ sql: 'UPDATE game_night_players SET score = score + ? WHERE room_code = ? AND id = ?', args: [delta, code, playerId] })
+      const response = { ok: true, action, revision: n(room.revision) + 1 }
+      await tx.execute({ sql: 'INSERT INTO game_night_commands(room_code, command_id, actor_id, result_json, created_at) VALUES (?, ?, ?, ?, ?)', args: [code, commandId, s(actor.id), JSON.stringify(response), now] })
+      await tx.commit()
+      return response
+    }
+    if (s(room.selected_game) === 'bingo' && action === 'claim-bingo') {
+      if (s(room.status) !== 'playing') throw createError({ statusCode: 409, statusMessage: 'Bingo is not accepting claims.' })
+      const game = json<BingoGame | null>(room.game_state, null)
+      if (!game || game.version !== 1 || game.mode !== 'bingo') throw createError({ statusCode: 409, statusMessage: 'Bingo state is unavailable.' })
+      const result = reduceBingoClaim(game, s(actor.id), s(actor.display_name))
+      if (!result.ok) throw createError({ statusCode: 409, statusMessage: 'No called line is complete on your card yet.' })
+      await tx.execute({ sql: "UPDATE game_night_rooms SET status = 'results', game_state = ?, revision = revision + 1, updated_at = ?, expires_at = ? WHERE code = ?", args: [JSON.stringify(result.game), now, now + ROOM_TTL_MS, code] })
+      for (const [playerId, delta] of Object.entries(result.deltas)) await tx.execute({ sql: 'UPDATE game_night_players SET score = score + ? WHERE room_code = ? AND id = ?', args: [delta, code, playerId] })
+      const response = { ok: true, action, revision: n(room.revision) + 1 }
+      await tx.execute({ sql: 'INSERT INTO game_night_commands(room_code, command_id, actor_id, result_json, created_at) VALUES (?, ?, ?, ?, ?)', args: [code, commandId, s(actor.id), JSON.stringify(response), now] })
+      await tx.commit()
+      return response
+    }
     if (action === 'answer' || action === 'lay-smack') {
       if (s(room.status) !== 'playing' || s(room.selected_game) !== 'smack-attack') throw createError({ statusCode: 409, statusMessage: 'Trivia Takedown is not accepting player actions.' })
       const game = json<TtdGame | null>(room.game_state, null)
@@ -211,13 +266,28 @@ export async function gameNightCommand(codeInput: unknown, tokenInput: unknown, 
         break
       }
       case 'start': {
-        if (s(room.selected_game) !== 'smack-attack') throw createError({ statusCode: 409, statusMessage: 'Trivia Takedown is the first server-hosted game available.' })
+        const gameId = s(room.selected_game)
+        if (!GAME_IDS.has(gameId)) throw createError({ statusCode: 409, statusMessage: 'Choose a server-hosted game first.' })
         if (s(room.status) !== 'lobby' && s(room.status) !== 'results') throw createError({ statusCode: 409, statusMessage: 'A game is already in progress.' })
         const players = await tx.execute({ sql: "SELECT id FROM game_night_players WHERE room_code = ? AND role = 'player' AND last_seen_at > ? ORDER BY joined_at", args: [code, now - 20_000] })
-        if (players.rows.length < 2) throw createError({ statusCode: 409, statusMessage: 'Trivia Takedown needs at least two players.' })
-        const game = createTtdGame(randomUUID(), players.rows.map((row) => s(row.id)), now)
+        if (players.rows.length < 2) throw createError({ statusCode: 409, statusMessage: `${gameId} needs at least two players.` })
+        const playerIds = players.rows.map((row) => s(row.id))
+        const game = gameId === 'smack-attack'
+          ? createTtdGame(randomUUID(), playerIds, now)
+          : gameId === 'votebox'
+            ? createVoteBoxGame(randomUUID(), playerIds, now)
+            : createBingoGame(code, playerIds, now)
         await tx.execute({ sql: "UPDATE game_night_players SET score = 0 WHERE room_code = ? AND role = 'player'", args: [code] })
         changes = { status: 'playing', game_state: JSON.stringify(game), revision: n(room.revision) + 1 }
+        break
+      }
+      case 'call-next': {
+        if (s(room.selected_game) !== 'bingo' || s(room.status) !== 'playing') throw createError({ statusCode: 409, statusMessage: 'Bingo is not ready for another call.' })
+        const game = json<BingoGame | null>(room.game_state, null)
+        if (!game || game.version !== 1 || game.mode !== 'bingo') throw createError({ statusCode: 409, statusMessage: 'Bingo state is unavailable.' })
+        const result = reduceBingoCall(game, s(actor.id), s(room.party_leader_id))
+        if (!result.ok) throw createError({ statusCode: 409, statusMessage: 'Only the Party Leader can call the next item.' })
+        changes = { status: result.game.phase === 'results' ? 'results' : 'playing', game_state: JSON.stringify(result.game), revision: n(room.revision) + 1 }
         break
       }
       case 'pause':
@@ -226,12 +296,20 @@ export async function gameNightCommand(codeInput: unknown, tokenInput: unknown, 
           const game = json<TtdGame | null>(room.game_state, null)
           if (game && game.phase !== 'finished') { game.pausedRemainingMs = Math.max(0, game.deadline - now); await tx.execute({ sql: 'UPDATE game_night_rooms SET game_state = ? WHERE code = ?', args: [JSON.stringify(game), code] }) }
         }
+        if (s(room.selected_game) === 'votebox') {
+          const game = json<VoteBoxGame | null>(room.game_state, null)
+          if (game && game.phase !== 'finished') { game.pausedRemainingMs = Math.max(0, game.deadline - now); game.deadline = now; await tx.execute({ sql: 'UPDATE game_night_rooms SET game_state = ? WHERE code = ?', args: [JSON.stringify(game), code] }) }
+        }
         changes = { status: 'paused', revision: n(room.revision) + 1 }
         break
       case 'resume':
         if (s(room.status) !== 'paused') throw createError({ statusCode: 409, statusMessage: 'This game is not paused.' })
         if (s(room.selected_game) === 'smack-attack') {
           const game = json<TtdGame | null>(room.game_state, null)
+          if (game && game.phase !== 'finished') { game.deadline = now + (game.pausedRemainingMs ?? 0); delete game.pausedRemainingMs; await tx.execute({ sql: 'UPDATE game_night_rooms SET game_state = ? WHERE code = ?', args: [JSON.stringify(game), code] }) }
+        }
+        if (s(room.selected_game) === 'votebox') {
+          const game = json<VoteBoxGame | null>(room.game_state, null)
           if (game && game.phase !== 'finished') { game.deadline = now + (game.pausedRemainingMs ?? 0); delete game.pausedRemainingMs; await tx.execute({ sql: 'UPDATE game_night_rooms SET game_state = ? WHERE code = ?', args: [JSON.stringify(game), code] }) }
         }
         changes = { status: 'playing', revision: n(room.revision) + 1 }

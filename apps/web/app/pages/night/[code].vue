@@ -3,7 +3,11 @@ import type { GameNightSnapshot } from '../../../server/utils/gameNight'
 import type { TtdPublicState } from '../../../server/utils/gameNightTtd'
 import { createMackAudio } from '@doot-games/games/smack-attack/audio'
 import MackHand from '@doot-games/games/smack-attack/MackHand.vue'
-import { QrCode } from '@doot-games/ui'
+import type { VoteBoxPublicState } from '../../../server/utils/gameNightVoteBox'
+import type { BingoPublicState } from '../../../server/utils/gameNightBingo'
+import GameNightJoinCard from '../../components/night/GameNightJoinCard.vue'
+import GameNightVoteBox from '../../components/night/GameNightVoteBox.vue'
+import GameNightBingo from '../../components/night/GameNightBingo.vue'
 
 const route = useRoute()
 const code = computed(() => String(route.params.code).toUpperCase())
@@ -18,6 +22,14 @@ const tokenKey = computed(() => `tinzia-night:${code.value}${display.value ? ':d
 const token = ref('')
 const copied = ref(false)
 const ttd = computed(() => snapshot.value?.selectedGame === 'smack-attack' ? snapshot.value.state as TtdPublicState : null)
+const voteBox = computed(() => snapshot.value?.selectedGame === 'votebox' ? snapshot.value.state as unknown as VoteBoxPublicState : null)
+const bingo = computed(() => snapshot.value?.selectedGame === 'bingo' ? snapshot.value.state as unknown as BingoPublicState : null)
+const availableGames = [
+  { id: 'smack-attack', name: 'Trivia Takedown', description: 'Automated game show · Mack hosts' },
+  { id: 'votebox', name: 'VoteBox', description: 'Guess together, then rate the room' },
+  { id: 'bingo', name: 'Bingo', description: 'A shared caller and reconnect-safe cards' },
+]
+const selectedGameName = computed(() => availableGames.find(game => game.id === snapshot.value?.selectedGame)?.name ?? 'Game Night')
 const joinUrl = ref('')
 const remaining = ref(0)
 const showAudioEnabled = ref(false)
@@ -75,7 +87,8 @@ function cueShowAudio() {
 watch(() => snapshot.value, cueShowAudio, { deep: true })
 
 function updateClock() {
-  remaining.value = ttd.value?.deadline ? Math.max(0, Math.ceil((ttd.value.deadline - Date.now()) / 1000)) : 0
+  const deadline = ttd.value?.deadline ?? voteBox.value?.deadline
+  remaining.value = deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0
 }
 
 async function load() {
@@ -189,8 +202,10 @@ onBeforeUnmount(() => { if (pollTimer) clearTimeout(pollTimer); if (heartbeatTim
           <footer class="scoreboard"><div v-for="(player, index) in orderedPlayers" :key="player.id" :class="{ leading: index === 0 }"><b>{{ player.name }}</b><span>{{ player.score.toLocaleString() }}</span></div></footer>
           <div v-if="snapshot.viewer.isLeader && !display" class="game-controls"><button v-if="snapshot.status === 'playing'" @click="command('pause')">Pause</button><button v-if="snapshot.status === 'paused'" @click="command('resume')">Resume</button><button v-if="snapshot.status === 'playing' || snapshot.status === 'paused'" @click="command('end')">End game</button><button v-if="snapshot.status === 'results'" class="primary" @click="command('return-to-lobby')">Return to Game Night</button></div>
         </section>
-        <section v-else-if="snapshot.viewer.isLeader && !display && snapshot.status !== 'ended'" class="panel selection"><h2>Choose a game</h2><button class="selected-game" :class="{ selected: snapshot.selectedGame === 'smack-attack' }" @click="command('select-game', { gameId: 'smack-attack' })"><span><b>Trivia Takedown</b><small>Automated game show · Mack hosts</small></span><span>{{ snapshot.selectedGame === 'smack-attack' ? 'Selected' : 'Select' }}</span></button><p class="engine-note">You’ll play as a normal contestant. The server runs the questions, timer, answers, scoring, MackBack and Mack Madness.</p><button v-if="snapshot.selectedGame === 'smack-attack'" class="start-game" :disabled="busy || snapshot.players.filter(p => p.role === 'player' && p.connected).length < 2" @click="command('start')">Start Trivia Takedown <span>→</span></button><p v-if="snapshot.selectedGame === 'smack-attack' && snapshot.players.filter(p => p.role === 'player' && p.connected).length < 2" class="engine-note">At least two connected players are needed to start.</p><button v-if="snapshot.status === 'results'" class="start-game" @click="command('return-to-lobby')">Return to Game Night</button></section>
-        <section v-else class="panel display-panel"><span class="screen-icon">▣</span><h2>{{ snapshot!.selectedGame ? 'Trivia Takedown' : 'Waiting for the Party Leader' }}</h2><p>Scan to join on your phone, or open the same address and enter room code <b>{{ code }}</b>.</p><QrCode v-if="joinUrl" class="join-qr" :value="joinUrl" :size="142" /><NuxtLink v-if="display" :to="`/night/${code}`">Join as a player</NuxtLink></section>
+        <GameNightVoteBox v-else-if="voteBox && ['playing','paused','results'].includes(snapshot.status)" :state="voteBox" :status="snapshot.status" :players="orderedPlayers" :viewer-id="snapshot.viewer.id" :viewer-role="snapshot.viewer.role" :is-leader="snapshot.viewer.isLeader" :busy="busy" :remaining="remaining" @command="command" />
+        <GameNightBingo v-else-if="bingo && ['playing','results'].includes(snapshot.status)" :state="bingo" :status="snapshot.status" :players="orderedPlayers" :viewer-role="snapshot.viewer.role" :is-leader="snapshot.viewer.isLeader" :busy="busy" @command="command" />
+        <section v-else-if="snapshot.viewer.isLeader && !display && snapshot.status === 'lobby'" class="panel selection"><h2>Choose a game</h2><button v-for="game in availableGames" :key="game.id" class="selected-game" :class="{ selected: snapshot.selectedGame === game.id }" @click="command('select-game', { gameId: game.id })"><span><b>{{ game.name }}</b><small>{{ game.description }}</small></span><span>{{ snapshot.selectedGame === game.id ? 'Selected' : 'Select' }}</span></button><p v-if="snapshot.selectedGame === 'smack-attack'" class="engine-note">You’ll play as a normal contestant. The server runs the questions, timer, answers, scoring, MackBack and Mack Madness.</p><p v-else-if="snapshot.selectedGame === 'votebox'" class="engine-note">The server owns each guess, rating, answer reveal and point. Everyone joins from the same persistent room.</p><p v-else-if="snapshot.selectedGame === 'bingo'" class="engine-note">Players get their own reconnect-safe card. The Party Leader calls items from their phone, and the server verifies the first Bingo.</p><button v-if="snapshot.selectedGame" class="start-game" :disabled="busy || snapshot.players.filter(p => p.role === 'player' && p.connected).length < 2" @click="command('start')">Start {{ selectedGameName }} <span>→</span></button><p v-if="snapshot.selectedGame && snapshot.players.filter(p => p.role === 'player' && p.connected).length < 2" class="engine-note">At least two connected players are needed to start.</p><GameNightJoinCard :code="code" :join-url="joinUrl" :game-name="selectedGameName" compact /></section>
+        <section v-else class="panel display-panel"><GameNightJoinCard :code="code" :join-url="joinUrl" :game-name="snapshot.selectedGame === 'smack-attack' ? 'Trivia Takedown' : 'Game Night'"/><NuxtLink v-if="display" :to="`/night/${code}`">Join as a player</NuxtLink></section>
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </section>
