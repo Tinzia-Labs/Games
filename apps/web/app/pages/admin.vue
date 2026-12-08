@@ -335,6 +335,7 @@ const overview = computed(() => stats.value)
             <span class="kicker">Console</span>
             <h1>Admin</h1>
           </div>
+          <NuxtLink to="/mack-studio" class="studio-link">Open Mack Studio →</NuxtLink>
           <p v-if="note" class="admin-note" role="status">{{ note }}</p>
         </header>
 
@@ -716,6 +717,19 @@ const overview = computed(() => stats.value)
   font-weight: 800;
   margin-top: 4px;
 }
+.studio-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+.studio-link:hover { border-color: var(--primary); color: var(--primary); }
 .admin-note {
   background: color-mix(in srgb, var(--primary) 14%, transparent);
   border: var(--bd) solid color-mix(in srgb, var(--primary) 30%, transparent);

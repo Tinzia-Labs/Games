@@ -179,7 +179,7 @@ watch(auditionVolume, (volume) => {
 
 <template>
   <main class="studio" :class="`demo-${previewPhase}`">
-    <header><div><p class="eyebrow">DEVELOPMENT PREVIEW</p><h1>Mack Studio</h1></div><span>Independent production bench</span></header>
+    <header><div><p class="eyebrow">PRIVATE VOICE & SHOW AUDITIONS</p><h1>Mack Studio</h1></div><span>Independent production bench</span></header>
     <section class="stage" :class="{ television: televisionPresentation, 'logo-block': logoVariant === 'block', 'logo-neon': logoVariant === 'neon' }">
       <ScriptedEpisode v-if="episodePreview" :music-volume="audioMusic" :narration-volume="audioNarration" :effects-volume="audioEffects" />
       <template v-else>
