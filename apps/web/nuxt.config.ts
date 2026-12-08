@@ -52,12 +52,9 @@ export default defineNuxtConfig({
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Figtree:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Creepster&family=Nosifer&family=Special+Elite&family=VT323&display=swap',
-        },
+        // Fonts are self-hosted (public/fonts, SIL OFL / Apache-2.0) so the app has no
+        // external runtime dependency and works fully offline on a LAN.
+        { rel: 'stylesheet', href: '/fonts/fonts.css' },
       ],
       // Inject the generated theme tokens server-side so there is no FOUC.
       style: [{ id: 'doot-theme-vars', innerHTML: allThemesCss() }],
@@ -80,6 +77,9 @@ export default defineNuxtConfig({
       // Set at RUNTIME via NUXT_PUBLIC_TURN_URL / _TURN_USERNAME / _TURN_CREDENTIAL
       // (url may be a comma-separated list). See plugins/rtc.client.ts + docs/deploy.md.
       turnUrl: process.env.TURN_URL || '',
+      // Optional local mirror of EmulatorJS's data/ folder for Retro Arcade, set at
+      // RUNTIME via NUXT_PUBLIC_EMULATORJS_DATA_URL. Empty = the public CDN.
+      emulatorjsDataUrl: '',
       turnUsername: process.env.TURN_USERNAME || '',
       turnCredential: process.env.TURN_CREDENTIAL || '',
     },
