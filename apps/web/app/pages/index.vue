@@ -53,9 +53,18 @@ function focusDirection(direction: 'left' | 'right' | 'up' | 'down') {
   target?.id.focus()
 }
 
+function focusDefaultAction() {
+  const visible = [...document.querySelectorAll<HTMLElement>('[data-spatial]')]
+    .filter((node) => node.offsetParent !== null)
+  const target = visible.find((node) => node.classList.contains('action-primary')) ?? visible[0]
+  target?.focus()
+  return target ?? null
+}
+
 function onHomeKeydown(event: KeyboardEvent) {
   const directions = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' } as const
   if (!(event.key in directions)) return
+  if (document.activeElement === document.body || document.activeElement === document.documentElement) focusDefaultAction()
   if (!(document.activeElement instanceof HTMLElement) || !document.activeElement.matches('[data-spatial]')) return
   event.preventDefault()
   focusDirection(directions[event.key as keyof typeof directions])
@@ -69,12 +78,18 @@ function pollGamepad() {
     const direction = Math.max(Math.abs(x), Math.abs(y)) < 0.6 ? '' : Math.abs(x) > Math.abs(y) ? x < 0 ? 'left' : 'right' : y < 0 ? 'up' : 'down'
     const now = performance.now()
     if (direction && (direction !== lastGamepadDirection || now - lastGamepadMove > 260)) {
+      if (document.activeElement === document.body || document.activeElement === document.documentElement) focusDefaultAction()
       focusDirection(direction)
       lastGamepadMove = now
     }
     lastGamepadDirection = direction
     const activate = !!(pad.buttons[0]?.pressed || pad.buttons[1]?.pressed)
-    if (activate && !lastGamepadActivate && document.activeElement instanceof HTMLElement) document.activeElement.click()
+    if (activate && !lastGamepadActivate) {
+      const active = document.activeElement instanceof HTMLElement && document.activeElement.matches('[data-spatial]')
+        ? document.activeElement
+        : focusDefaultAction()
+      active?.click()
+    }
     lastGamepadActivate = activate
   } else {
     lastGamepadDirection = ''
