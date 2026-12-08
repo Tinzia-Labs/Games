@@ -150,9 +150,6 @@ useDootSeo()
     padding-right: 14px;
     gap: 8px;
   }
-  .nav-home {
-    display: none;
-  }
   .navlink {
     padding: 7px 9px;
     font-size: 13px;
@@ -177,9 +174,25 @@ useDootSeo()
   .nav {
     order: 10;
     flex-basis: 100%;
-    justify-content: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
     overflow-x: auto;
-    gap: 4px;
+    gap: 5px;
+    padding: 2px 0 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+  .navlink {
+    flex: 0 0 auto;
+    background: #20252c;
+    border: 1px solid #343d46;
+  }
+  .navlink.router-link-active {
+    background: #173c3d;
+    border-color: #19c2ae;
   }
   .account {
     margin-right: 0;
