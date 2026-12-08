@@ -85,8 +85,8 @@ async function run() {
         await p.fill('.answer-input', right ? correct : 'wrong')
         await p.click('button:has-text("Lock it in")')
       }
-      await host.waitForSelector('button:has-text("Lock voting")', { timeout: 40000 })
-      await host.click('button:has-text("Lock voting")')
+      await host.waitForSelector('button:has-text("Lock voting"), button:has-text("Reveal")', { timeout: 40000 })
+      await host.click('button:has-text("Lock voting")', { timeout: 5000 }).catch(() => {}) // auto-locks once everyone answered
       await host.waitForSelector('button:has-text("Reveal")', { timeout: 40000 })
       await host.click('button:has-text("Reveal")')
 

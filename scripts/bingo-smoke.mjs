@@ -127,7 +127,7 @@ async function run() {
     await noOverflow(host, 'host 1440px')
 
     step('End the game -> results')
-    await host.click('button:has-text("End game")')
+    await host.click('button:not(.newroom):has-text("End game")')
     await host.waitForSelector('.results, .results-wrap', { timeout: 60000 })
     ok('host reached final results')
 

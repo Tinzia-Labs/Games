@@ -1,0 +1,113 @@
+# Games by Tinzia-Labs - self-hosted stack (single Docker host, LAN-first).
+#
+#   app     Doot Nuxt/Nitro server (libSQL/SQLite file on the data disk)
+#   relay   self-hosted CLASP relay (replaces public wss://relay.clasp.to)
+#   garage  S3-compatible object storage (uploads, ephemeral blobs, DB backups)
+#   caddy   single HTTP origin: / -> app, /clasp -> relay, /doot/* -> Garage
+#
+# No PostgreSQL: the application uses libSQL/SQLite. No analytics service.
+# Non-secret settings come from ./.env (see .env.example). Credentials are NOT
+# kept in this repository or in .env: the host's credential authority renders
+# them to ${GAMES_SECRETS_DIR}/app.env and garage.env (for Tinzia-Labs, the
+# Homelab central Vault via configure-games-secrets.yml).
+# Run from this directory:  docker compose --env-file .env up -d --build
+name: games
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    image: games-app:${GAMES_APP_TAG:-local}
+    restart: unless-stopped
+    env_file:
+      - ${GAMES_ENV_FILE:-.env}
+      - ${GAMES_SECRETS_DIR:-/data/games/secrets}/app.env
+    environment:
+      DATABASE_URL: file:/app/.data/doot.sqlite
+      # Nuxt bakes runtimeConfig.public from build-time env; NUXT_PUBLIC_* overrides
+      # it at runtime. Without these the browser would use the public relay.
+      NUXT_PUBLIC_RELAY_URL: ${CLASP_RELAY_URL:?set CLASP_RELAY_URL in .env}
+      NUXT_PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL in .env}
+      NUXT_PUBLIC_GOATCOUNTER_URL: ''
+      # The server's own S3 calls (DB backups, ephemeral blobs) stay on the private
+      # container network, so they work even while Caddy is not reachable.
+      SPACES_INTERNAL_ENDPOINT: http://garage:3900
+    mem_limit: 1g
+    logging: *logging
+    volumes:
+      - ${GAMES_DATA_DIR:-/data/games}/app:/app/.data
+    expose:
+      - '3000'
+    depends_on:
+      relay:
+        condition: service_healthy
+      garage:
+        condition: service_started
+
+  relay:
+    build:
+      context: ../clasp-relay
+    image: games-clasp-relay:4.3.1
+    restart: unless-stopped
+    # Values carry an 8h absolute TTL from the engine; keep the relay's default
+    # param/signal TTL at least that long so a long game night never loses state.
+    command:
+      - --ws-port=7330
+      - --health-port=7360
+      - --name=games-relay
+      - --param-ttl=28800
+      - --signal-ttl=28800
+      - --max-sessions=500
+    mem_limit: 256m
+    logging: *logging
+    expose:
+      - '7330'
+
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    restart: unless-stopped
+    env_file:
+      - ${GAMES_SECRETS_DIR:-/data/games/secrets}/garage.env
+    mem_limit: 256m
+    logging: *logging
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - ${GAMES_DATA_DIR:-/data/games}/garage/meta:/var/lib/garage/meta
+      - ${GAMES_DATA_DIR:-/data/games}/garage/data:/var/lib/garage/data
+    expose:
+      - '3900'
+      - '3902'
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      # Optional client allowlist (see Caddyfile); unset admits everyone.
+      GAMES_ALLOW_FROM: ${GAMES_ALLOW_FROM:-0.0.0.0/0 ::/0}
+    mem_limit: 128m
+    logging: *logging
+    ports:
+      - '${GAMES_HTTP_BIND:-0.0.0.0}:${GAMES_HTTP_PORT:-80}:80'
+    networks:
+      default:
+        # Lets containers (the app's server-side S3 calls, a test browser) reach
+        # Caddy by the public hostname when PUBLIC_BASE_URL uses a DNS name.
+        aliases:
+          - ${GAMES_HOSTNAME_ALIAS:-caddy}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Static media served by Caddy with byte-range support (same checkout the
+      # app image is built from, so files match the running build).
+      - ../../apps/web/public:/srv/public:ro
+      - ${GAMES_DATA_DIR:-/data/games}/caddy/data:/data
+      - ${GAMES_DATA_DIR:-/data/games}/caddy/config:/config
+    depends_on:
+      app:
+        condition: service_healthy

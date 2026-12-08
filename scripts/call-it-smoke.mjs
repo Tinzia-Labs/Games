@@ -143,7 +143,7 @@ async function run() {
     ok('second call resolved; board carried across')
 
     step('End the game -> results')
-    await host.click('button:has-text("End game")')
+    await host.click('button:not(.newroom):has-text("End game")')
     await host.waitForSelector('.results, .results-wrap', { timeout: 60000 })
     const headline = await host.locator('.results h1, .rhead h1').first().textContent().catch(() => '')
     ok(`final results reached: "${(headline || '').trim()}"`)

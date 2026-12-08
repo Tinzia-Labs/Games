@@ -38,8 +38,8 @@ async function playGameToResults(host, p) {
     await p.waitForSelector('.opt, .rdot, .answer-input, .cats-input, .survey-input', { timeout: 40000 })
     await fillInput(host, p)
     await p.click('button:has-text("Lock it in")')
-    await host.waitForSelector('button:has-text("Lock voting")', { timeout: 40000 })
-    await host.click('button:has-text("Lock voting")')
+    await host.waitForSelector('button:has-text("Lock voting"), button:has-text("Reveal")', { timeout: 40000 })
+    await host.click('button:has-text("Lock voting")', { timeout: 5000 }).catch(() => {}) // auto-locks once everyone answered
     await host.waitForSelector('button:has-text("Reveal")', { timeout: 40000 })
     await host.click('button:has-text("Reveal")')
     await host.waitForSelector('button:has-text("Next round"), button:has-text("Final results")', { timeout: 40000 })
@@ -108,7 +108,7 @@ async function run() {
     // Finish game 2 from where we are (one round already open).
     await fillInput(host, p)
     await p.click('button:has-text("Lock it in")')
-    await host.click('button:has-text("Lock voting")')
+    await host.click('button:has-text("Lock voting")', { timeout: 5000 }).catch(() => {}) // auto-locks once everyone answered
     await host.waitForSelector('button:has-text("Reveal")', { timeout: 40000 })
     await host.click('button:has-text("Reveal")')
     for (let guard = 0; guard < 20; guard++) {
@@ -121,7 +121,7 @@ async function run() {
       await p.waitForSelector('.opt', { timeout: 40000 })
       await fillInput(host, p)
       await p.click('button:has-text("Lock it in")')
-      await host.click('button:has-text("Lock voting")')
+      await host.click('button:has-text("Lock voting")', { timeout: 5000 }).catch(() => {}) // auto-locks once everyone answered
       await host.waitForSelector('button:has-text("Reveal")', { timeout: 40000 })
       await host.click('button:has-text("Reveal")')
     }

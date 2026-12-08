@@ -1,0 +1,94 @@
+# Games by Tinzia-Labs - single LAN origin (HTTP). TLS and the public
+# games.tinzia.com hostname are provided later by the Homelab ingress; until
+# then the stack is private/LAN-only.
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Optional client allowlist: GAMES_ALLOW_FROM (space-separated IPs/CIDRs).
+	# Unset = everyone who can reach the bind address. Used for the private
+	# first-admin bootstrap (admit only the owner's workstation). `rewrite`
+	# runs before every `handle`, so nothing (app, relay, S3) is reachable
+	# from a denied address.
+	@denied not remote_ip {$GAMES_ALLOW_FROM:0.0.0.0/0 ::/0}
+	rewrite @denied /__denied
+	handle /__denied {
+		respond "Not available from this network yet." 403
+	}
+
+	# Same click-jacking policy as upstream: account/admin/editor pages may not
+	# be framed; /play and /host stay embeddable.
+	@noframe path /login* /oauth/* /account* /admin* /editor* /forgot-password* /reset-password*
+	header @noframe {
+		Content-Security-Policy "frame-ancestors 'none'"
+		X-Frame-Options "DENY"
+	}
+
+	# Static audio/video (crowd SFX, game music) straight from the checked-out
+	# public/ folder. Caddy's file_server answers byte-range requests (206),
+	# which Nitro's static handler does not; iOS Safari needs ranges to play
+	# and seek <audio>. Only existing files match; anything else falls through.
+	@staticMedia {
+		path *.mp3 *.ogg *.oga *.opus *.wav *.m4a *.aac *.flac *.webm *.mp4
+		file {
+			root /srv/public
+		}
+	}
+	handle @staticMedia {
+		root * /srv/public
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
+	# Self-hosted CLASP relay (WebSocket). Browser URL: ws://<host>/clasp
+	handle_path /clasp* {
+		reverse_proxy relay:7330
+	}
+
+	# Cover images: anonymous GET/HEAD of doot/uploads/* only, served from
+	# Garage's internal website endpoint. Ephemeral play blobs and DB backups
+	# are never reachable this way.
+	@publicUpload {
+		method GET HEAD
+		path /doot/uploads/*
+		not query X-Amz-Signature=*
+	}
+	handle @publicUpload {
+		uri strip_prefix /doot
+		reverse_proxy garage:3902 {
+			header_up Host doot.web.garage.internal
+		}
+	}
+
+	# Path-style S3 API for the bucket (presigned browser PUTs, signed app
+	# reads/writes). Host is passed through unchanged so SigV4 verifies.
+	@s3 path /doot /doot/*
+	handle @s3 {
+		request_body {
+			max_size 8MB
+		}
+		reverse_proxy garage:3900
+	}
+
+	handle {
+		@bigbody path /mcp /api/rooms/*/blobs*
+		request_body @bigbody {
+			max_size 8MB
+		}
+		@normalbody not path /mcp /api/rooms/*/blobs*
+		request_body @normalbody {
+			max_size 3MB
+		}
+		reverse_proxy app:3000
+	}
+}
