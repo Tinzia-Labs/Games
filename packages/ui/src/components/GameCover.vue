@@ -64,6 +64,7 @@ function hash(s: string): number {
 // title-hashed gradient for variety. Colors are theme vars, so covers restyle
 // with the active theme.
 const FLAGSHIP: Record<string, { from: string; to: string; motif: string }> = {
+  'smack-attack': { from: '--primary', to: '--c5', motif: 'smack' },
   'quip-clash': { from: '--primary', to: '--c4', motif: 'bubbles' },
   'mad-libs': { from: '--c4', to: '--c3', motif: 'blanks' },
   'split-room': { from: '--c1', to: '--c5', motif: 'split' },
@@ -112,6 +113,11 @@ const SF = 'rgba(255,255,255,.32)'
   <div class="cover" :style="coverStyle">
     <img v-if="showImage" class="cover-img" :src="coverSrc!" alt="" loading="lazy" decoding="async" @error="imageFailed = true" />
     <svg v-if="!showImage" class="motif" viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <template v-if="motif === 'smack'">
+        <path d="M147 20 158 50 185 34 174 64 208 62 183 82 211 99 178 99 185 130 159 109 142 137 139 105 108 116 126 91 96 78 128 72 115 43 141 60z" fill="none" :stroke="SF" stroke-width="5" stroke-linejoin="round" />
+        <path d="M149 37 158 62 180 50 170 72 195 73 175 88 196 101 170 99 174 121 155 105 140 124 139 100 116 107 130 88 109 79 133 74 125 53 144 67z" :fill="S" />
+        <path d="m71 44 12 0m-6-6v12M224 111h16m-8-8v16" :stroke="S" stroke-width="4" stroke-linecap="round" />
+      </template>
       <template v-if="motif === 'q'">
         <circle cx="150" cy="62" r="40" fill="none" :stroke="SF" stroke-width="10" />
         <path d="M138 56c0-9 7-15 14-15s13 5 13 13c0 9-11 9-12 18" fill="none" :stroke="S" stroke-width="8" stroke-linecap="round" />

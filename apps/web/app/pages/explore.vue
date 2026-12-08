@@ -54,9 +54,9 @@ const community = computed(() =>
     .filter((g) => textMatch(g.title, g.pluginId)),
 )
 
-// Spotlight Retro Arcade in the top feature slot (fall back to the first flagship
+// Spotlight Trivia Takedown in the top feature slot (fall back to the first flagship
 // if it is ever removed).
-const FEATURED_ID = 'retro-arcade'
+const FEATURED_ID = 'smack-attack'
 const featured = computed(
   () => flagshipGames.find((g) => g.id === FEATURED_ID) ?? flagshipGames[0] ?? null,
 )

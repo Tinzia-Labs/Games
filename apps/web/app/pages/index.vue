@@ -57,6 +57,11 @@ useDootSeo({
     <div class="wrap">
       <section class="night-hero">
         <div class="night-heading"><span class="night-kicker">TINZIA ORIGINALS · GAME NIGHT</span><h1>Game Night</h1><p>Good games. Great company.</p></div>
+        <NuxtLink to="/game/smack-attack" class="tt-spotlight" aria-label="Play Trivia Takedown">
+          <div class="tt-art"><GameCover title="Trivia Takedown" type="smack-attack" ratio="16 / 9" /></div>
+          <div class="tt-copy"><span class="tt-label"><i /> TINZIA ORIGINAL · FEATURED GAME</span><h2>Trivia Takedown</h2><p>Big questions. Bigger smack talk. Mack's running the show.</p><span class="tt-cta">Host a game <b>→</b></span></div>
+          <span class="tt-mark" aria-hidden="true">TT</span>
+        </NuxtLink>
         <nav class="home-tiles" aria-label="Game Night shortcuts">
           <NuxtLink :to="`/game/${flagshipsSorted[0]?.id ?? 'retro-arcade'}`" class="home-tile quick-tile"><span class="tile-icon">▶</span><span><b>Quick Play</b><small>Pick a game and get the room going</small></span><i>→</i></NuxtLink>
           <NuxtLink to="/explore" class="home-tile"><span class="tile-icon amber">▦</span><span><b>Library</b><small>Browse the full collection</small></span><i>→</i></NuxtLink>
@@ -623,7 +628,9 @@ useDootSeo({
   line-height: 1.55;
   margin: 0;
 }
+.tt-spotlight{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(260px,.9fr) 1fr;align-items:center;gap:clamp(24px,5vw,64px);min-height:290px;margin:0 0 18px;padding:clamp(20px,4vw,48px);overflow:hidden;border:1px solid #3c6461;border-radius:22px;background:radial-gradient(ellipse at 80% 50%,#244744 0,transparent 48%),linear-gradient(120deg,#1d282b,#1a1e22 64%);color:#f3f0ea;text-decoration:none;box-shadow:0 24px 60px #0005;transition:border-color .18s ease,transform .18s ease}.tt-spotlight:hover{transform:translateY(-2px);border-color:#19c2ae}.tt-art{position:relative;z-index:1;overflow:hidden;border:1px solid #49615d;border-radius:15px;box-shadow:0 18px 32px #0005}.tt-art :deep(.cover){height:auto;aspect-ratio:16/9;border:0}.tt-copy{position:relative;z-index:1}.tt-label{display:flex;align-items:center;gap:9px;color:#80d7c9;font:700 10px/1.4 var(--font-mono,monospace);letter-spacing:.16em}.tt-label i{width:8px;height:8px;border-radius:50%;background:#ffb23f;box-shadow:0 0 14px #ffb23f}.tt-copy h2{margin:15px 0 8px;font:800 clamp(34px,5vw,58px)/.98 var(--font-display,system-ui);letter-spacing:-.045em}.tt-copy p{max-width:410px;margin:0;color:#c3c9cc;font-size:clamp(15px,1.7vw,18px);line-height:1.55}.tt-cta{display:inline-flex;align-items:center;gap:18px;margin-top:24px;padding:12px 17px;border-radius:9px;background:#ffb23f;color:#171b1e;font-weight:850}.tt-cta b{font-size:19px}.tt-mark{position:absolute;z-index:-1;right:24px;bottom:-72px;color:#ffffff08;font:900 210px/.9 var(--font-display,system-ui);letter-spacing:-.12em}
 @media (max-width: 980px) {
+  .tt-spotlight{grid-template-columns:minmax(220px,.8fr) 1fr;gap:24px}
   .how-steps {
     grid-template-columns: 1fr;
   }
@@ -639,6 +646,7 @@ useDootSeo({
 /* Phones: let the join box fill the row so "ENTER CODE" isn't clipped, and let
    the primary CTA go full-width beneath it. */
 @media (max-width: 560px) {
+  .night-hero{padding-top:30px}.night-heading{margin-bottom:20px}.tt-spotlight{grid-template-columns:1fr;gap:20px;margin-bottom:14px;padding:18px;border-radius:17px}.tt-art{max-width:100%}.tt-copy h2{margin-top:10px}.tt-cta{margin-top:16px}.tt-mark{right:12px;bottom:-24px;font-size:130px}
   .hero-cta {
     width: 100%;
   }
