@@ -36,7 +36,8 @@ cd docker/selfhost
 docker compose --env-file .env exec -T -u node -e SNAPSHOT_LABEL="$short" app \
   node --input-type=module < ../predeploy-snapshot.mjs
 GAMES_APP_TAG="$short" docker compose --env-file .env build app
-docker compose --env-file .env up -d --no-deps app
+GAMES_APP_TAG="$short" docker compose --env-file .env up -d --no-deps app
+test "$(docker inspect games-app-1 --format '{{.Config.Image}}')" = "games-app:$short"
 curl --fail --silent --show-error --retry 20 --retry-delay 3 \
   http://192.168.1.91/api/ready >/dev/null
 echo "Games deployed and ready at $target"
