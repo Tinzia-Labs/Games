@@ -358,6 +358,9 @@ const featured = computed(
   .library-page .grid .card-body {
     padding: 12px;
   }
+  .library-page .grid .card {
+    min-width: 0;
+  }
   .library-page .grid .card-title {
     font-size: 14px;
     line-height: 1.2;
