@@ -363,21 +363,24 @@ export class PitAudio {
     this.ambNodes.push(n)
   }
 
-  // licensed music + marquee one-shots (loaded once, played via the sampler)
+  // Optional sample-based music + marquee one-shots, played via the sampler.
+  // The upstream MP3s (commercial racing music / car SFX packs) were quarantined
+  // in Games by Tinzia-Labs because their redistribution rights could not be
+  // verified; see apps/web/public/pit-party/audio/README.txt. With no samples the
+  // music loops are silent and the GO / win / crash one-shots fall back to the
+  // synthesized Web Audio versions, so gameplay is unchanged. To restore music,
+  // add rights-verified files there and list them in SAMPLE_FILES.
   private base = '/pit-party/audio'
+
+  /** name -> file under `base`. Empty while the upstream files are quarantined. */
+  private static readonly SAMPLE_FILES: Readonly<Record<string, string>> = {}
 
   /** Decode the music loops + marquee SFX. Safe to call repeatedly. */
   async loadAssets(): Promise<void> {
     if (!this.ensure() || !this.sampler) return
-    await this.sampler.load({
-      menu: `${this.base}/music_menu.mp3`,
-      race: `${this.base}/music_race.mp3`,
-      race2: `${this.base}/music_race2.mp3`,
-      podium: `${this.base}/music_podium.mp3`,
-      go: `${this.base}/sfx_go.mp3`,
-      win: `${this.base}/sfx_win.mp3`,
-      crash: `${this.base}/sfx_crash.mp3`,
-    })
+    const files = Object.entries(PitAudio.SAMPLE_FILES)
+    if (files.length === 0) return
+    await this.sampler.load(Object.fromEntries(files.map(([name, file]) => [name, `${this.base}/${file}`])))
   }
 
   /** Loop a music track (menu / race / race2 / podium). No-op until loaded. */
