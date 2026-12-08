@@ -6,12 +6,13 @@
 # Idempotent: re-running skips finished steps. Prints no secret values.
 set -eu
 cd "$(dirname "$0")"
-[ -f .env ] || { echo ".env missing" >&2; exit 1; }
-SECRETS_DIR=$(sed -n 's/^GAMES_SECRETS_DIR=//p' .env | tail -1)
+ENV_FILE=${GAMES_ENV_FILE:-.env}   # a second instance: GAMES_ENV_FILE=x.env COMPOSE_PROJECT_NAME=y
+[ -f "$ENV_FILE" ] || { echo "$ENV_FILE missing" >&2; exit 1; }
+SECRETS_DIR=$(sed -n 's/^GAMES_SECRETS_DIR=//p' "$ENV_FILE" | tail -1)
 SECRETS_DIR=${SECRETS_DIR:-/data/games/secrets}
 APP_ENV="$SECRETS_DIR/app.env"
 [ -r "$APP_ENV" ] || { echo "$APP_ENV missing or unreadable" >&2; exit 1; }
-G="docker compose --env-file .env exec -T garage /garage"
+G="docker compose --env-file $ENV_FILE exec -T garage /garage"
 CAPACITY="${GARAGE_CAPACITY:-40G}"
 
 node=$($G node id -q | cut -d@ -f1)
