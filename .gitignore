@@ -32,3 +32,6 @@ pnpm-debug.log*
 .claude/
 __pycache__/
 *.py[cod]
+
+# Private Mack TTS audition takes; Studio serves these locally during review.
+apps/web/public/audio/smack-attack/auditions/
