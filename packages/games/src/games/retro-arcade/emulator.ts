@@ -13,7 +13,23 @@
  * falls back to the non-threaded core (slower but works without COEP headers).
  */
 
-const EJS_DATA = 'https://cdn.emulatorjs.org/stable/data/'
+const DEFAULT_EJS_DATA = 'https://cdn.emulatorjs.org/stable/data/'
+let EJS_DATA = DEFAULT_EJS_DATA
+
+/**
+ * Point the emulator at a different EmulatorJS `data/` folder (for example a local
+ * mirror served by the deployment, for offline use). Called once at app start from
+ * runtime config; an empty value keeps the public CDN default.
+ */
+export function setEmulatorDataPath(url?: string | null): void {
+  const u = (url ?? '').trim()
+  EJS_DATA = u ? (u.endsWith('/') ? u : `${u}/`) : DEFAULT_EJS_DATA
+}
+
+/** The EmulatorJS data path currently in use (for tests and diagnostics). */
+export function emulatorDataPath(): string {
+  return EJS_DATA
+}
 
 export interface BootOptions {
   /** A blob: URL or a remote ROM URL. */

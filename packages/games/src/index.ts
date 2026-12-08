@@ -13,6 +13,8 @@ export {
   webrtcSupported,
   setRtcConfig,
 } from './games/retro-arcade/stream'
+// Retro Arcade emulator cores location (CDN by default; a local mirror for offline use).
+export { setEmulatorDataPath } from './games/retro-arcade/emulator'
 
 // Blocks (the reusable round kinds)
 export { answerBlock } from './blocks/answer/block'

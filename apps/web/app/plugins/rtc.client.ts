@@ -5,10 +5,13 @@
  * (pub/sub), so TURN is a SEPARATE server (e.g. coturn) you provision and point at
  * here via NUXT_PUBLIC_TURN_URL / _TURN_USERNAME / _TURN_CREDENTIAL. See docs/deploy.md.
  */
-import { setRtcConfig } from '@doot-games/games'
+import { setEmulatorDataPath, setRtcConfig } from '@doot-games/games'
 
 export default defineNuxtPlugin(() => {
   const cfg = useRuntimeConfig().public
+  // Optional local mirror of the EmulatorJS data/ folder (NUXT_PUBLIC_EMULATORJS_DATA_URL),
+  // so Retro Arcade can run without the public CDN. Empty keeps the CDN default.
+  setEmulatorDataPath((cfg.emulatorjsDataUrl as string) || undefined)
   const url = (cfg.turnUrl as string) || ''
   if (!url) return // STUN-only default; nothing to configure
   setRtcConfig({
