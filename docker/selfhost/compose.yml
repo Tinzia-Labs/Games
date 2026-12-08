@@ -31,6 +31,11 @@ services:
       - ${GAMES_SECRETS_DIR:-/data/games/secrets}/app.env
     environment:
       DATABASE_URL: file:/app/.data/doot.sqlite
+      # Nuxt bakes runtimeConfig.public from build-time env; NUXT_PUBLIC_* overrides
+      # it at runtime. Without these the browser would use the public relay.
+      NUXT_PUBLIC_RELAY_URL: ${CLASP_RELAY_URL:?set CLASP_RELAY_URL in .env}
+      NUXT_PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL in .env}
+      NUXT_PUBLIC_GOATCOUNTER_URL: ''
     mem_limit: 1g
     logging: *logging
     volumes:
