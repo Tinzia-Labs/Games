@@ -34,6 +34,22 @@
 		X-Frame-Options "DENY"
 	}
 
+	# Static audio/video (crowd SFX, game music) straight from the checked-out
+	# public/ folder. Caddy's file_server answers byte-range requests (206),
+	# which Nitro's static handler does not; iOS Safari needs ranges to play
+	# and seek <audio>. Only existing files match; anything else falls through.
+	@staticMedia {
+		path *.mp3 *.ogg *.oga *.opus *.wav *.m4a *.aac *.flac *.webm *.mp4
+		file {
+			root /srv/public
+		}
+	}
+	handle @staticMedia {
+		root * /srv/public
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
 	# Self-hosted CLASP relay (WebSocket). Browser URL: ws://<host>/clasp
 	handle_path /clasp* {
 		reverse_proxy relay:7330

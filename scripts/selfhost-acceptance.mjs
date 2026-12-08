@@ -77,12 +77,34 @@ async function openVoting(host) {
 async function answerAll(phones) {
   await Promise.all(
     phones.map(async (p) => {
-      await p.waitForSelector('.opt, input[type="range"], button:has-text("Lock it in")', { timeout: T })
+      await p.waitForSelector('.opt, .rate-cat, input[type="range"], button:has-text("Lock it in")', { timeout: T })
       if (await p.locator('.opt').count()) await p.locator('.opt').first().click()
+      else if (await p.locator('.rate-cat').count()) {
+        // Rating rounds: pick a score on every category strip (1-10 dots).
+        const cats = p.locator('.rate-cat')
+        const n = await cats.count()
+        for (let c = 0; c < n; c++) await cats.nth(c).locator('.rdot').nth(6).click()
+      } else if (await p.locator('input[type="range"]').count()) {
+        // Rating rounds keep "Lock it in" disabled until the slider has been touched.
+        const r = p.locator('input[type="range"]').first()
+        await r.focus()
+        await r.press('ArrowRight')
+        await r.press('ArrowRight')
+      }
       await p.click('button:has-text("Lock it in")')
       await p.waitForSelector('text=Locked in', { timeout: T })
     }),
   )
+}
+
+/** The host auto-locks a round once every expected player has answered, so the
+ *  "Lock voting" button may vanish on its own; click it only if it is still there. */
+async function lockIfNeeded(host) {
+  await host.waitForSelector('button:has-text("Reveal"), button:has-text("Lock voting")', { timeout: T })
+  if (!(await host.locator('button:has-text("Reveal")').count())) {
+    await host.click('button:has-text("Lock voting")', { timeout: 5000 }).catch(() => {})
+  }
+  await host.waitForSelector('button:has-text("Reveal")', { timeout: T })
 }
 
 async function playToResults(host, phones, onBeforeReveal) {
@@ -91,9 +113,7 @@ async function playToResults(host, phones, onBeforeReveal) {
   for (let round = 0; round < 20; round++) {
     await openVoting(host)
     await answerAll(phones)
-    await host.waitForSelector('button:has-text("Lock voting")', { timeout: T })
-    await host.click('button:has-text("Lock voting")')
-    await host.waitForSelector('button:has-text("Reveal")', { timeout: T })
+    await lockIfNeeded(host)
     if (onBeforeReveal) await onBeforeReveal(round)
     await host.click('button:has-text("Reveal")')
     await host.waitForSelector('button:has-text("Next round"), button:has-text("Final results")', { timeout: T })
@@ -151,14 +171,14 @@ try {
   })
   check(rounds >= 1, `room A played ${rounds} round(s) to final results with ${PER_ROOM} phones`)
   check(leakedEarly === 0, 'no round answer key was on the relay before its reveal (rogue reader)')
-  await A.host.waitForSelector('text=/wins|results are in|results/i', { timeout: T })
-  await Promise.all(phonesA.map((p) => p.waitForSelector('text=/results|wins|Answers are up/i', { timeout: T })))
+  await A.host.waitForSelector('text=/That is a wrap|wins|results are in|results/i', { timeout: T })
+  await Promise.all(phonesA.map((p) => p.waitForSelector('text=/That is a wrap|results|wins|Answers are up/i', { timeout: T })))
   check(true, 'results rendered on room A host and all room A phones')
 
   const bBody = await B.host.textContent('body')
   check(/Start game/.test(bBody), 'room B is still in its lobby while room A finished (independent sessions)')
   const bPhone = await phonesB[0].textContent('body')
-  check(!/results are in|wins/i.test(bPhone), 'room B phones did not receive room A results')
+  check(!/That is a wrap|results are in|wins/i.test(bPhone), 'room B phones did not receive room A results')
 
   const rogueAddrs = [...seen.keys()]
   check(rogueAddrs.length > 0, `KNOWN LIMITATION: rogue client read ${rogueAddrs.length} room A addresses without auth`)
@@ -210,6 +230,11 @@ try {
 } catch (e) {
   failures++
   console.log(`  ✗ ${String(e.message).split('\n')[0]}`)
+  console.log(String(e.stack).split('\n').filter((l) => l.includes('selfhost-acceptance')).slice(0, 3).join('\n'))
+  for (const pg of browser.contexts().slice(0, 3).flatMap((c) => c.pages())) {
+    const t = await pg.textContent('body').catch(() => '')
+    console.log(`  [${pg.url()}] ${String(t).replace(/\s+/g, ' ').slice(0, 240)}`)
+  }
 } finally {
   rogue.close?.()
   await browser.close()

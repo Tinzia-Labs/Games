@@ -103,6 +103,9 @@ services:
           - ${GAMES_HOSTNAME_ALIAS:-caddy}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Static media served by Caddy with byte-range support (same checkout the
+      # app image is built from, so files match the running build).
+      - ../../apps/web/public:/srv/public:ro
       - ${GAMES_DATA_DIR:-/data/games}/caddy/data:/data
       - ${GAMES_DATA_DIR:-/data/games}/caddy/config:/config
     depends_on:
