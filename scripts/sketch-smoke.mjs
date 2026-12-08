@@ -72,8 +72,8 @@ try {
     else sawVote = true
     ok(`round ${guard} (${isDraw ? 'draw' : 'vote'}): all 3 players submitted`)
 
-    await host.waitForSelector('button:has-text("Lock answers"), button:has-text("Lock voting")', { timeout: 40000 })
-    await host.locator('button:has-text("Lock answers"), button:has-text("Lock voting")').first().click()
+    await host.waitForSelector('button:has-text("Lock answers"), button:has-text("Lock voting"), button:has-text("Reveal")', { timeout: 40000 })
+    await host.locator('button:has-text("Lock answers"), button:has-text("Lock voting")').first().click({ timeout: 5000 }).catch(() => {}) // auto-locks once everyone answered
     await host.waitForSelector('button:has-text("Start the vote"), button:has-text("Reveal")', { timeout: 40000 })
     if (await host.locator('button:has-text("Start the vote")').count()) {
       await host.locator('button:has-text("Start the vote")').click()
