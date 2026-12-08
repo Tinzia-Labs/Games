@@ -1,20 +1,20 @@
 <script setup lang="ts">
-/** Privacy policy for Tinzia Games. Plain language, no tracking, no data sales. */
-useHead({ title: 'Privacy, Tinzia Games' })
+/** Privacy policy for Games. Plain language, no tracking, no data sales. */
+useHead({ title: 'Privacy · Games by Tinzia-Labs' })
 const updated = 'June 2, 2026'
 </script>
 
 <template>
   <main>
     <div class="wrap legal">
-      <span class="kicker">Tinzia Games</span>
+      <span class="kicker">Games by Tinzia-Labs</span>
       <h1>Privacy</h1>
       <p class="updated">Last updated {{ updated }}</p>
 
       <p class="lead">
-        Tinzia Games is a place to host live party games on a screen while everyone plays from their phone.
-        This policy covers this Tinzia Games site. It is written plainly: what we store, why, and what we never do.
-        Tinzia Games is open source and self-hostable, so a copy you host yourself is governed by whoever runs it.
+        Games is a place to host live party games on a screen while everyone plays from their phone.
+        This policy covers the Games service. It is written plainly: what we store, why, and what we never do.
+        The platform is open source and self-hostable, so a copy you host yourself is governed by whoever runs it.
       </p>
 
       <section>
@@ -67,9 +67,9 @@ const updated = 'June 2, 2026'
       <section>
         <h2>Connect with Claude</h2>
         <p>
-          Tinzia Games can connect to Claude through the Model Context Protocol so your own Claude can write a game and
-          save it straight to your Tinzia Games account. You authorize this with a standard OAuth flow and an explicit
-          consent screen, and you can disconnect it at any time. Tinzia Games runs no AI itself and stores no AI
+          Games can connect to Claude through the Model Context Protocol so your own Claude can write a game and
+          save it straight to your Games account. You authorize this with a standard OAuth flow and an explicit
+          consent screen, and you can disconnect it at any time. Games runs no AI itself and stores no AI
           provider keys: the work happens in your Claude, and only the finished game (and any image you ask it
           to attach) is saved to your account, exactly as if you had built it in the editor.
         </p>

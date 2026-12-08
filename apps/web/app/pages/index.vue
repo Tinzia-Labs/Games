@@ -36,9 +36,9 @@ const fresh = computed(() =>
 )
 const typeName = (id: string) => gameCatalog.find((c) => c.id === id)?.name ?? id
 
-// Games From Doot: lead with the marquee flagships in a hand-picked order, then the
+// Tinzia Originals: lead with the marquee flagships in a hand-picked order, then the
 // rest alphabetically for a predictable, scannable rail.
-const FLAGSHIP_LEAD = ['retro-arcade', 'circuit-cypher', 'quiz-or-die', 'quip-clash', 'open-mic']
+const FLAGSHIP_LEAD = ['smack-attack', 'retro-arcade', 'circuit-cypher', 'quiz-or-die', 'quip-clash', 'open-mic']
 const flagshipsSorted = [...flagshipGames].sort((a, b) => {
   const ai = FLAGSHIP_LEAD.indexOf(a.id)
   const bi = FLAGSHIP_LEAD.indexOf(b.id)
@@ -47,73 +47,28 @@ const flagshipsSorted = [...flagshipGames].sort((a, b) => {
 })
 
 useDootSeo({
-  description:
-    'Tinzia Games runs live party games for any room. Host trivia, drawing, polls, and party games on a screen, everyone joins from their phone. No app, no account to play.',
+  title: 'Games by Tinzia-Labs · Game Night',
+  description: 'Good games. Great company. Browse party games, host them on a screen, and let everyone join from a phone.',
 })
 </script>
 
 <template>
-  <main>
+  <main class="game-night">
     <div class="wrap">
-      <section class="hero">
-        <div class="hero-text">
-          <span class="tag"><i /> Host on a screen, play on your phone</span>
-          <h1>Put a game on the <span class="hl">big screen.</span> Everyone joins from their phone.</h1>
-          <p class="lead">
-            Tinzia Games runs party games for any room. Host trivia at the bar, guess characters at a con
-            panel, run a live poll in class, or start something silly on the TV. No app to install,
-            no account to play.
-          </p>
-          <div class="hero-cta">
-            <div class="joinbig">
-              <input v-model="code" placeholder="ENTER CODE" maxlength="4" aria-label="Room code" @keyup.enter="join" @input="code = code.toUpperCase()" />
-              <button @click="join">Join</button>
-            </div>
-            <NuxtLink to="/explore" class="btn btn-primary btn-lg">Browse games</NuxtLink>
-          </div>
-          <div class="hero-foot">
-            <div class="facepile">
-              <span style="background: #ff5a33">K</span><span style="background: #16c8b5">D</span>
-              <span style="background: #5b79ff">S</span><span style="background: #ff73b3">M</span>
-            </div>
-            <span>Hosted by panelists, bartenders, teachers, and friends</span>
-          </div>
-        </div>
-        <div class="hero-vis" aria-hidden="true">
-          <div class="float-badge fb-1">
-            <svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L20 6" /></svg> Correct! +1
-          </div>
-          <div class="screen">
-            <div class="scr-top"><i /><i /><i /></div>
-            <div class="scr-body">
-              <div class="scr-q">Who is this character?</div>
-              <div class="scr-img" />
-              <div class="scr-opts">
-                <div class="scr-opt"><span class="fill" style="width: 64%" /><b>A</b><span>Sailor</span></div>
-                <div class="scr-opt"><b>B</b><span>Knight</span></div>
-                <div class="scr-opt"><b>C</b><span>Witch</span></div>
-                <div class="scr-opt"><b>D</b><span>Pilot</span></div>
-              </div>
-            </div>
-          </div>
-          <div class="phone">
-            <div class="pscr">
-              <div class="ttl">Tap your answer</div>
-              <div class="opt sel">A. Sailor</div>
-              <div class="opt">B. Knight</div>
-              <div class="opt">C. Witch</div>
-            </div>
-          </div>
-          <div class="float-badge fb-2">
-            <svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l2.4 7.4H22l-6 4.5 2.3 7.1L12 16.6 5.7 21l2.3-7.1-6-4.5h7.6z" /></svg> 28 voted
-          </div>
-        </div>
+      <section class="night-hero">
+        <div class="night-heading"><span class="night-kicker">TINZIA ORIGINALS · GAME NIGHT</span><h1>Game Night</h1><p>Good games. Great company.</p></div>
+        <nav class="home-tiles" aria-label="Game Night shortcuts">
+          <NuxtLink :to="`/game/${flagshipsSorted[0]?.id ?? 'retro-arcade'}`" class="home-tile quick-tile"><span class="tile-icon">▶</span><span><b>Quick Play</b><small>Pick a game and get the room going</small></span><i>→</i></NuxtLink>
+          <NuxtLink to="/explore" class="home-tile"><span class="tile-icon amber">▦</span><span><b>Library</b><small>Browse the full collection</small></span><i>→</i></NuxtLink>
+          <div id="join" class="home-tile join-tile"><span class="tile-icon">⌕</span><span class="join-copy"><b>Join a Game</b><small>Enter the room code from your host</small><span class="join-form"><input v-model="code" placeholder="ROOM CODE" maxlength="4" aria-label="Room code" @keyup.enter="join" @input="code = code.toUpperCase()" /><button @click="join">Join</button></span></span></div>
+          <NuxtLink to="/editor/custom" class="home-tile"><span class="tile-icon amber">✳</span><span><b>Game Builder</b><small>Make a game night your own</small></span><i>→</i></NuxtLink>
+        </nav>
       </section>
 
-      <!-- Games From Doot: ready to play -->
+      <!-- Tinzia Originals: ready to play -->
       <section class="section">
         <div class="section-head">
-          <div><span class="kicker">Ready to play</span><h2>Ready-to-Play Games</h2></div>
+          <div><span class="kicker">Ready to play</span><h2>Tinzia Originals</h2></div>
           <NuxtLink class="more" to="/explore">See all &rarr;</NuxtLink>
         </div>
         <div class="rail">
@@ -150,9 +105,9 @@ useDootSeo({
         </div>
       </section>
 
-      <!-- How Doot works: the three-step flow -->
+      <!-- How Game Night works: the three-step flow -->
       <section class="section how">
-        <div class="section-head"><div><span class="kicker">Three steps</span><h2>How it works</h2></div></div>
+        <div class="section-head"><div><span class="kicker">Three steps</span><h2>How Game Night works</h2></div></div>
         <div class="how-steps">
           <div class="how-step" style="--accent: var(--c4)">
             <div class="how-top">
@@ -162,7 +117,7 @@ useDootSeo({
               <span class="how-num">1</span>
             </div>
             <h4>Pick or make a game</h4>
-            <p>Grab a Ready-to-Play Game or build your own. Choose a theme that styles the lobby and the whole game.</p>
+            <p>Choose a Tinzia Original or build your own. Pick a theme for the lobby and play experience.</p>
           </div>
           <div class="how-step" style="--accent: var(--c2)">
             <div class="how-top">
@@ -212,7 +167,7 @@ useDootSeo({
               width="1600"
               height="1295"
               loading="lazy"
-              alt="The Tinzia Games builder editing a custom game: a rounds rail with poll, guess, hivemind, and survey rounds, the survey round open for editing, and a live phone preview beside it."
+              alt="The Games builder editing a custom game: a rounds rail with poll, guess, hivemind, and survey rounds, the survey round open for editing, and a live phone preview beside it."
             />
           </div>
         </div>
@@ -223,6 +178,7 @@ useDootSeo({
 </template>
 
 <style scoped>
+.game-night{min-height:70vh;padding:0 0 36px;background:#14171B;color:#F3F0EA}.game-night .wrap{max-width:1320px}.night-hero{padding:50px 0 24px}.night-heading{text-align:center;margin-bottom:30px}.night-kicker{font:700 11px/1.4 var(--font-mono,monospace);letter-spacing:.2em;color:#19C2AE}.night-heading h1{margin:8px 0 4px;font:800 clamp(42px,6vw,68px)/1 var(--font-display,system-ui);letter-spacing:-.04em}.night-heading p{margin:0;color:#B7BEC7;font-size:18px}.home-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.home-tile{min-height:132px;display:flex;align-items:flex-start;gap:13px;padding:18px;border:1px solid #3A444F;border-radius:14px;background:linear-gradient(150deg,#20252C,#1A1E23);color:#F3F0EA;box-shadow:0 10px 30px #0003;transition:transform .16s ease,border-color .16s ease,background .16s ease}.home-tile:hover{transform:translateY(-3px);border-color:#19C2AE;background:#26343B}.home-tile b{display:block;margin:2px 0 7px;font-size:18px}.home-tile small{display:block;color:#B7BEC7;font-size:12px;line-height:1.4}.home-tile i{margin-left:auto;color:#19C2AE;font-style:normal;font-size:22px}.quick-tile{border-color:#19C2AE;background:linear-gradient(145deg,#173c3d,#202b31)}.tile-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:10px;background:#19C2AE;color:#14171B;font-size:16px;font-weight:900}.tile-icon.amber{background:#FFB23F}.join-tile{min-height:132px}.join-copy{min-width:0;flex:1}.join-form{display:flex;gap:4px;margin-top:12px;border:1px solid #3A444F;border-radius:8px;background:#14171B;overflow:hidden}.join-form input{width:100%;min-width:0;border:0;outline:0;padding:8px 9px;background:transparent;color:#F3F0EA;font:700 11px var(--font-mono,monospace);letter-spacing:.1em}.join-form button{border:0;padding:0 12px;background:#19C2AE;color:#14171B;font-weight:900}.game-night .section{color:#F3F0EA}.game-night .section-head h2{color:#F3F0EA}.game-night .section-head .kicker{color:#19C2AE}.game-night .more{color:#19C2AE}.game-night .rail-card,.game-night .cbuild{border-color:#3A444F;background:#1A1E23;color:#F3F0EA}.game-night .card-title,.game-night .how-step h4{color:#F3F0EA}.game-night .rail-desc,.game-night .cbuild-lead,.game-night .how-step p{color:#B7BEC7}.game-night .how-step{border-color:#3A444F;background:#1A1E23}.game-night .home-tile:focus-visible{outline:3px solid #FFB23F;outline-offset:3px}@media(max-width:1000px){.home-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.night-hero{padding:30px 0 14px}.night-heading{margin-bottom:20px}.night-heading p{font-size:15px}.home-tiles{grid-template-columns:1fr;gap:9px}.home-tile{min-height:104px;padding:14px}.game-night .wrap{padding:0 16px}}@media(prefers-reduced-motion:reduce){.home-tile{transition:none}}
 .hero-text {
   min-width: 0;
 }
@@ -570,7 +526,7 @@ useDootSeo({
     grid-template-columns: 1fr;
   }
 }
-/* How Doot works: playful three-step flow */
+/* How Game Night works: playful three-step flow */
 .how-steps {
   position: relative;
   display: grid;

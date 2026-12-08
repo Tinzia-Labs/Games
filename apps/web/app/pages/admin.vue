@@ -322,7 +322,7 @@ const overview = computed(() => stats.value)
       <div v-else-if="!allowed" class="panel denied">
         <span class="kicker">Restricted</span>
         <h1>Admins only</h1>
-        <p>This area is for Tinzia Games administrators. If that's you, sign in with an admin account.</p>
+        <p>This area is for Games administrators. If that's you, sign in with an admin account.</p>
         <div class="denied-actions">
           <NuxtLink v-if="!sessionUser" to="/login?redirect=/admin" class="btn btn-primary">Log in</NuxtLink>
           <NuxtLink to="/" class="btn btn-ghost">Back home</NuxtLink>

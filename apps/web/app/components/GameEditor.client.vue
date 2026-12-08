@@ -825,7 +825,7 @@ scale: 1-10`
 // A ready-to-paste prompt for an AI assistant: hand it your topic and it returns
 // a spec you paste straight into the box below. This is the "I don't want to
 // learn a format, I'll ask an AI" path.
-const AI_PROMPT = `Write a party game for Tinzia Games as a Markdown spec. Output ONLY the spec, no commentary or code fences.
+const AI_PROMPT = `Write a party game for Games by Tinzia-Labs as a Markdown spec. Output ONLY the spec, no commentary or code fences.
 
 Format:
 # Game Title

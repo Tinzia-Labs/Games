@@ -45,7 +45,7 @@ export const doot: Theme = {
 /** Classic: the original warm cream, coral primary, chunky tactile shadows. */
 export const classic: Theme = {
   id: 'classic',
-  name: 'Classic',
+  name: 'Classic Warm',
   description: 'The original warm, chunky style, cream paper, coral accents, hard ink shadows.',
   dark: false,
   tokens: {

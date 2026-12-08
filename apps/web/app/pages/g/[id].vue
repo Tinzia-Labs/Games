@@ -39,13 +39,13 @@ const themeName = computed(
 const roundCount = computed(() => game.value?.config.rounds.length ?? 0)
 
 // Link preview: the game's own cover as the image, the title as the headline, and
-// "Doot" as the site so a shared link reads as a game from doot.games.
+// The platform brand is shown in shared-link previews.
 useDootSeo({
-  title: `${game.value.title} on Tinzia Games`,
+  title: `${game.value.title} · Games by Tinzia-Labs`,
   shareTitle: game.value.title,
   description:
     game.value.description ||
-    `Play ${game.value.title}, a ${typeName.value} game on Tinzia Games. Host it on a screen, everyone joins from their phone.`,
+    `Play ${game.value.title}, a ${typeName.value} game on Games by Tinzia-Labs. Host it on a screen, everyone joins from their phone.`,
   image: gameOgImage(game.value.coverImage, game.value.pluginId),
   type: 'article',
 })

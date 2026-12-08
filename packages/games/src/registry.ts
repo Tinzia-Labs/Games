@@ -29,6 +29,7 @@ import { rate } from './games/rate'
 import { retroArcade } from './games/retro-arcade'
 import { overUnder } from './games/over-under'
 import { sketchSpot } from './games/sketch-spot'
+import { smackAttack } from './games/smack-attack'
 import { spectrum } from './games/spectrum'
 import { splitRoom } from './games/split-room'
 import { storyChain } from './games/story-chain'
@@ -55,6 +56,7 @@ export const builtinPlugins: GamePlugin[] = [
   splitRoom,
   fibFinder,
   sketchSpot,
+  smackAttack,
   circuitCypher,
   whatYouDidntKnow,
   backronym,

@@ -6,7 +6,7 @@
  * - SINGLE-COLUMN games (prompt / story pools): an inline editor PRE-FILLED with a small
  *   subset of the official content. The creator tweaks a few lines, adds their own, and
  *   hits play. No blank page, no overwhelm, the official set is the starting point.
- * - MULTI-COLUMN games (quiz / card pools): a deck picker (their decks + official Doot
+ * - MULTI-COLUMN games (quiz / card pools): a deck picker (their decks + official starter
  *   decks, which are badged), since multi-column rows need the full deck editor.
  *
  * Either way it saves a game that references the deck under the reserved `pool` key; the
@@ -214,9 +214,9 @@ async function pick(deck: DeckSummary) {
           </div>
         </template>
 
-        <!-- Picker: their decks + official Doot decks (badged). -->
+        <!-- Picker: their decks + official starter decks (badged). -->
         <template v-else>
-          <p class="rx-sub">Pick a {{ noun.one }} deck. Starter decks and any you have built both work.</p>
+          <p class="rx-sub">Pick a {{ noun.one }} deck. Official starter decks and any you have built both work.</p>
           <p v-if="loading" class="rx-empty">Loading decks…</p>
           <template v-else>
             <p v-if="error" class="rx-err">{{ error }}</p>

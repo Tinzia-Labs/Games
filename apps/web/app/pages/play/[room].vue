@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RoomRuntime, addr, createClaspRelay } from '@doot-games/engine'
-import { DootLogo, JoinForm } from '@doot-games/ui'
+import { JoinForm } from '@doot-games/ui'
+import GamesBrand from '../../components/GamesBrand.vue'
 import { ref } from 'vue'
 
 const route = useRoute()
@@ -97,7 +98,7 @@ async function probeName(
       <PlayerRoom v-else-if="joined" :room="roomCode" :name="name" />
       <div v-else class="gate">
         <div class="panel card">
-          <DootLogo :size="48" />
+          <GamesBrand />
           <p class="lead">Joining room <b class="mono">{{ roomCode }}</b></p>
           <JoinForm :initial-code="roomCode" :initial-name="savedName" :probe="probeName" @join="onJoin" @watch="onWatch" />
         </div>

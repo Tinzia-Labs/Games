@@ -1,0 +1,435 @@
+import type { RelayValue } from '@doot-games/engine'
+import { injectDootRoom } from '@doot-games/engine/vue'
+import type { GameComposition, StandardResults } from '@doot-games/sdk'
+import { announce, cancelSpeech, primeSpeech, warmUpSpeech } from '@doot-games/ui'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { createMackAudio } from './audio'
+import { canAttack, createEpisode, parseMadnessEventKey, parseSmackEventKey, publicQuestion, resolveAttack, scoreFinaleAnswer, scoreTriviaAnswer } from './logic'
+import type { Difficulty, Question } from './logic'
+import { QUESTION_BANK, VERIFIED_MACK_MADNESS_BANK } from './questions'
+import type { MackShow, ShowQuestion } from './show'
+
+export type MackSettings = { questionCount: number; difficulty: Difficulty | 'mixed'; categories?: string[]; bonusFrequency: 'off' | 'normal' | 'often'; timerSeconds: number; charges: number; finaleDuration: 60 | 30 | 90; humor: 'mild' | 'sharp'; narration: boolean; scoring: 'standard' | 'generous' }
+
+const jokes = [
+  'And now, a commercial break from our fictional sponsor: Self-Closing Snack Drawer. It closes eventually.',
+  'Stay tuned. Mack has misplaced the remote and is negotiating with the television.',
+  'Our scoreboard has been audited by a calculator with very strong opinions.',
+]
+
+export function useSmackShow() {
+  const room = injectDootRoom()
+  const show = ref<MackShow | null>(null)
+  const started = ref(false)
+  const muted = ref(false)
+  const narrating = ref(false)
+  const musicVolume = ref(0.42)
+  const narrationVolume = ref(1)
+  const effectsVolume = ref(0.7)
+  const now = ref(Date.now())
+  const questionCount = ref(0)
+  const answerCount = ref(0)
+  const forceReveal = ref(false)
+  const scores = new Map<string, number>()
+  const names = new Map<string, string>()
+  const charges = new Map<string, number>()
+  const answers = new Map<string, { choice: number; at: number }>()
+  const finalePicks = new Map<string, number>()
+  const streaks = new Map<string, number>()
+  const audio = createMackAudio()
+  watch([musicVolume, narrationVolume, effectsVolume], ([music, narration, effects], old) => {
+    audio.setVolumes({ music, narration, effects })
+    if (music > 0 && old?.[0] === 0 && show.value && show.value.phase !== 'winner') audio.startMusic(show.value.phase === 'finale' ? 'finale' : 'theme')
+  }, { immediate: true })
+  let timer: ReturnType<typeof setInterval> | null = null
+  let answersTick = 0
+  let activeQuestion: Question | null = null
+  let activeQuestionStartedAt = 0
+  let recoveryTimer: ReturnType<typeof setInterval> | null = null
+  let settings: MackSettings = { questionCount: 10, difficulty: 'mixed', bonusFrequency: 'normal', timerSeconds: 20, charges: 1, finaleDuration: 60, humor: 'mild', narration: true, scoring: 'standard' }
+
+  const current = computed(() => show.value)
+  const remaining = computed(() => {
+    now.value
+    const activeAttack = show.value?.attack && !show.value.attack.resolved ? show.value.attack.deadline : null
+    const deadline = activeAttack ?? show.value?.question?.deadline ?? show.value?.finale?.deadline
+    return deadline ? Math.max(0, Math.ceil((deadline - now.value) / 1000)) : null
+  })
+  const standings = computed(() => { void answersTick; return [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)) })
+
+  function publish(next: MackShow) {
+    answersTick++
+    next.scores = [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    next.charges = Object.fromEntries(charges)
+    next.settings = { ...settings, categories: settings.categories ? [...settings.categories] : [] }
+    show.value = next
+    room.publishExtra('show', next as unknown as RelayValue)
+  }
+  async function say(line: string, asset?: string) {
+    if (!settings.narration || narrationVolume.value <= 0 || muted.value) return
+    narrating.value = true
+    if (asset && await audio.playVoiceAsset(asset)) { narrating.value = false; return }
+    announce(line, { rate: 0.94, pitch: 0.62, volume: narrationVolume.value, onDone: () => { narrating.value = false } })
+  }
+  async function sayQuestion(q: Question, opening: string) {
+    if (q.audio?.intro && q.audio?.question) {
+      await say(opening, q.audio.intro)
+      await say(q.prompt, q.audio.question)
+    } else await say(`${opening} ${q.prompt}`)
+  }
+  const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+  function updateBoard() {
+    answersTick++
+    if (!show.value) return
+    const rows = [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    publish({ ...show.value, scores: rows, charges: Object.fromEntries(charges) })
+  }
+  function initCast() {
+    for (const player of room.players.value) {
+      names.set(player.id, player.name)
+      scores.set(player.id, 0)
+      charges.set(player.id, settings.charges)
+    }
+    answersTick++
+  }
+  function baseShow(phase: MackShow['phase'], hostState: MackShow['hostState'], caption: string): MackShow {
+    return { phase, hostState, caption, scores: standings.value, charges: Object.fromEntries(charges) }
+  }
+  function answerCountInShow(extra: Partial<MackShow> = {}) {
+    if (!show.value) return
+    publish({ ...show.value, locked: [...answers.keys()], ...extra })
+  }
+  function qPayload(q: Question, turnId: string, i: number, regularIndex: number, total: number, points: number, deadline: number, bonus: boolean): ShowQuestion {
+    return { ...publicQuestion(q), turnId, index: i, regularIndex, total, points, deadline, bonus }
+  }
+  function acceptedRoster(): Set<string> {
+    return new Set(room.players.value.map((p) => p.id))
+  }
+
+  function makeEpisode() {
+    const composition = room.config.value as unknown as GameComposition | null
+    const rawQuestions = (composition?.rounds[0]?.content as { questions?: unknown[] } | undefined)?.questions ?? []
+    const configuredQuestions = rawQuestions.flatMap((raw, i): Question[] => {
+      if (!raw || typeof raw !== 'object') return []
+      const row = raw as Record<string, unknown>
+      const rawChoices = Array.isArray(row.choices) ? row.choices : Array.isArray(row.a) ? row.a : typeof row.options === 'string' ? row.options.split('|') : []
+      const choices = rawChoices.map(String).map((x) => x.trim()).filter(Boolean)
+      const rawCorrect = row.correct ?? row.c
+      const correct = Number(rawCorrect)
+      if (typeof row.prompt !== 'string' && typeof row.question !== 'string' && typeof row.q !== 'string') return []
+      if (choices.length !== 4 || !Number.isInteger(correct) || correct < 0 || correct > 3) return []
+      const diff = String(row.difficulty)
+      const prompt = String(row.prompt ?? row.question ?? row.q)
+      const category = String(row.category ?? row.cat ?? 'CREATOR DECK')
+      const source = QUESTION_BANK.find((q) => q.prompt === prompt && q.category === category && q.choices.join('\u0000') === choices.join('\u0000') && q.correct === correct)
+      return [{
+        id: String(row.id ?? `configured-${i + 1}`), category,
+        difficulty: (diff === 'easy' || diff === 'hard' ? diff : 'medium') as Difficulty,
+        intro: String(row.intro ?? 'Mack borrowed this one from a creator deck. He promises to return it.'),
+        prompt, choices: choices as Question['choices'], correct,
+        explanation: String(row.explanation ?? 'The attached question deck supplied the answer.'),
+        title: String(row.title ?? source?.title ?? prompt), language: String(row.language ?? source?.language ?? 'en'),
+        pointValue: Number(row.pointValue ?? source?.pointValue ?? 1000), audio: (row.audio as Question['audio']) ?? source?.audio,
+        animationCue: String(row.animationCue ?? source?.animationCue ?? 'question-number'),
+        provenance: Array.isArray(row.provenance) ? row.provenance as Question['provenance'] : source?.provenance,
+        license: String(row.license ?? source?.license ?? 'User-provided content; rights must be confirmed by pack author'),
+        verificationStatus: source?.verificationStatus ?? 'unverified',
+        answerCommentary: (row.answerCommentary as Question['answerCommentary']) ?? source?.answerCommentary,
+      }]
+    })
+    return createEpisode(room.code.value || 'mack', { questionCount: settings.questionCount, bonusFrequency: settings.bonusFrequency, difficulty: settings.difficulty, categories: settings.categories, questions: configuredQuestions })
+  }
+
+  async function playRegular(episode: ReturnType<typeof createEpisode>, startAt = 0, bonusStart = 0) {
+    let bonusIndex = bonusStart
+    for (let i = startAt; i < episode.regular.length; i++) {
+      const q = episode.regular[i]!
+      const doubled = i >= 5
+      const base = (doubled ? 2000 : 1000) * (settings.scoring === 'generous' ? 1.5 : 1)
+      await askQuestion(q, `r-${i}`, i + 1, i, episode.regular.length, base, settings.timerSeconds, false)
+      if (episode.bonusAfter.includes(i + 1)) {
+        const bonus = episode.bonuses[bonusIndex]
+        if (bonus) await askQuestion(bonus, `b-${bonusIndex + 1}`, bonusIndex + 1, i, episode.bonuses.length, 1500 * (settings.scoring === 'generous' ? 1.5 : 1), Math.min(15, settings.timerSeconds), true)
+        bonusIndex++
+      }
+      if (i === 4 && episode.regular.length >= 6) await takeBreak()
+    }
+    await runFinale()
+  }
+
+  async function resumeEpisode() {
+    const state = show.value
+    if (started.value || !room.isHost.value || !state?.settings || room.phase.value === 'lobby' || room.phase.value === 'results') return
+    started.value = true
+    settings = { ...settings, ...state.settings, categories: state.settings.categories ?? [] } as MackSettings
+    for (const row of state.scores) { names.set(row.id, row.name); scores.set(row.id, row.score) }
+    for (const player of room.players.value) { names.set(player.id, player.name); if (!scores.has(player.id)) scores.set(player.id, 0) }
+    for (const [id, count] of Object.entries(state.charges)) charges.set(id, count)
+    for (const player of room.players.value) if (!charges.has(player.id)) charges.set(player.id, settings.charges)
+    answersTick++
+    const episode = makeEpisode()
+    questionCount.value = episode.regular.length
+    episodeBonusCount = episode.bonuses.length
+    if (state.phase === 'winner') { finishResults(state.winner); return }
+    if (state.phase === 'finale') { await runFinale(); return }
+    if (state.phase === 'opening') { await delay(7000); await playRegular(episode); return }
+    if (state.phase === 'commercial') {
+      await delay(500)
+      await playRegular(episode, 5, episode.bonusAfter.filter((n) => n <= 5).length)
+      return
+    }
+    const currentQuestion = state.question
+    if (!currentQuestion) { await playRegular(episode); return }
+    const i = currentQuestion.regularIndex
+    let bonusIndex = episode.bonusAfter.filter((n) => n <= i).length
+    const active = state.phase === 'question' || state.phase === 'mackback'
+    if (currentQuestion.bonus) {
+      const b = currentQuestion.index - 1
+      if (active) {
+        const q = episode.bonuses[b]
+        if (q) await askQuestion(q, currentQuestion.turnId, currentQuestion.index, i, episode.bonuses.length, currentQuestion.points, settings.timerSeconds > 0 ? settings.timerSeconds : 0, true, state.attack && !state.attack.resolved ? state.attack : undefined)
+      }
+      bonusIndex = Math.max(bonusIndex, b + 1)
+    } else {
+      if (active) {
+        const q = episode.regular[i]
+        if (q) await askQuestion(q, currentQuestion.turnId, i + 1, i, episode.regular.length, currentQuestion.points, settings.timerSeconds, false, state.attack && !state.attack.resolved ? state.attack : undefined)
+      }
+      if (episode.bonusAfter.includes(i + 1)) {
+        const q = episode.bonuses[bonusIndex]
+        if (q) await askQuestion(q, `b-${bonusIndex + 1}`, bonusIndex + 1, i, episode.bonuses.length, 1500 * (settings.scoring === 'generous' ? 1.5 : 1), Math.min(15, settings.timerSeconds), true)
+        bonusIndex++
+      }
+    }
+    await playRegular(episode, i + 1, bonusIndex)
+  }
+
+  async function askQuestion(q: Question, turnId: string, index: number, regularIndex: number, total: number, points: number, seconds: number, bonus: boolean, pendingAttack?: MackShow['attack']) {
+    activeQuestion = q
+    answers.clear()
+    answerCount.value = 0
+    activeQuestionStartedAt = Date.now()
+    forceReveal.value = false
+    const deadline = seconds > 0 ? activeQuestionStartedAt + seconds * 1000 : 0
+    const hostState = bonus ? 'retro' : 'classic'
+    const cue = bonus ? 'rewind' : 'transition'
+    audio.play(cue)
+    const question = qPayload(q, turnId, index, regularIndex, total, points, deadline, bonus)
+    const intro = settings.humor === 'sharp' ? q.intro : 'Mack has a fact. It was in a book, which he used to prop open a door.'
+    publish({ ...baseShow(bonus ? 'mackback' : 'question', hostState, intro), question, attack: pendingAttack ? { ...pendingAttack, deadline: Date.now() + 5000, resolved: false } : undefined })
+    void sayQuestion(q, intro)
+    while (true) {
+      const attackPending = !!show.value?.attack && !show.value.attack.resolved
+      if (!attackPending && (forceReveal.value || (seconds > 0 && Date.now() >= deadline))) break
+      const everyoneAnswered = acceptedRoster().size > 0 && [...acceptedRoster()].every((pid) => answers.has(pid))
+      if (everyoneAnswered && !attackPending && !forceReveal.value) break
+      await delay(100)
+    }
+    const results: Array<{ id: string; choice: number | null; pts: number }> = []
+    for (const [id, response] of answers) {
+      const pts = scoreTriviaAnswer({ choice: response.choice, correct: q.correct, elapsedMs: response.at - activeQuestionStartedAt, timerSeconds: seconds || Math.max(1, Math.ceil((response.at - activeQuestionStartedAt) / 1000)), basePoints: points })
+      scores.set(id, (scores.get(id) ?? 0) + pts)
+      results.push({ id, choice: response.choice, pts })
+    }
+    const rightCount = results.filter((r) => r.choice === q.correct).length
+    const resultLine = rightCount ? `${rightCount} players got it right. Mack will be updating his résumé.` : 'Nobody got it. Mack says the question was ambiguous, despite writing it himself.'
+    audio.play(rightCount ? 'correct' : 'incorrect')
+    publish({ ...baseShow('reveal', hostState, q.explanation), question: { ...question, deadline: Date.now() }, answer: q.correct, explanation: q.explanation, resultLine, locked: results.map((r) => r.id) })
+    void say(q.explanation, q.audio?.explanation)
+    updateBoard()
+    await delay(bonus ? 3400 : 2800)
+  }
+
+  async function takeBreak() {
+    audio.play('transition')
+    const breakLine = jokes[Math.floor(Math.random() * jokes.length)] ?? jokes[0]!
+    publish({ ...baseShow('commercial', 'classic', breakLine) })
+    say(breakLine)
+    await delay(4800)
+    publish({ ...baseShow('commercial', 'classic', 'The scoreboard is back. Please return to your seats and your previous confidence level.') })
+    await delay(2400)
+  }
+
+  async function finalPrompt(index: number, start: number, deadline: number) {
+    finalePicks.clear()
+    const source = VERIFIED_MACK_MADNESS_BANK[index % VERIFIED_MACK_MADNESS_BANK.length]!
+    const interval = Math.floor((Date.now() - start) / 15_000)
+    const labels = interval % 2 === 0 ? [source.trueLabel, source.falseLabel] : [source.falseLabel, source.trueLabel]
+    const correct = interval % 2 === 0 ? source.answer : 1 - source.answer
+    const final = Date.now() >= deadline - 5200
+    const value = final ? 2000 : 100 + interval * 100
+    const finale = { index, duration: settings.finaleDuration, deadline: Date.now() + (final ? Math.min(5000, deadline - Date.now()) : 2200), rule: `Choose the side that describes it. Rule ${interval + 1}: ${labels[0]} or ${labels[1]}.`, item: source.item, left: labels[0]!, right: labels[1]!, value, final, reveal: false, answers: 0, choices: {} as Record<string, number> }
+    audio.play(final ? 'countdown' : 'transition')
+    publish({ ...baseShow('finale', 'finale', final ? 'Final challenge. This one is worth 2,000 points.' : finale.rule), finale })
+    await delay(final ? Math.max(1200, Math.min(5000, deadline - Date.now())) : 2200)
+    const end = finale.deadline
+    for (const [pid, choice] of finalePicks) {
+      const scored = scoreFinaleAnswer({ correct: choice === correct, streak: streaks.get(pid) ?? 0, value })
+      streaks.set(pid, scored.streak)
+      scores.set(pid, (scores.get(pid) ?? 0) + scored.points)
+      finale.choices[pid] = choice
+    }
+    audio.play('transition')
+    publish({ ...baseShow('finale', 'finale', final ? 'The last call is in. Let’s see who kept their nerve.' : `${source.item}: ${correct === 0 ? labels[0] : labels[1]}. ${value} base points, with streak bonuses.`), finale: { ...finale, deadline: end, correct, reveal: true, answers: finalePicks.size, choices: { ...finale.choices } } })
+    updateBoard()
+    await delay(final ? 900 : 450)
+  }
+
+  async function runFinale() {
+    audio.play('finale')
+    audio.startMusic('finale')
+    publish({ ...baseShow('finale', 'finale', 'RETURN OF THE…') })
+    await delay(1100)
+    publish({ ...baseShow('finale', 'finale', 'Mack enters the arena. The glasses are legally too shiny.') })
+    say('Return of the Mack! It is Mack Madness! Sixty seconds. Two buttons. One extremely confident host.')
+    await delay(900)
+    const start = Date.now()
+    const deadline = start + settings.finaleDuration * 1000
+    let i = 0
+    while (Date.now() < deadline) {
+      await finalPrompt(i++, start, deadline)
+      if (Date.now() >= deadline - 800) break
+    }
+    const winner = standings.value[0]
+    audio.play('winner')
+    audio.stopMusic()
+    const result: MackShow = { ...baseShow('winner', 'finale', winner ? `${winner.name} wins! Mack is graciously requesting a recount.` : 'Everybody wins, technically, which is Mack’s least favorite result.'), winner: winner ? { ...winner } : undefined }
+    publish(result)
+    say(result.caption)
+    await delay(5000)
+    finishResults(winner)
+  }
+
+  function finishResults(winner = standings.value[0]) {
+    audio.stopMusic()
+    const summary: StandardResults = {
+      headline: winner ? `${winner.name} took the S’Mack Attack!` : 'Mack ran out of questions',
+      leaderboard: standings.value.map((row) => ({ id: row.id, name: row.name, score: row.score })),
+      stats: [{ label: 'Regular questions', value: questionCount.value }, { label: 'MackBacks', value: episodeBonusCount }],
+    }
+    room.host.finish(summary as unknown as RelayValue)
+  }
+
+  let episodeBonusCount = 0
+  async function startGame(options?: Partial<MackSettings>) {
+    if (started.value || !room.isHost.value || room.phase.value !== 'lobby' || room.players.value.length < 2) return
+    settings = { ...settings, ...options }
+    started.value = true
+    audio.wake()
+    audio.setMuted(muted.value)
+    audio.play('theme')
+    audio.startMusic('theme')
+    primeSpeech()
+    initCast()
+    const episode = makeEpisode()
+    episodeBonusCount = episode.bonuses.length
+    questionCount.value = episode.regular.length
+    room.host.start()
+    publish({ ...baseShow('opening', 'classic', 'Ladies, gentlemen, and people who clicked the wrong Wi‑Fi network: welcome to S’Mack Attack!') })
+    await delay(7000)
+    await playRegular(episode)
+  }
+
+  function connectChannels() {
+    room.onExtra('show', (value) => {
+      show.value = (value as MackShow | null) ?? null
+      if (show.value?.settings) {
+        for (const row of show.value.scores) { names.set(row.id, row.name); if (!started.value) scores.set(row.id, row.score) }
+        if (!started.value) for (const [id, count] of Object.entries(show.value.charges)) charges.set(id, count)
+      }
+    })
+    room.onExtra('ans/*/*', (value, key) => {
+      const [, turnId, pid] = key.split('/')
+      const state = show.value
+      if (!state?.question || !pid || turnId !== state.question.turnId || answers.has(pid)) return
+      if (state.phase !== 'question' && state.phase !== 'mackback') return
+      const choice = (value as { choice?: number } | null)?.choice
+      if (!Number.isInteger(choice) || (choice as number) < 0 || (choice as number) > 3) return
+      if (state.attack && !state.attack.resolved && state.attack.target !== pid) return
+      if (!acceptedRoster().has(pid)) return
+      answers.set(pid, { choice: choice as number, at: Date.now() })
+      answerCount.value = answers.size
+      if (state.attack && state.attack.target === pid) {
+        state.attack.saved = true
+        state.attack.resolved = true
+        const att = state.attack.attacker
+        const victim = state.attack.target
+        const correct = choice === activeQuestion?.correct
+        const moved = resolveAttack({ attackerScore: scores.get(att) ?? 0, victimScore: scores.get(victim) ?? 0, victimCorrect: correct, amount: 2000 })
+        scores.set(att, moved.attackerScore)
+        scores.set(victim, moved.victimScore)
+        audio.play('smack')
+        const transferLine = correct ? `${names.get(victim) ?? 'The target'} saved it! Two thousand points go back to them.` : `S’MACK! ${names.get(att) ?? 'The attacker'} takes two thousand points.`
+        publish({ ...state, attack: { ...state.attack }, caption: transferLine })
+        say(transferLine)
+      }
+      answerCountInShow({ locked: [...answers.keys()] })
+    })
+    room.onExtra('smack/*/*/*', (_value, key) => {
+      const state = show.value
+      const event = parseSmackEventKey(key)
+      const { turnId, attacker, target } = event ?? { turnId: '', attacker: '', target: '' }
+      if (!state?.question || state.question.bonus || state.phase !== 'question' || !attacker || !target || turnId !== state.question.turnId) return
+      const gate = { attacker, target, submitted: new Set(answers.keys()), connected: acceptedRoster(), charges, activeAttack: state.attack && !state.attack.resolved ? state.attack : null }
+      if (!canAttack(gate)) return
+      const attackerName = names.get(attacker) ?? room.players.value.find((p) => p.id === attacker)?.name ?? 'Player'
+      const targetName = names.get(target) ?? room.players.value.find((p) => p.id === target)?.name ?? 'Player'
+      charges.set(attacker, Math.max(0, (charges.get(attacker) ?? 1) - 1))
+      audio.play('smack')
+      const attack = { attacker, attackerName, target, targetName, deadline: Date.now() + 5000 }
+      publish({ ...state, attack, charges: Object.fromEntries(charges), locked: [...answers.keys()], caption: `${attackerName} lays the S’Mack on ${targetName}! Five seconds. Answer for your life.` })
+      say(`${attackerName} lays the S’Mack on ${targetName}!`)
+      void delay(5000).then(() => {
+        const live = show.value
+        if (!live?.attack || live.attack.attacker !== attacker || live.attack.resolved) return
+        const choice = answers.get(target)?.choice
+        const correct = choice === activeQuestion?.correct
+        const moved = resolveAttack({ attackerScore: scores.get(attacker) ?? 0, victimScore: scores.get(target) ?? 0, victimCorrect: correct, amount: 2000 })
+        scores.set(attacker, moved.attackerScore)
+        scores.set(target, moved.victimScore)
+        live.attack.resolved = true
+        live.attack.saved = correct
+        const line = correct ? `${targetName} survives the S’Mack! Two thousand points change hands.` : `${targetName} missed it. ${attackerName} just took two thousand points.`
+        publish({ ...live, caption: line, attack: { ...live.attack } })
+        say(line)
+        updateBoard()
+      })
+    })
+    room.onExtra('madness/*/*', (value, key) => {
+      const event = parseMadnessEventKey(key)
+      const idx = event?.index
+      const pid = event?.playerId
+      const state = show.value
+      if (!state?.finale || idx !== state.finale.index || !pid || finalePicks.has(pid)) return
+      const choice = (value as { choice?: number } | null)?.choice
+      if (choice !== 0 && choice !== 1) return
+      if (!acceptedRoster().has(pid)) return
+      finalePicks.set(pid, choice)
+      answerCount.value = finalePicks.size
+      answerCountInShow({ finale: { ...state.finale, answers: finalePicks.size } })
+    })
+  }
+
+  onMounted(() => {
+    warmUpSpeech()
+    timer = setInterval(() => { now.value = Date.now() }, 200)
+    connectChannels()
+    recoveryTimer = setInterval(() => { void resumeEpisode() }, 500)
+  })
+  onBeforeUnmount(() => {
+    if (timer) clearInterval(timer)
+    if (recoveryTimer) clearInterval(recoveryTimer)
+    cancelSpeech()
+    audio.stop()
+  })
+  function toggleMute() {
+    muted.value = !muted.value
+    audio.setMuted(muted.value)
+    if (muted.value) { audio.stopMusic(); cancelSpeech(); narrating.value = false }
+    else if (show.value?.phase === 'finale') audio.startMusic('finale')
+    else if (show.value && show.value.phase !== 'winner') audio.startMusic('theme')
+  }
+
+    return { room, show: current, remaining, standings, answerCount, forceReveal, startGame, toggleMute, muted, musicVolume, narrationVolume, effectsVolume, narrating }
+}

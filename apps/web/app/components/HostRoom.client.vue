@@ -24,10 +24,11 @@ import {
   redactGameConfig,
   resolveComposition,
 } from '@doot-games/games'
-import { DootLogo, Stage } from '@doot-games/ui'
+import { Stage } from '@doot-games/ui'
 import { computed, onScopeDispose, provide, reactive, ref, watch } from 'vue'
 
 import type { GameComposition, ScorePlayer } from '@doot-games/sdk'
+import GamesBrand from './GamesBrand.vue'
 
 const props = defineProps<{
   pluginId: string
@@ -283,7 +284,7 @@ function endGame() {
 <template>
   <Stage>
     <template #bar>
-      <NuxtLink to="/" class="home-link" aria-label="Tinzia Games home"><DootLogo :size="40" /></NuxtLink>
+      <NuxtLink to="/" class="home-link" aria-label="Games home"><GamesBrand compact /></NuxtLink>
       <div class="bar-right">
         <span class="chip">{{ playerCount }} {{ playerCount === 1 ? 'player' : 'players' }}</span>
         <span class="chip" :class="room.connected.value ? 'live' : 'dead'">

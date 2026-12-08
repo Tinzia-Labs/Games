@@ -26,7 +26,8 @@ import {
   resolveComposition,
 } from '@doot-games/games'
 import type { GamePlugin, ScorePlayer, StandardResults } from '@doot-games/sdk'
-import { DootLogo, Stage } from '@doot-games/ui'
+import { Stage } from '@doot-games/ui'
+import GamesBrand from './GamesBrand.vue'
 import { computed, onMounted, onScopeDispose, reactive, ref, watch } from 'vue'
 
 // `gameIds`: a saved playlist's lineup (from /host/playlist/[id]); when given, the
@@ -198,7 +199,7 @@ function newRoom() {
 <template>
   <Stage>
     <template #bar>
-      <NuxtLink to="/" class="home-link" aria-label="Tinzia Games home"><DootLogo :size="40" /></NuxtLink>
+      <NuxtLink to="/" class="home-link" aria-label="Games home"><GamesBrand compact /></NuxtLink>
       <div class="bar-right">
         <span v-if="idx >= 0 && !finished" class="chip">Game {{ idx + 1 }}/{{ picks.length }}</span>
         <span class="chip">{{ playerCount }} {{ playerCount === 1 ? 'player' : 'players' }}</span>

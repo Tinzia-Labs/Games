@@ -8,7 +8,7 @@ export default defineNuxtConfig({
 
   // `/dev/*` are visual-QA showcases (the controller kit, the results gallery), not
   // product surfaces. Drop their ROUTES from the production build so they neither
-  // publish a page on doot.games nor pull the whole game registry into a client chunk.
+  // publish a development showcase nor pull the whole game registry into a client chunk.
   // (`ignore` globs did not exclude them; removing the routes here does.) `nuxi build`
   // sets NODE_ENV=production itself before this runs, so it fires in CI/Docker even
   // though the Dockerfile only sets NODE_ENV in its RUNTIME stage. Verifiable:
@@ -39,7 +39,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'Tinzia Games, put a game on the big screen',
+      title: 'Games by Tinzia-Labs · Game Night',
       htmlAttrs: { 'data-theme': 'doot', lang: 'en' },
       meta: [
         { charset: 'utf-8' },

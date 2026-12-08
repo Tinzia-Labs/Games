@@ -27,8 +27,8 @@ const themeFilter = ref<string>('all')
 const types = computed(() => gameCatalog.map((c) => ({ id: c.id, name: c.name })))
 
 useDootSeo({
-  title: 'Browse party games on Tinzia Games',
-  description: 'Ready-to-play games plus games made by the community. Host any of them on a big screen.',
+  title: 'Browse party games · Games by Tinzia-Labs',
+  description: 'Ready-to-play Tinzia Originals plus games made by the community. Host any of them on a big screen.',
 })
 
 const q = computed(() => search.value.trim().toLowerCase())
@@ -36,9 +36,9 @@ function textMatch(title: string, type: string) {
   return !q.value || title.toLowerCase().includes(q.value) || typeName(type).toLowerCase().includes(q.value)
 }
 
-// "Games From Doot": ready-to-play flagships, hosted directly. Listed
+// Tinzia Originals: ready-to-play flagships, hosted directly. Listed
 // alphabetically by name for a predictable, scannable grid.
-const doot = computed(() =>
+const originals = computed(() =>
   flagshipGames
     .filter((g) => typeFilter.value === 'all' || g.id === typeFilter.value)
     .filter((g) => themeFilter.value === 'all') // flagships are theme-agnostic
@@ -96,7 +96,7 @@ const featured = computed(
         <!-- featured Game From Doot -->
         <NuxtLink v-if="featured" :to="`/game/${featured.id}`" class="feature">
           <div class="fcontent">
-            <span class="fkick">Featured · Ready-to-Play Game</span>
+            <span class="fkick">Featured · Tinzia Original</span>
             <h2>{{ featured.name }}</h2>
             <p>{{ featured.description }}</p>
             <span class="btn btn-primary">Host now</span>
@@ -105,11 +105,11 @@ const featured = computed(
         </NuxtLink>
       </section>
 
-      <!-- Games From Doot: ready to play -->
-      <section v-if="doot.length" class="section">
-        <div class="section-head"><div><span class="kicker">Ready to play</span><h2>Ready-to-Play Games</h2></div></div>
+      <!-- Tinzia Originals: ready to play -->
+      <section v-if="originals.length" class="section">
+        <div class="section-head"><div><span class="kicker">Ready to play</span><h2>Tinzia Originals</h2></div></div>
         <div class="grid">
-          <NuxtLink v-for="g in doot" :key="g.id" :to="`/game/${g.id}`" class="card">
+          <NuxtLink v-for="g in originals" :key="g.id" :to="`/game/${g.id}`" class="card">
             <GameCover :title="g.name" :type="g.id" />
             <div class="card-body">
               <div class="card-title">{{ g.name }}</div>

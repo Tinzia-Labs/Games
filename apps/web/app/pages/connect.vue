@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-// "Connect with Claude": a user points their own Claude at Doot's MCP server and
-// Claude builds a game for them. Doot runs no inference and stores no keys, so it
+// "Connect with Claude": a user points their own Claude at Games' MCP server and
+// Claude builds a game for them. Games runs no inference and stores no keys, so it
 // stays free. The server lives at server/routes/mcp.ts.
-// The endpoint is THIS deployment's own origin (PUBLIC_BASE_URL), never a hard-coded
-// host, so a self-hosted copy points people at itself rather than at doot.games.
-const runtime = useRuntimeConfig()
-const origin = ((runtime.public.baseUrl as string) || useRequestURL().origin).replace(/\/$/, '')
-const endpoint = `${origin}/mcp`
-const claudeCodeCmd = `claude mcp add --transport http doot ${endpoint}`
+const endpointBase = (useRuntimeConfig().public.baseUrl || useRequestURL().origin).replace(/\/$/, '')
+const endpoint = `${endpointBase}/mcp`
+const claudeCodeCmd = `claude mcp add --transport http games ${endpoint}`
 // Step 1 has two ALTERNATIVE setups (the Claude app vs Claude Code). Showing both
 // stacked made people think they had to do both, so this is an explicit either/or:
 // pick how you use Claude and see only that one path.
@@ -24,8 +21,8 @@ useHead({ title: 'Connect with Claude' })
         <span class="kicker">Build with Claude</span>
         <h1>Connect with Claude</h1>
         <p class="lead">
-          Link your Tinzia Games account inside Claude and it builds games for you, then saves them straight to your account.
-          You use your own Claude, so it stays free, and Tinzia Games runs no AI of its own.
+          Link your Games account inside Claude and it builds games for you, then saves them straight to your account.
+          You use your own Claude, so it stays free, and Games runs no AI of its own.
         </p>
       </div>
 
@@ -33,7 +30,7 @@ useHead({ title: 'Connect with Claude' })
         <li>
           <span class="step-n">1</span>
           <div class="step-b">
-            <h3>Add Tinzia Games as a connector</h3>
+            <h3>Add Games as a connector</h3>
             <p>Pick how you use Claude. You only need one.</p>
             <div class="seg" role="group" aria-label="Which Claude are you using?">
               <button type="button" :aria-pressed="kind === 'app'" :class="{ on: kind === 'app' }" @click="kind = 'app'">Claude app (claude.ai)</button>
@@ -47,7 +44,7 @@ useHead({ title: 'Connect with Claude' })
               <p>In a terminal, run this once:</p>
               <pre class="cmd">{{ claudeCodeCmd }}</pre>
             </template>
-            <p>Claude opens Tinzia Games in your browser. Sign in and click <b>Allow</b>. That links your account, once.</p>
+            <p>Claude opens Games in your browser. Sign in and click <b>Allow</b>. That links your account, once.</p>
           </div>
         </li>
         <li>
@@ -55,8 +52,8 @@ useHead({ title: 'Connect with Claude' })
           <div class="step-b">
             <h3>Ask Claude to build a game</h3>
             <p>
-              Say what you want, for example: <i>"Make a Tinzia Games trivia game about 90s movies, five rounds, mix the
-              types, and save it to my account."</i> Claude reads Tinzia Games' format, writes the game, and checks it.
+              Say what you want, for example: <i>"Make a Games trivia game about 90s movies, five rounds, mix the
+              types, and save it to my account."</i> Claude reads Games' format, writes the game, and checks it.
             </p>
           </div>
         </li>
@@ -73,8 +70,8 @@ useHead({ title: 'Connect with Claude' })
       </ol>
 
       <div class="note">
-        Your Claude does the work against Tinzia Games' real game format, so what it builds is ready to host. You can remove
-        Tinzia Games' access any time from your account settings or from Claude.
+        Your Claude does the work against Games' real game format, so what it builds is ready to host. You can remove
+        Games' access any time from your account settings or from Claude.
       </div>
     </div>
   </main>

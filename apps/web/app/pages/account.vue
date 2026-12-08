@@ -208,7 +208,7 @@ async function save() {
         <span class="kicker">Your profile</span>
         <h1>Account</h1>
         <p class="account-note">
-          This is how you appear to other people on Tinzia Games. Your email is never shown.
+          This is how you appear to other people on Games. Your email is never shown.
         </p>
 
         <p v-if="looksDefault" class="account-nudge" role="note">

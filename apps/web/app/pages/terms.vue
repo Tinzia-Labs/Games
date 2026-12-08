@@ -1,19 +1,19 @@
 <script setup lang="ts">
-/** Terms of Service for Tinzia Games. Plain language, free best-effort service. */
-useHead({ title: 'Terms, Tinzia Games' })
+/** Terms of Service for Games. Plain language, free best-effort service. */
+useHead({ title: 'Terms · Games by Tinzia-Labs' })
 const updated = 'June 2, 2026'
 </script>
 
 <template>
   <main>
     <div class="wrap legal">
-      <span class="kicker">Tinzia Games</span>
+      <span class="kicker">Games by Tinzia-Labs</span>
       <h1>Terms of Service</h1>
       <p class="updated">Last updated {{ updated }}</p>
 
       <p class="lead">
-        Tinzia Games is a free service for hosting live party games on a screen while everyone plays from their
-        phone. By using this site you agree to these terms. They are written plainly. Tinzia Games is also open
+        Games is a free service for hosting live party games on a screen while everyone plays from their
+        phone. By using Games you agree to these terms. They are written plainly. The platform is also open
         source and self-hostable, so a copy someone else runs is governed by whoever runs it, not by these
         terms.
       </p>
@@ -21,7 +21,7 @@ const updated = 'June 2, 2026'
       <section>
         <h2>The service</h2>
         <p>
-          Tinzia Games is offered for free and on a best-effort basis. It may change, have downtime, or be
+          Games is offered for free and on a best-effort basis. It may change, have downtime, or be
           discontinued at any time. We do not promise it will always be available or bug-free. Hosting and
           playing a game need no account; an account is optional and only lets you save games to reuse and
           share.
@@ -40,7 +40,7 @@ const updated = 'June 2, 2026'
 
       <section>
         <h2>Acceptable use</h2>
-        <p>Do not use Tinzia Games to:</p>
+        <p>Do not use Games to:</p>
         <ul>
           <li>Upload or share content that is illegal, infringing, or that you do not have the right to share.</li>
           <li>Harass, threaten, or target other people.</li>
@@ -56,8 +56,8 @@ const updated = 'June 2, 2026'
       <section>
         <h2>Connect with Claude</h2>
         <p>
-          If you connect your own Claude to Tinzia Games, your Claude writes a game and saves it to your account
-          through a standard authorized connection. You are responsible for what you choose to save. Tinzia Games runs
+          If you connect your own Claude to Games, your Claude writes a game and saves it to your account
+          through a standard authorized connection. You are responsible for what you choose to save. Games runs
           no AI of its own and stores no AI provider keys. See the
           <NuxtLink to="/privacy">privacy policy</NuxtLink> for what is stored.
         </p>
@@ -66,7 +66,7 @@ const updated = 'June 2, 2026'
       <section>
         <h2>No warranty</h2>
         <p>
-          Tinzia Games is provided "as is" and "as available," without warranties of any kind. To the extent the law
+          Games is provided "as is" and "as available," without warranties of any kind. To the extent the law
           allows, we are not liable for any loss or damage arising from using, or being unable to use, the
           service.
         </p>

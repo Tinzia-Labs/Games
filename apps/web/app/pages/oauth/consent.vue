@@ -37,9 +37,9 @@ async function decide(accept: boolean) {
     if (res?.redirectURI) {
       // The redirect URI comes from a dynamically registered OAuth client, i.e.
       // anyone. Only ever navigate to a real web URL: a `javascript:` (or `data:`)
-      // URI here would run script on doot.games with the user's session.
+      // URI here would run script on Games with the user's session.
       if (!isSafeRedirect(res.redirectURI)) {
-        err.value = 'This app asked to send you somewhere unsafe, so Tinzia Games stopped. Nothing was shared.'
+        err.value = 'This app asked to send you somewhere unsafe, so Games stopped it. Nothing was shared.'
         return
       }
       window.location.href = res.redirectURI
@@ -48,7 +48,7 @@ async function decide(accept: boolean) {
     err.value = 'No redirect was returned. Start the connection again from the app.'
   } catch (e: unknown) {
     const msg = (e as { data?: { message?: string }; message?: string })?.data?.message
-    err.value = msg || 'Could not complete this. Make sure you are signed in to Tinzia Games, then try again.'
+    err.value = msg || 'Could not complete this. Make sure you are signed in to Games, then try again.'
   } finally {
     busy.value = false
   }
@@ -62,8 +62,8 @@ useHead({ title: 'Authorize' })
     <div class="wrap consent">
       <div class="card">
         <span class="kicker">Authorize</span>
-        <h1>Connect to your Tinzia Games account</h1>
-        <p class="lead">An app wants to build and save games to your Tinzia Games account. It can only do what you allow here.</p>
+        <h1>Connect to your Games account</h1>
+        <p class="lead">An app wants to build and save games to your Games account. It can only do what you allow here.</p>
 
         <ul class="scopes">
           <li v-for="s in scopes" :key="s">{{ scopeLabel(s) }}</li>

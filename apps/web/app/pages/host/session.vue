@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Hosts a SESSION (several games back to back in one room). This explicit route
 // takes precedence over /host/[plugin] so "session" is never treated as a game id.
-useDootSeo({ title: 'Host a session', description: 'Play a night of games back to back in one room.' })
+useDootSeo({ title: 'Host a session', description: 'Play a night of Games back to back in one room.' })
 </script>
 
 <template>

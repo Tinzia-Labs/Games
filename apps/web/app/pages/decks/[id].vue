@@ -31,9 +31,9 @@ const kindLabel = { generic: 'Generic', quiz: 'Quiz', prompt: 'Prompt', card: 'C
 const sample = computed(() => deck.value?.rows.slice(0, 12) ?? [])
 
 useDootSeo({
-  title: `${deck.value.name} on Tinzia Games`,
+  title: `${deck.value.name} · Games by Tinzia-Labs`,
   shareTitle: deck.value.name,
-  description: deck.value.description || `A reusable content deck for Tinzia Games party games (${deck.value.rows.length} rows).`,
+  description: deck.value.description || `A reusable content deck for party games (${deck.value.rows.length} rows).`,
   type: 'article',
 })
 
@@ -62,7 +62,7 @@ async function copyToLibrary() {
             <p v-if="deck.description" class="desc">{{ deck.description }}</p>
             <p class="byline">
               <template v-if="deck.authorHandle"><NuxtLink :to="`/u/${deck.authorHandle}`" class="explore-link">@{{ deck.authorHandle }}</NuxtLink> · </template>
-              <template v-else-if="deck.authorName">{{ deck.authorName }} · </template>
+              <template v-else-if="deck.authorName && deck.authorName !== 'Doot'">{{ deck.authorName }} · </template>
               {{ deck.rows.length }} rows · {{ deck.columns.length }} columns
             </p>
           </div>

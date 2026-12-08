@@ -416,6 +416,8 @@ export interface AnnounceOptions {
   rate?: number
   /** Voice pitch (default 1.15, brighter than the deadpan performers). */
   pitch?: number
+  /** Playback volume from 0 to 1. */
+  volume?: number
   /** Fired when the line actually begins speaking. Lets a caller tell a working
    *  voice from one the browser silently dropped (which never starts), so the
    *  show can keep pace instead of waiting out a long fallback cap. */
@@ -441,6 +443,7 @@ export function announce(text: string, opts: AnnounceOptions = {}): () => void {
     (u) => {
       u.rate = opts.rate ?? 1.06
       u.pitch = opts.pitch ?? 1.15
+      u.volume = Math.max(0, Math.min(1, opts.volume ?? 1))
       if (voice) u.voice = voice
     },
     { onStart: opts.onStart, onDone: opts.onDone },

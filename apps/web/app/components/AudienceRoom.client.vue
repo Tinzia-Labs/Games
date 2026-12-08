@@ -8,7 +8,8 @@
 import { createClaspRelay } from '@doot-games/engine'
 import { provideDootRoom, useDootRoom } from '@doot-games/engine/vue'
 import { GameAudience, getPlugin } from '@doot-games/games'
-import { DootLogo, PhoneShell } from '@doot-games/ui'
+import { PhoneShell } from '@doot-games/ui'
+import GamesBrand from './GamesBrand.vue'
 import type { Component } from 'vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 
@@ -72,7 +73,7 @@ onScopeDispose(() => {
       <div v-else-if="room.error.value" class="banner err">{{ room.error.value }}</div>
     </template>
     <template #top>
-      <span class="who"><DootLogo :size="26" /> <span class="who-name">Watching</span></span>
+      <span class="who"><GamesBrand compact /> <span class="who-name">Watching</span></span>
       <span class="conn mono" :class="{ live: room.connected.value }">
         {{ room.connected.value ? 'live' : '…' }}
       </span>

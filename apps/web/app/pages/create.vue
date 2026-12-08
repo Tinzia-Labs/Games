@@ -30,7 +30,7 @@ const ROUND_TYPES = [
 ]
 
 useDootSeo({
-  title: 'Create a game on Tinzia Games',
+  title: 'Create a game · Games by Tinzia-Labs',
   description: 'Build a custom party game from any round types, remix a ready-made one, or let Claude write it for you.',
 })
 </script>
@@ -54,7 +54,7 @@ useDootSeo({
           <h2>Build a custom game</h2>
           <p>
             Mix any round type into one game: trivia, polls, drawing, write-and-vote, and more. Around thirty round
-            types and two-phase recipes, or paste a spec and Tinzia Games builds the whole thing at once.
+            types and two-phase recipes, or paste a spec and Games builds the whole thing at once.
           </p>
           <span class="cb-cta">Open the builder &rarr;</span>
         </div>
@@ -78,7 +78,7 @@ useDootSeo({
       <!-- Two supporting on-ramps -->
       <div class="paths2">
         <a href="#ready" class="path path-ready">
-          <span class="path-t">Remix a Ready-to-Play Game</span>
+          <span class="path-t">Remix a Tinzia Original</span>
           <span class="path-d">Start from a finished game and change the questions, prompts, and theme.</span>
         </a>
         <NuxtLink to="/connect" class="path">
@@ -89,7 +89,7 @@ useDootSeo({
 
       <section id="ready" class="cg-section">
         <div class="cg-shead">
-          <h2>Ready-to-Play Games</h2>
+          <h2>Tinzia Originals</h2>
           <p>Finished games with rounds already in them. Open one, change what you want, and host it.</p>
         </div>
         <div class="grid">

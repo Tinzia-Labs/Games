@@ -10,7 +10,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 useHead({
-  title: 'Choose a new password · Tinzia Games',
+  title: 'Choose a new password · Games',
   meta: [{ name: 'referrer', content: 'no-referrer' }],
 })
 

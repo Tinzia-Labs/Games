@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Browse + manage your saved session lineups (playlists). A lineup is created from
 // the session builder (/host/session -> "Save lineup"); here you host or delete them.
-useDootSeo({ title: 'Session lineups', description: 'Save a night of games and host it any time.' })
+useDootSeo({ title: 'Session lineups', description: 'Save a night of Games and host it any time.' })
 
 interface PlaylistSummary {
   id: string

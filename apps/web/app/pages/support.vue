@@ -1,21 +1,24 @@
 <script setup lang="ts">
-import { DootLogo } from '@doot-games/ui'
+import GamesBrand from '../components/GamesBrand.vue'
 </script>
 
 <template>
   <main>
     <div class="wrap support">
       <div class="hero">
-        <DootLogo :size="64" />
-        <span class="kicker">About</span>
-        <h1>Games by <span class="hl">Tinzia-Labs</span></h1>
+        <GamesBrand />
+        <span class="kicker">Support Games</span>
+        <h1>Made with love, <span class="hl">free for everyone</span>.</h1>
         <p class="lead">
-          Party games for the living room: put a game on the TV, everyone joins from their
-          phone with a short code. No app to install and no account needed to play.
+          Games is a labor of love for the community, for fellow nerds, for friends, for
+          the rooms full of people who just want to play something together. It's free to
+          host and free to play: no player caps, no paywalls, no accounts required.
         </p>
         <p class="lead">
-          This site runs privately on our own hardware. Source, issues and roadmap live on
-          GitHub.
+          We keep it that way on purpose. If Games has made a party, a panel, a classroom,
+          or a quiet night in a little better, chipping in helps a lot. It keeps the
+          servers running, keeps the games free, lets us actually eat, and frees us up to
+          build more things for you to play with.
         </p>
         <div class="cta">
           <a class="btn btn-primary btn-lg" href="https://github.com/Tinzia-Labs/Games" target="_blank" rel="noopener">Source on GitHub</a>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { themeList } from '@doot-games/themes'
-import { DootLogo, SiteFooter, ThemeProvider } from '@doot-games/ui'
+import { ThemeProvider } from '@doot-games/ui'
+import GamesBrand from './components/GamesBrand.vue'
+import GamesFooter from './components/GamesFooter.vue'
 
 const theme = useState('doot-theme', () => 'doot')
 const route = useRoute()
@@ -21,55 +23,56 @@ useDootSeo()
 
 <template>
   <ThemeProvider :theme-id="theme">
-    <header v-if="chrome" class="topbar">
-      <div class="inner">
-        <NuxtLink to="/" class="navlink" style="padding:0;background:none;border:none">
-          <DootLogo :size="40" />
-        </NuxtLink>
-        <nav class="nav">
-          <NuxtLink to="/" class="navlink nav-home">Home</NuxtLink>
-          <NuxtLink to="/explore" class="navlink">Explore</NuxtLink>
-          <NuxtLink to="/create" class="navlink">Create</NuxtLink>
-          <NuxtLink to="/decks" class="navlink">Decks</NuxtLink>
-          <NuxtLink v-if="loggedIn" to="/mine" class="navlink">Your Games</NuxtLink>
-          <NuxtLink v-if="loggedIn" to="/saved" class="navlink">Saved</NuxtLink>
-          <!-- On phones the Support pill is dropped from the top row (it wraps to its
-               own line); surface it here in the nav row instead so it stays reachable. -->
-          <NuxtLink to="/support" class="navlink nav-support">Support</NuxtLink>
-        </nav>
-        <div class="bar-spacer" />
-        <AccountMenu class="account" />
-        <div class="themebar" role="group" aria-label="Theme">
-          <span class="lbl mono">theme</span>
-          <button
-            v-for="t in themeList"
-            :key="t.id"
-            class="swatch"
-            :class="{ on: theme === t.id }"
-            :title="t.name"
-            :aria-label="`Theme: ${t.name}`"
-            :aria-pressed="theme === t.id"
-            :style="{ background: `linear-gradient(135deg, ${t.tokens.primary}, ${t.tokens.c1})` }"
-            @click="theme = t.id"
-          />
+    <div :class="{ 'games-platform': route.path === '/' }">
+      <header v-if="chrome" class="topbar">
+        <div class="inner">
+          <NuxtLink to="/" class="navlink" style="padding:0;background:none;border:none">
+            <GamesBrand />
+          </NuxtLink>
+          <nav class="nav">
+            <NuxtLink to="/" class="navlink nav-home">Home</NuxtLink>
+            <NuxtLink to="/explore" class="navlink">Library</NuxtLink>
+            <NuxtLink to="/#join" class="navlink">Join a Game</NuxtLink>
+            <NuxtLink to="/editor/custom" class="navlink">Game Builder</NuxtLink>
+            <NuxtLink to="/decks" class="navlink">Decks</NuxtLink>
+            <NuxtLink v-if="loggedIn" to="/mine" class="navlink">Your Games</NuxtLink>
+            <NuxtLink v-if="loggedIn" to="/saved" class="navlink">Saved</NuxtLink>
+            <NuxtLink to="/support" class="navlink nav-support">Support</NuxtLink>
+          </nav>
+          <div class="bar-spacer" />
+          <AccountMenu class="account" />
+          <div class="themebar" role="group" aria-label="Theme">
+            <span class="lbl mono">theme</span>
+            <button
+              v-for="t in themeList"
+              :key="t.id"
+              class="swatch"
+              :class="{ on: theme === t.id }"
+              :title="t.name"
+              :aria-label="`Theme: ${t.name}`"
+              :aria-pressed="theme === t.id"
+              :style="{ background: `linear-gradient(135deg, ${t.tokens.primary}, ${t.tokens.c1})` }"
+              @click="theme = t.id"
+            />
+          </div>
+          <NuxtLink to="/support" class="support-btn" title="Support Games">Support</NuxtLink>
         </div>
-        <NuxtLink to="/support" class="support-btn" title="About Tinzia Games">
-          About
-        </NuxtLink>
-      </div>
-    </header>
-    <NuxtPage />
-    <SiteFooter v-if="chrome" />
+      </header>
+      <NuxtPage />
+      <GamesFooter v-if="chrome" />
+    </div>
   </ThemeProvider>
 </template>
 
 <style scoped>
+.games-platform{--bg:#14171B;--bg-2:#1A1E23;--surface:#20252C;--surface-2:#283039;--ink:#F3F0EA;--ink-soft:#B7BEC7;--mute:#8A939E;--line:#3A444F;--line-soft:#3A444F;--primary:#19C2AE;--primary-ink:#14171B;--c1:#FFB23F;--c2:#36C98F;--c3:#EF6262;--c4:#19C2AE;--c5:#FFB23F;--radius:12px;--radius-lg:20px;--bd:1px;--shadow:0 10px 32px #0006;--shadow-sm:0 4px 14px #0005;min-height:100vh;background:#14171B;color:#F3F0EA}
 /* The account control is <AccountMenu>; this just spaces it from the theme bar.
    A parent's scoped style reaches a child component's root element, so this lands
    on the AccountMenu root (which carries class="account"). */
 .account {
   margin-right: 14px;
 }
+.topbar{background:#1A1E23;border-bottom:1px solid #3A444F;color:#F3F0EA}.navlink{color:#B7BEC7}.navlink:hover,.navlink.router-link-active{color:#19C2AE}
 .themebar {
   display: flex;
   align-items: center;
