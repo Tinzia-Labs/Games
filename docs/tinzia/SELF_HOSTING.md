@@ -97,14 +97,14 @@ docker compose ps                    # app and relay report (healthy)
 
 ## Update
 
-```sh
-cd /data/games/src && git fetch && git checkout <commit>
-cd docker/selfhost
-docker compose --env-file .env exec -T -u node -e SNAPSHOT_LABEL=$(git rev-parse --short HEAD) app \
-  node --input-type=module < ../predeploy-snapshot.mjs     # DB snapshot before migrations
-GAMES_APP_TAG=$(git rev-parse --short HEAD) docker compose --env-file .env up -d --build app
-curl -fsS http://<host>/api/ready
-```
+From the Admin workstation, run `scripts/deploy-selfhost.sh`. It defaults to
+`origin/main`; pass a full SHA to redeploy an earlier commit already on `main`.
+The script verifies the target on both the workstation and VM, refuses a dirty
+deployment checkout, snapshots the live SQLite database before migrations,
+builds and recreates only the app service, then waits for `/api/ready`. It uses
+the VM's existing `/data/games/secrets/` files without reading or replacing them.
+Override the target with `GAMES_DEPLOY_HOST` and `GAMES_DEPLOY_KEY` only when
+the authorized SSH endpoint or key path changes.
 
 Rollback: check out the previous commit and repeat (schema changes are additive), or
 restore the predeploy snapshot (below).
