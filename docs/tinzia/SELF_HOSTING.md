@@ -15,12 +15,23 @@ repository, not here.
 
 Routing (one origin, so presigned uploads need no CORS):
 
+- requests from addresses outside `GAMES_ALLOW_FROM` (when set) → `403`, for every route
+- existing audio/video files (`*.mp3`, `*.ogg`, `*.wav`, …) → Caddy `file_server` from the
+  checked-out `apps/web/public` (byte ranges / `206`, which Nitro does not do and iOS
+  Safari needs for `<audio>`)
 - `/clasp` → relay (browser uses `ws://<host>/clasp`)
 - unsigned `GET/HEAD /doot/uploads/*` → Garage website endpoint (cover images only)
 - `/doot`, `/doot/*` → Garage S3 API (SigV4-signed requests only; blobs and backups stay private)
 - everything else → app
 
 No PostgreSQL (the app uses libSQL/SQLite), no MinIO, no analytics, no email.
+
+The browser-facing relay URL and origin are applied at **runtime**
+(`NUXT_PUBLIC_RELAY_URL` / `NUXT_PUBLIC_BASE_URL`, set by compose from `.env`); Nuxt
+otherwise bakes the build-time default `wss://relay.clasp.to` into the client. The app's
+own S3 traffic (DB backups, ephemeral room blobs, lifecycle rule) goes to Garage over
+the container network (`SPACES_INTERNAL_ENDPOINT=http://garage:3900`), so backups work
+even when Caddy is unreachable; only presigned browser uploads use `SPACES_ENDPOINT`.
 
 ## Data layout (`GAMES_DATA_DIR`, default `/data/games`)
 
@@ -54,10 +65,27 @@ docker compose --env-file .env up -d garage
 GAMES_HTTP_BIND=127.0.0.1 docker compose --env-file .env up -d   # private first boot
 ```
 
-First-admin bootstrap: the **first account created becomes admin**. Create it
-before opening the port to the LAN (bind Caddy to `127.0.0.1` and use an SSH
-tunnel: `ssh -L 8080:127.0.0.1:80 <host>`, then browse `http://localhost:8080`).
-Confirm `/admin` works, then restart with `GAMES_HTTP_BIND=0.0.0.0`.
+### First-admin bootstrap (do this before anyone else can reach the app)
+
+The **first real account becomes admin** (`ensureFirstAdmin`; accounts on reserved
+test domains such as `@example.com` or `.test` are skipped). Sign-up has no email
+verification, so:
+
+- Do **not** rely on `DOOT_ADMIN_EMAILS` for bootstrap. Allowlisted emails are always
+  admin, so whoever registers that address first, on any reachable network, gets admin.
+- An SSH tunnel to `localhost` does not work: in production, better-auth trusts only
+  `PUBLIC_BASE_URL` as an origin.
+
+Procedure:
+
+1. In `.env`, set `GAMES_HTTP_BIND=0.0.0.0` and `GAMES_ALLOW_FROM=<owner workstation IP>/32`,
+   then `docker compose --env-file .env up -d caddy`. Every other address gets `403`.
+2. From that workstation, open `<PUBLIC_BASE_URL>/login`, create the owner account, and
+   choose a strong password (store it in the owner's password manager).
+3. Verify: `/admin` opens for that account, and the DB shows exactly one admin:
+   `./check-admins.sh` must print `{"users":1,"admins":1}`.
+4. Remove `GAMES_ALLOW_FROM` from `.env` (or widen it to the LAN CIDRs) and
+   `docker compose --env-file .env up -d caddy`.
 
 ## Health
 
@@ -103,9 +131,30 @@ docker compose --env-file .env start app && curl -fsS http://<host>/api/ready
 ## Security notes
 
 - The CLASP relay has **no authentication**: anyone who can reach `/clasp` can read and
-  write any room's state. Keep the stack on a private network until that is addressed.
+  write any room's state, including forging results that phones display. Keep the stack
+  on a private, trusted network. See `RELAY_SECURITY.md`.
 - Never reuse the development credentials in `docker/docker-compose.yml`.
 - Garage's S3 and admin ports are never published; only Caddy `:80` is.
+
+## Second instance (acceptance testing)
+
+An isolated copy can run beside production with its own project name, data, secrets
+and port, using a test-only hostname that resolves only inside its Docker network:
+
+```sh
+# test.env: GAMES_ENV_FILE=test.env, GAMES_DATA_DIR=/data/games-test,
+# GAMES_SECRETS_DIR=/data/games-test/secrets, GAMES_HTTP_BIND=127.0.0.1,
+# GAMES_HTTP_PORT=8081, GAMES_HOSTNAME_ALIAS=games.test, PUBLIC_BASE_URL=http://games.test,
+# CLASP_RELAY_URL=ws://games.test/clasp, SPACES_ENDPOINT=http://games.test, ...
+export COMPOSE_PROJECT_NAME=games-test
+docker compose --env-file test.env up -d garage && GAMES_ENV_FILE=test.env ./init-garage.sh
+docker compose --env-file test.env up -d
+```
+
+Run browsers on the `games-test_default` network (for example the
+`mcr.microsoft.com/playwright:v1.60.0-noble` image) with `BASE_URL=http://games.test`.
+Remove it afterwards (`docker compose --env-file test.env down -v`, then delete its data
+and secrets directories).
 
 ## ARM64 (future)
 

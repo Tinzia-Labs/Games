@@ -3,7 +3,11 @@ import { ref } from 'vue'
 // "Connect with Claude": a user points their own Claude at Doot's MCP server and
 // Claude builds a game for them. Doot runs no inference and stores no keys, so it
 // stays free. The server lives at server/routes/mcp.ts.
-const endpoint = 'https://doot.games/mcp'
+// The endpoint is THIS deployment's own origin (PUBLIC_BASE_URL), never a hard-coded
+// host, so a self-hosted copy points people at itself rather than at doot.games.
+const runtime = useRuntimeConfig()
+const origin = ((runtime.public.baseUrl as string) || useRequestURL().origin).replace(/\/$/, '')
+const endpoint = `${origin}/mcp`
 const claudeCodeCmd = `claude mcp add --transport http doot ${endpoint}`
 // Step 1 has two ALTERNATIVE setups (the Claude app vs Claude Code). Showing both
 // stacked made people think they had to do both, so this is an explicit either/or:
