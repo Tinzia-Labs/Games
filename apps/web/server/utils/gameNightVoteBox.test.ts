@@ -13,15 +13,17 @@ describe('server-hosted VoteBox', () => {
     let current = game
     let awarded: Record<string, number> = {}
     for (const player of players) {
-      const result = reduceVoteBoxAnswer(current, player, 0, 10_100)
+      const result = reduceVoteBoxAnswer(current, player, game.rounds[0]!.kind === 'guess' ? game.rounds[0]!.correctIndex : 0, 10_100)
       expect(result.ok).toBe(true)
       current = result.game
       awarded = result.deltas
     }
 
     expect(current.phase).toBe('reveal')
-    expect(publicVoteBoxState(current, 'p1').correctIndex).toBe(0)
+    expect(publicVoteBoxState(current, 'p1').correctIndex).toBe(2)
     expect(awarded).toEqual({ p1: 1, p2: 1, p3: 1, p4: 1 })
+    expect(game.rounds.filter(round => round.kind === 'guess').map(round => round.options[0])).not.toContain('Option A')
+    expect(game.rounds.filter(round => round.kind === 'guess').some(round => round.correctIndex !== 0)).toBe(true)
     expect(reduceVoteBoxAnswer(current, 'late-player', 0, 10_200).ok).toBe(false)
   })
 

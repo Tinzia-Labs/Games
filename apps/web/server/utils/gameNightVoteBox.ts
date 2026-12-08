@@ -35,10 +35,14 @@ export interface VoteBoxPublicState {
 }
 
 const REVEAL_MS = 5_000
-const VOTEBOX_ROUNDS: VoteBoxRound[] = ['Character One', 'Character Two', 'Character Three'].flatMap((subject) => [
-  { kind: 'guess' as const, subject, prompt: 'Who is this?', options: ['Option A', 'Option B', 'Option C', 'Option D'], correctIndex: 0, timerSeconds: 20 },
-  { kind: 'rate' as const, subject, prompt: `Rate ${subject}`, categories: [{ id: 'art', label: 'Art Style' }, { id: 'pose', label: 'Pose' }, { id: 'pref', label: 'Personal Preference' }], min: 1, max: 10, step: 1, timerSeconds: 30 },
-])
+const VOTEBOX_ROUNDS: VoteBoxRound[] = [
+  { kind: 'guess', subject: 'Office folklore', prompt: 'Which desk item is most likely to start an office feud?', options: ['A mysteriously warm stapler', 'The last working marker', 'A mug in the sink since Tuesday', 'The chair that squeaks during silence'], correctIndex: 2, timerSeconds: 20 },
+  { kind: 'rate', subject: 'Office folklore', prompt: 'Rate the office feud potential', categories: [{ id: 'art', label: 'Drama' }, { id: 'pose', label: 'Plausibility' }, { id: 'pref', label: 'Would you intervene?' }], min: 1, max: 10, step: 1, timerSeconds: 30 },
+  { kind: 'guess', subject: 'Snack emergency', prompt: 'The meeting runs long. Which snack vanishes first?', options: ['The emergency chocolate', 'Plain rice cakes', 'Someone’s labeled yogurt', 'The decorative bowl of mints'], correctIndex: 0, timerSeconds: 20 },
+  { kind: 'rate', subject: 'Snack emergency', prompt: 'Rate this snack emergency', categories: [{ id: 'art', label: 'Urgency' }, { id: 'pose', label: 'Snack appeal' }, { id: 'pref', label: 'Shareability' }], min: 1, max: 10, step: 1, timerSeconds: 30 },
+  { kind: 'guess', subject: 'The group chat', prompt: 'Who sends “quick question” and then disappears for three hours?', options: ['The project manager', 'The person with 47 unread messages', 'The one who started the chat', 'Everybody, eventually'], correctIndex: 3, timerSeconds: 20 },
+  { kind: 'rate', subject: 'The group chat', prompt: 'Rate the group chat energy', categories: [{ id: 'art', label: 'Chaos' }, { id: 'pose', label: 'Charm' }, { id: 'pref', label: 'Mute-worthy?' }], min: 1, max: 10, step: 1, timerSeconds: 30 },
+]
 
 function phaseFor(round: VoteBoxRound): 'guess' | 'rate' { return round.kind }
 function current(game: VoteBoxGame) { return game.rounds[game.cursor] }

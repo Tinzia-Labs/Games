@@ -16,16 +16,21 @@ const categories = [
 
 function deck(): RoundInstance[] {
   const rounds: RoundInstance[] = []
-  for (const subject of ['Character One', 'Character Two', 'Character Three']) {
+  const prompts = [
+    { subject: 'Office folklore', prompt: 'Which desk item is most likely to start an office feud?', options: ['A mysteriously warm stapler', 'The last working marker', 'A mug in the sink since Tuesday', 'The chair that squeaks during silence'], correct: 2 },
+    { subject: 'Snack emergency', prompt: 'The meeting runs long. Which snack vanishes first?', options: ['The emergency chocolate', 'Plain rice cakes', 'Someone’s labeled yogurt', 'The decorative bowl of mints'], correct: 0 },
+    { subject: 'The group chat', prompt: 'Who sends “quick question” and then disappears for three hours?', options: ['The project manager', 'The person with 47 unread messages', 'The one who started the chat', 'Everybody, eventually'], correct: 3 },
+  ]
+  for (const { subject, prompt, options, correct } of prompts) {
     rounds.push({
       block: 'guess',
       content: {
         subject,
-        prompt: 'Who is this?',
+        prompt,
         image: '',
         timer: 20,
-        options: [{ label: 'Option A' }, { label: 'Option B' }, { label: 'Option C' }, { label: 'Option D' }],
-        correct: 0,
+        options: options.map((label) => ({ label })),
+        correct,
       },
     })
     rounds.push({
