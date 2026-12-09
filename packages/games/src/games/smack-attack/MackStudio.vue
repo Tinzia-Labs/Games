@@ -8,6 +8,8 @@ import { createMackAudio, type MackSound } from './audio'
 import { MACKBACK_BANK, MACK_MADNESS_BANK, QUESTION_BANK, VERIFIED_MACKBACK_BANK, VERIFIED_STARTER_BANK, VERIFIED_MACK_MADNESS_BANK, questionCountsByCategory } from './questions'
 import { importQuestionPack } from './content'
 import { FICTIONAL_COMMERCIALS, RANDOMIZED_MACK_LINES, pickRandom } from './productionContent'
+import { CONTEXTUAL_DIALOGUE, GAMEPLAY_SITUATIONS, nextContextualDialogue, type GameplaySituation } from './contextualDialogue'
+import { pickOpening, readReplayMemory, rememberEpisode } from './replayMemory'
 import type { Question } from './logic'
 
 const costume = ref<'classic' | 'retro' | 'finale'>('classic')
@@ -17,6 +19,7 @@ const showCharacter = ref(false)
 const televisionPresentation = ref(false)
 const episodePreview = ref(false)
 const openingMode = ref<OpeningMode>('random')
+const activeOpeningMode = ref<Exclude<OpeningMode, 'random'>>('loading')
 const openingKey = ref(0)
 const logoVariant = ref<'classic' | 'block' | 'neon'>('classic')
 const dialoguePreviewVisible = ref(false)
@@ -83,6 +86,13 @@ const packMessage = ref('')
 const questionShelf = ref<'verified-classic' | 'verified-mackback' | 'research-library'>('verified-classic')
 const commercialIndex = ref(0)
 const commercial = computed(() => FICTIONAL_COMMERCIALS[commercialIndex.value]!)
+const gameplaySituation = ref<GameplaySituation>('all-correct')
+const dialogueLines = computed(() => CONTEXTUAL_DIALOGUE[gameplaySituation.value])
+const contextualLine = ref<{ id: string; assetId: string; text: string } | null>(null)
+const contextualLineIds = new Set<string>()
+const inventoryRows = computed(() => Object.entries(questionCountsByCategory).sort(([a], [b]) => a.localeCompare(b)))
+const inventoryTotals = computed(() => inventoryRows.value.reduce((total, [, row]) => ({ verified: total.verified + row.verified, unverified: total.unverified + row.unverified, reviewed: total.reviewed + row.reviewed, total: total.total + row.total, target: total.target + row.target }), { verified: 0, unverified: 0, reviewed: 0, total: 0, target: 0 }))
+const commercialIcon = computed(() => ({ drawer: '🍪', pickle: '🥒', sock: '🧦', vacuum: '🧹', seltzer: '🥫', drops: '👁️', remote: '📺', lid: '🥡' }[commercial.value.visual]))
 const previewPhase = ref('opening')
 const audio = createMackAudio()
 const shelfQuestions = computed(() => questionShelf.value === 'verified-mackback' ? VERIFIED_MACKBACK_BANK : questionShelf.value === 'research-library' ? [...QUESTION_BANK, ...MACKBACK_BANK] : VERIFIED_STARTER_BANK)
@@ -113,7 +123,7 @@ type VoiceReview = { shortlisted: boolean; favorite: boolean; rating: number | n
 const voiceReviews = ref<Record<string, VoiceReview>>({})
 const compareVoiceIds = ref<string[]>([])
 const comparedVoices = computed(() => voiceGroups.value.filter((voice) => compareVoiceIds.value.includes(voice.id)))
-const sounds: MackSound[] = ['theme', 'transition', 'countdown', 'correct', 'incorrect', 'smack', 'slap-room', 'slap-studio', 'slap-soft', 'rewind', 'commercial', 'jingle-drawer', 'jingle-pickle', 'jingle-socks', 'jingle-crumbs', 'finale', 'winner']
+const sounds: MackSound[] = ['theme', 'transition', 'countdown', 'correct', 'incorrect', 'smack', 'slap-room', 'slap-studio', 'slap-soft', 'rewind', 'commercial', 'jingle-drawer', 'jingle-pickle', 'jingle-socks', 'jingle-crumbs', 'jingle-seltzer', 'jingle-drops', 'jingle-remote', 'jingle-lid', 'finale', 'winner']
 const animations = ['Opening credits', 'Player introductions', 'Question number', 'Answer countdown', 'Correct answer', 'Incorrect answer', 'Lay the S’Mack', 'MackBack rewind', 'Score transfer', 'Fictional commercial', 'Return of the Mack', 'Mack Madness', 'Winner celebration', 'Closing credits']
 let timer: ReturnType<typeof setTimeout> | undefined
 let voicePlaybackToken = 0
@@ -181,6 +191,9 @@ function preview(name: string) {
   timer = setTimeout(() => { previewPhase.value = 'idle' }, 1400)
 }
 function previewOpening() {
+  const memory = readReplayMemory('studio-opening')
+  activeOpeningMode.value = openingMode.value === 'random' ? pickOpening(memory.openings) : openingMode.value
+  rememberEpisode('studio-opening', memory, { opening: activeOpeningMode.value })
   previewPhase.value = 'opening-sequence'
   openingKey.value++
 }
@@ -189,10 +202,19 @@ async function randomDialogue() {
   dialoguePreviewVisible.value = true
   voiceMessage.value = 'Random dialogue text preview. Speech generation is paused until you select Mack’s voice.'
 }
+function previewSituation() {
+  contextualLine.value = nextContextualDialogue(gameplaySituation.value, contextualLineIds)
+  subtitle.value = contextualLine.value.text
+  dialoguePreviewVisible.value = true
+  previewPhase.value = 'contextual-dialogue'
+  voiceMessage.value = `Script preview only · ${contextualLine.value.assetId}. Audio generation waits for Mack’s voice selection.`
+}
 function previewCommercial() {
+  previewPhase.value = 'commercial-sketch'
+  dialoguePreviewVisible.value = false
   subtitle.value = `${commercial.value.brand} · ${commercial.value.tagline}`
   audio.play(commercial.value.jingle)
-  voiceMessage.value = `Original instrumental jingle · ${commercial.value.jingle}. Spoken copy is held until voice selection.`
+  voiceMessage.value = `Three-scene comedy sketch · original jingle ${commercial.value.jingle}. Script is text-only until voice selection.`
 }
 function previewMadness(index = madnessIndex.value + 1) {
   madnessIndex.value = (index + MACK_MADNESS_BANK.length) % MACK_MADNESS_BANK.length
@@ -249,11 +271,12 @@ watch(auditionVolume, (volume) => {
       <template v-else>
       <div class="film" />
       <p class="cue">{{ previewPhase.replaceAll('-', ' ').toUpperCase() }}</p>
-      <OpeningSequence v-if="previewPhase === 'opening-sequence'" :key="openingKey" :mode="openingMode" :music-volume="audioMusic" :narration-volume="audioNarration" :effects-volume="audioEffects" />
+      <OpeningSequence v-if="previewPhase === 'opening-sequence'" :key="openingKey" :mode="activeOpeningMode" :music-volume="audioMusic" :narration-volume="audioNarration" :effects-volume="audioEffects" />
       <MackCharacter v-if="showCharacter && previewPhase !== 'opening-sequence'" :state="costume" :expression="expression" :talking="talking" :reaction="/smack/.test(previewPhase) ? 'smack' : /winner|correct/.test(previewPhase) ? 'win' : 'idle'" :subtitle="subtitle" />
       <p v-if="dialoguePreviewVisible && previewPhase !== 'opening-sequence'" class="dialogue-preview">“{{ subtitle }}”</p>
+      <div v-else-if="previewPhase === 'commercial-sketch'" class="studio-commercial-sketch" :class="`art-${commercial.visual}`"><span>{{ commercialIcon }}</span><strong>{{ commercial.brand }}</strong><b>{{ commercial.tagline }}</b><div v-for="(beat, index) in commercial.beats" :key="index" class="commercial-beat"><small>SCENE {{ index + 1 }} · {{ beat.scene }}</small><p>{{ beat.line }}</p><code>mack.ad.{{ commercial.id }}.beat-{{ String(index + 1).padStart(2, '0') }}</code></div></div>
       <div v-if="previewPhase === 'mack-madness'" class="madness-preview"><MackHand /><p>RETURN OF THE…</p><h2>MACK MADNESS</h2><strong>{{ madness.item }}</strong><div>{{ madness.trueLabel }} <b>OR</b> {{ madness.falseLabel }}</div><small>{{ madness.verificationStatus }} · {{ madness.provenance?.[0]?.url ?? 'No source review recorded' }}</small><div><button @click="previewMadness(madnessIndex - 1)">Previous challenge</button><button @click="previewMadness(madnessIndex + 1)">Next challenge</button></div></div>
-      <template v-else-if="previewPhase !== 'opening-sequence'">
+      <template v-else-if="previewPhase !== 'opening-sequence' && previewPhase !== 'commercial-sketch' && previewPhase !== 'contextual-dialogue'">
         <div class="logo-sample" :class="logoVariant"><span v-if="logoVariant === 'block'">TRIVIA<br />TAKEDOWN</span><span v-else-if="logoVariant === 'neon'">TRIVIA TAKEDOWN</span><span v-else>Trivia Takedown</span></div>
         <h2>{{ question.title ?? question.prompt }}</h2>
         <div class="choice-preview"><span v-for="(choice, i) in question.choices" :key="i" :class="{ answer: i === question.correct }">{{ String.fromCharCode(65 + i) }} · {{ choice }}</span></div>
@@ -293,13 +316,13 @@ watch(auditionVolume, (volume) => {
           </article>
         </div>
       </fieldset>
-      <fieldset><legend>Opening, dialogue and commercial auditions</legend><label>Randomized intro mode <select v-model="openingMode"><option value="random">Random concept</option><option value="loading">Fake trivia loading screen</option><option value="survey">Survey board bait-and-switch</option></select></label><button @click="previewOpening">Play full opening</button><label>Unfinalized logo study <select v-model="logoVariant"><option value="classic">Warm wordmark</option><option value="block">Stacked block title</option><option value="neon">Neon title</option></select></label><button @click="randomDialogue">Preview randomized Mack line</button><label>Fictional commercial <select v-model.number="commercialIndex"><option v-for="(item, index) in FICTIONAL_COMMERCIALS" :key="item.id" :value="index">{{ item.brand }}</option></select></label><p>{{ commercial.tagline }} {{ commercial.copy }}</p><button @click="previewCommercial">Preview original jingle</button><button @click="televisionPresentation = !televisionPresentation">{{ televisionPresentation ? 'Hide TV framing' : 'Full TV gameplay view' }}</button><button @click="episodePreview = !episodePreview">{{ episodePreview ? 'Exit scripted episode' : 'Play continuous scripted episode' }}</button></fieldset>
+      <fieldset><legend>Opening, contextual dialogue and commercial auditions</legend><label>Randomized intro mode <select v-model="openingMode"><option value="random">Random concept</option><option value="loading">Fake trivia loading screen</option><option value="survey">Survey board bait-and-switch</option></select></label><button @click="previewOpening">Play full opening</button><label>Unfinalized logo study <select v-model="logoVariant"><option value="classic">Warm wordmark</option><option value="block">Stacked block title</option><option value="neon">Neon title</option></select></label><button @click="randomDialogue">Preview randomized Mack line</button><label>Gameplay situation <select v-model="gameplaySituation"><option v-for="situation in GAMEPLAY_SITUATIONS" :key="situation" :value="situation">{{ situation.replaceAll('-', ' ') }}</option></select></label><button @click="previewSituation">Preview contextual reaction</button><p v-if="contextualLine" class="asset-id"><code>{{ contextualLine.assetId }}</code> · {{ contextualLine.text }}</p><ul class="script-preview"><li v-for="line in dialogueLines" :key="line.id"><code>{{ line.assetId }}</code><span>{{ line.text }}</span></li></ul><label>Fictional commercial <select v-model.number="commercialIndex"><option v-for="(item, index) in FICTIONAL_COMMERCIALS" :key="item.id" :value="index">{{ item.brand }}</option></select></label><p>{{ commercial.tagline }} {{ commercial.copy }}</p><button @click="previewCommercial">Preview three-scene sketch and jingle</button><ol class="script-preview"><li v-for="(beat, index) in commercial.beats" :key="index"><code>mack.ad.{{ commercial.id }}.beat-{{ String(index + 1).padStart(2, '0') }}</code><span><b>{{ beat.scene }}</b> · {{ beat.line }}</span></li></ol><button @click="televisionPresentation = !televisionPresentation">{{ televisionPresentation ? 'Hide TV framing' : 'Full TV gameplay view' }}</button><button @click="episodePreview = !episodePreview">{{ episodePreview ? 'Exit scripted episode' : 'Play continuous scripted episode' }}</button></fieldset>
       <fieldset><legend>Animation cues</legend><div class="grid"> <button v-for="name in animations" :key="name" @click="name === 'Mack Madness' ? previewMadness(0) : preview(name)">{{ name }}</button></div><div class="row"><button @click="audio.play('slap-soft')">Soft slap</button><button @click="audio.play('slap-room')">Room slap</button><button @click="audio.play('slap-studio')">Studio slap</button></div></fieldset>
       <fieldset><legend>Question audition</legend><label>Library <select v-model="questionShelf"><option value="verified-classic">Verified classic starter</option><option value="verified-mackback">Verified MackBack</option><option value="research-library">Research library (unverified items marked)</option></select></label><div class="row"><button @click="questionIndex = (questionIndex + auditionQuestions.length - 1) % auditionQuestions.length">Previous</button><select v-model.number="questionIndex"><option v-for="(item, i) in auditionQuestions" :key="item.id" :value="i">{{ String(i + 1).padStart(3, '0') }} · {{ item.category }} · {{ item.verificationStatus }} — {{ item.prompt }}</option></select><button @click="questionIndex = (questionIndex + 1) % auditionQuestions.length">Next</button></div><p>{{ question.explanation }}</p><p class="verified">{{ question.verificationStatus }} · {{ question.provenance?.map((source) => source.url).join(' · ') || 'No source review recorded' }}</p><label class="pack">Import rights-confirmed question pack <input type="file" accept="application/json,.json" @change="loadPack" /></label><p role="status">{{ packMessage }}</p></fieldset>
       <fieldset><legend>Music and sound effects</legend><div class="grid"> <button v-for="sound in sounds" :key="sound" @click="audio.play(sound)">{{ sound }}</button></div><label>Music <input v-model.number="audioMusic" type="range" min="0" max="1" step=".05" /></label><label>Narration <input v-model.number="audioNarration" type="range" min="0" max="1" step=".05" /></label><label>Effects <input v-model.number="audioEffects" type="range" min="0" max="1" step=".05" /></label></fieldset>
-      <fieldset><legend>Content verification counts</legend><div v-for="(count, category) in questionCountsByCategory" :key="category" class="count-row"><b>{{ category }}</b><span>{{ count.verified }} verified · {{ count.unverified }} unverified</span></div><p>Only source-verified questions and Mack Madness prompts are eligible for production gameplay.</p></fieldset>
+      <fieldset class="inventory"><legend>Complete content inventory · {{ inventoryTotals.total }} / {{ inventoryTotals.target }} target</legend><div class="inventory-header"><b>Category</b><b>Verified</b><b>Unverified</b><b>Reviewed</b><b>Current / Target</b></div><div v-for="[category, count] in inventoryRows" :key="category" class="inventory-row"><b>{{ category }}</b><span>{{ count.verified }}</span><span>{{ count.unverified }}</span><span>{{ count.reviewed }}</span><span>{{ count.total }} / {{ count.target }}</span></div><div class="inventory-row inventory-total"><b>TOTAL</b><span>{{ inventoryTotals.verified }}</span><span>{{ inventoryTotals.unverified }}</span><span>{{ inventoryTotals.reviewed }}</span><span>{{ inventoryTotals.total }} / {{ inventoryTotals.target }}</span></div><p>Production selects verified content only. Research items remain visible for review.</p></fieldset>
     </section>
-    <p class="note">Runs without a multiplayer room. Local synthesis and browser speech use no external AI service.</p>
+    <p class="note">Runs without a multiplayer room. Dialogue and narration remain text scripts until Mack’s permanent voice is selected and approved assets are generated.</p>
   </main>
 </template>
 
@@ -310,4 +333,6 @@ watch(auditionVolume, (volume) => {
 .voice-auditions{grid-column:1/-1}.voice-card{margin-top:12px;padding:10px;border:1px solid #fff2;border-radius:10px}.voice-card-title{display:flex;justify-content:space-between;color:#20D6CD}.voice-card-title span,.voice-sample small,.audit-warning{color:#A1AEB6}.voice-sample{display:grid;gap:4px;margin-top:8px;padding:10px;border-radius:8px;background:#101518}.voice-sample code{overflow-wrap:anywhere;color:#FFB83D;font-size:10px}.voice-sample p{margin:0;color:#F5F7F8}.voice-sample small,.audit-status,.audit-warning{font-size:10px}.identity-results{max-height:240px;overflow:auto;color:#F5F7F8;font-size:11px}
 .voice-review-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.voice-review-controls label{display:flex!important;align-items:center;flex-direction:row!important;gap:6px!important;margin:0!important;padding:5px 8px;border:1px solid #ffffff20;border-radius:8px;color:#dce5e4;font-size:12px}.voice-review-controls button,.voice-review-controls select,.comparison-grid button{padding:7px 10px!important;border:1px solid #ffffff25!important;border-radius:8px!important;background:#202b30!important;color:#f5f7f8!important}.voice-review-controls button[aria-pressed=true]{border-color:#ffbd49!important;color:#ffcf72!important}.voice-review-controls input{accent-color:#20d6cd}.voice-review-controls select{padding:5px 7px!important}.voice-comparison{margin:12px 0;padding:12px;border:1px solid #20d6cd66;border-radius:12px;background:#102326}.voice-comparison>strong{color:#7ce9e1}.comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:9px}.comparison-grid>div{display:grid;gap:6px;padding:9px;border:1px solid #ffffff20;border-radius:8px;background:#172226}.comparison-grid span{color:#aab8ba;font-size:10px;overflow-wrap:anywhere}.comparison-grid button{cursor:pointer}.voice-card audio{width:min(100%,480px)}
 .dialogue-preview{max-width:56ch;margin:2px 0 0;padding:10px 15px;border-left:3px solid #FFB83D;border-radius:3px 9px 9px 3px;background:#0d1316d9;color:#fff;font-size:clamp(14px,2vw,18px);font-style:italic}
+.script-preview{max-height:210px;overflow:auto;display:grid;gap:6px;margin:8px 0;padding-left:22px}.script-preview li{padding:7px 9px;border-radius:7px;background:#ffffff0a}.script-preview code,.asset-id code{display:block;color:#20D6CD;font-size:10px;overflow-wrap:anywhere}.script-preview span{display:block;color:#e4e8e9;font-size:12px}.asset-id{padding:8px;border-radius:8px;background:#102326}.inventory{grid-column:1/-1}.inventory-header,.inventory-row{display:grid;grid-template-columns:minmax(170px,1.6fr) repeat(3,minmax(64px,.55fr)) minmax(100px,.9fr);align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #ffffff17;font-size:11px}.inventory-header{position:sticky;top:0;color:#20D6CD;background:#181F24;font-weight:900}.inventory-row>span{text-align:center;color:#c4ced0}.inventory-total{border:0;border-radius:7px;background:#ffffff10;color:#FFB83D;font-weight:900}.inventory-total>span{color:#FFB83D;font-weight:900}.studio-commercial-sketch{position:relative;z-index:1;display:grid;justify-items:center;gap:6px;max-width:680px;padding:12px;border:2px solid #FFB83D;border-radius:14px;background:linear-gradient(135deg,#30352c,#141a1b);box-shadow:0 12px 26px #0008}.studio-commercial-sketch>span{font-size:54px;filter:drop-shadow(0 6px 5px #0008)}.studio-commercial-sketch>strong{color:#FFB83D;font-size:clamp(16px,2vw,25px)}.studio-commercial-sketch>b{color:#20D6CD}.commercial-beat{display:grid;grid-template-columns:minmax(90px,.8fr) 1.4fr;gap:4px 12px;width:min(580px,95%);padding:7px;border-top:1px solid #ffffff22;text-align:left}.commercial-beat small{color:#c0cbcd}.commercial-beat p{margin:0;color:#fff;font-size:12px}.commercial-beat code{grid-column:1/-1;color:#20D6CD;font-size:9px;overflow-wrap:anywhere}
+@media(max-width:700px){.inventory-header,.inventory-row{grid-template-columns:minmax(120px,1fr) repeat(3,46px) minmax(82px,.8fr);gap:4px;padding:6px 3px;font-size:9px}.script-preview{padding-left:16px}.commercial-beat{grid-template-columns:1fr;gap:3px}}
 </style>

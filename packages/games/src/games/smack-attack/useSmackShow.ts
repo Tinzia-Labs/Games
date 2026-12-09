@@ -1,13 +1,14 @@
 import type { RelayValue } from '@doot-games/engine'
 import { injectDootRoom } from '@doot-games/engine/vue'
 import type { GameComposition, StandardResults } from '@doot-games/sdk'
-import { announce, cancelSpeech, primeSpeech, warmUpSpeech } from '@doot-games/ui'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createMackAudio } from './audio'
 import { canAttack, createEpisode, createMadnessOrder, parseMadnessEventKey, parseSmackEventKey, publicQuestion, resolveAttack, scoreFinaleAnswer, scoreTriviaAnswer } from './logic'
 import type { Difficulty, Question } from './logic'
 import { QUESTION_BANK, VERIFIED_MACK_MADNESS_BANK } from './questions'
-import { FICTIONAL_COMMERCIALS, RANDOMIZED_CORRECT_REACTIONS, RANDOMIZED_INCORRECT_REACTIONS, RANDOMIZED_MACK_LINES, pickRandom } from './productionContent'
+import { FICTIONAL_COMMERCIALS, RANDOMIZED_CORRECT_REACTIONS, RANDOMIZED_INCORRECT_REACTIONS, pickRandom } from './productionContent'
+import { nextContextualDialogue, type GameplaySituation } from './contextualDialogue'
+import { pickFresh, pickOpening, readEpisodeMemory, readReplayMemory, rememberEpisode, saveEpisodeMemory, type ReplayMemory } from './replayMemory'
 import type { MackShow, ShowQuestion } from './show'
 
 export type MackSettings = { questionCount: number; difficulty: Difficulty | 'mixed'; categories?: string[]; bonusFrequency: 'off' | 'normal' | 'often'; timerSeconds: number; charges: number; finaleDuration: 60 | 30 | 90; humor: 'mild' | 'sharp'; narration: boolean; scoring: 'standard' | 'generous' }
@@ -31,6 +32,7 @@ export function useSmackShow() {
   const answers = new Map<string, { choice: number; at: number }>()
   const finalePicks = new Map<string, number>()
   const streaks = new Map<string, number>()
+  const lossStreaks = new Map<string, number>()
   const audio = createMackAudio()
   watch([musicVolume, narrationVolume, effectsVolume], ([music, narration, effects], old) => {
     audio.setVolumes({ music, narration, effects })
@@ -41,6 +43,23 @@ export function useSmackShow() {
   let activeQuestion: Question | null = null
   let activeQuestionStartedAt = 0
   let episodeId = ''
+  let episodeMemory: ReplayMemory = { questions: [], mackBacks: [], commercials: [], openings: [] }
+  let openingMode: 'loading' | 'survey' = 'loading'
+  let episodeCommercial = FICTIONAL_COMMERCIALS[0]!
+  let usedDialogueIds = new Set<string>()
+  function replayScope() { return `game-night:${room.code.value || 'unassigned'}` }
+  function restoreDialogueHistory() {
+    try { usedDialogueIds = new Set(JSON.parse(sessionStorage.getItem(`mack-dialogue-used:${replayScope()}:${episodeId}`) ?? '[]') as string[]) } catch { usedDialogueIds = new Set() }
+  }
+  function selectDialogue(situation: GameplaySituation) {
+    const selected = nextContextualDialogue(situation, usedDialogueIds)
+    try { sessionStorage.setItem(`mack-dialogue-used:${replayScope()}:${episodeId}`, JSON.stringify([...usedDialogueIds])) } catch { /* The current episode still avoids repeats in memory. */ }
+    return selected
+  }
+  function chooseEpisodeMemory(questionIds: string[], mackBackIds: string[]) {
+    const scope = replayScope()
+    episodeMemory = rememberEpisode(scope, episodeMemory, { questions: questionIds, mackBacks: mackBackIds, opening: openingMode })
+  }
   let madnessOrder: number[] = []
   const episodeStorageKey = () => `mack-episode-seed:${room.code.value || 'unassigned'}`
   function readEpisodeId() {
@@ -69,11 +88,11 @@ export function useSmackShow() {
     show.value = next
     room.publishExtra('show', next as unknown as RelayValue)
   }
-  async function say(line: string, asset?: string) {
+  async function say(_line: string, asset?: string) {
     if (!settings.narration || narrationVolume.value <= 0 || muted.value) return
     narrating.value = true
-    if (asset && await audio.playVoiceAsset(asset)) { narrating.value = false; return }
-    announce(line, { rate: 0.94, pitch: 0.62, volume: narrationVolume.value, onDone: () => { narrating.value = false } })
+    if (asset) await audio.playVoiceAsset(asset)
+    narrating.value = false
   }
   async function sayQuestion(q: Question, opening: string) {
     if (q.audio?.intro && q.audio?.question) {
@@ -90,6 +109,8 @@ export function useSmackShow() {
     publish({ ...show.value, scores: rows, charges: Object.fromEntries(charges) })
   }
   function initCast() {
+    streaks.clear()
+    lossStreaks.clear()
     for (const player of room.players.value) {
       names.set(player.id, player.name)
       scores.set(player.id, 0)
@@ -111,7 +132,7 @@ export function useSmackShow() {
     return new Set(room.players.value.map((p) => p.id))
   }
 
-  function makeEpisode() {
+  function makeEpisode(memory: ReplayMemory = episodeMemory) {
     const composition = room.config.value as unknown as GameComposition | null
     const rawQuestions = (composition?.rounds[0]?.content as { questions?: unknown[] } | undefined)?.questions ?? []
     const configuredQuestions = rawQuestions.flatMap((raw, i): Question[] => {
@@ -142,7 +163,11 @@ export function useSmackShow() {
         answerCommentary: (row.answerCommentary as Question['answerCommentary']) ?? source?.answerCommentary,
       }]
     })
-    return createEpisode(episodeId || room.code.value || 'mack', { questionCount: settings.questionCount, bonusFrequency: settings.bonusFrequency, difficulty: settings.difficulty, categories: settings.categories, questions: configuredQuestions })
+    return createEpisode(episodeId || room.code.value || 'mack', {
+      questionCount: settings.questionCount, bonusFrequency: settings.bonusFrequency, difficulty: settings.difficulty,
+      categories: settings.categories, questions: configuredQuestions,
+      recentQuestionIds: memory.questions, recentMackBackIds: memory.mackBacks,
+    })
   }
 
   async function playRegular(episode: ReturnType<typeof createEpisode>, startAt = 0, bonusStart = 0) {
@@ -168,13 +193,16 @@ export function useSmackShow() {
     started.value = true
     settings = { ...settings, ...state.settings, categories: state.settings.categories ?? [] } as MackSettings
     episodeId = readEpisodeId() || room.code.value || 'mack'
+    episodeMemory = readEpisodeMemory(replayScope(), episodeId) ?? readReplayMemory(replayScope())
+    openingMode = state.openingMode ?? pickOpening(episodeMemory.openings)
+    restoreDialogueHistory()
     madnessOrder = createMadnessOrder(episodeId, VERIFIED_MACK_MADNESS_BANK.length)
     for (const row of state.scores) { names.set(row.id, row.name); scores.set(row.id, row.score) }
     for (const player of room.players.value) { names.set(player.id, player.name); if (!scores.has(player.id)) scores.set(player.id, 0) }
     for (const [id, count] of Object.entries(state.charges)) charges.set(id, count)
     for (const player of room.players.value) if (!charges.has(player.id)) charges.set(player.id, settings.charges)
     answersTick++
-    const episode = makeEpisode()
+    const episode = makeEpisode(episodeMemory)
     questionCount.value = episode.regular.length
     episodeBonusCount = episode.bonuses.length
     if (state.phase === 'winner') { finishResults(state.winner); return }
@@ -232,6 +260,9 @@ export function useSmackShow() {
       if (everyoneAnswered && !attackPending && !forceReveal.value) break
       await delay(100)
     }
+    const roster = room.players.value.map((player) => player.id)
+    const priorRows = [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score)
+    const priorLeaderScore = priorRows[0]?.score ?? 0
     const results: Array<{ id: string; choice: number | null; pts: number }> = []
     for (const [id, response] of answers) {
       const pts = scoreTriviaAnswer({ choice: response.choice, correct: q.correct, elapsedMs: response.at - activeQuestionStartedAt, timerSeconds: seconds || Math.max(1, Math.ceil((response.at - activeQuestionStartedAt) / 1000)), basePoints: points })
@@ -239,11 +270,42 @@ export function useSmackShow() {
       results.push({ id, choice: response.choice, pts })
     }
     const rightCount = results.filter((r) => r.choice === q.correct).length
-    const resultLine = rightCount
-      ? `${rightCount} players got it right. ${pickRandom(RANDOMIZED_CORRECT_REACTIONS)}`
-      : `Nobody got it. ${pickRandom(RANDOMIZED_INCORRECT_REACTIONS)}`
+    for (const pid of roster) {
+      if (answers.get(pid)?.choice === q.correct) {
+        streaks.set(pid, (streaks.get(pid) ?? 0) + 1)
+        lossStreaks.set(pid, 0)
+      } else {
+        streaks.set(pid, 0)
+        lossStreaks.set(pid, (lossStreaks.get(pid) ?? 0) + 1)
+      }
+    }
+    const timedOutCount = roster.filter((pid) => !answers.has(pid)).length
+    const liveRows = [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score)
+    const liveTopScore = liveRows[0]?.score ?? 0
+    const newLeaders = liveRows.filter((row) => row.score === liveTopScore)
+    const oldLeaders = priorRows.filter((row) => row.score === priorLeaderScore).map((row) => row.id)
+    const situations: GameplaySituation[] = []
+    if (timedOutCount) situations.push('timeout')
+    if (roster.length && rightCount === roster.length) situations.push('all-correct')
+    else if (roster.length && rightCount === 0 && timedOutCount === 0) situations.push('all-incorrect')
+    else if (rightCount === 1 && roster.length > 1) situations.push('only-one-correct')
+    if ([...streaks.values()].some((streak) => streak >= 3)) situations.push('winning-streak')
+    if ([...lossStreaks.values()].some((streak) => streak >= 3)) situations.push('losing-streak')
+    const becameLeader = newLeaders.length === 1 && !oldLeaders.includes(newLeaders[0]!.id)
+    if (becameLeader) {
+      situations.push('lead-change')
+      if ((scores.get(newLeaders[0]!.id) ?? 0) > priorLeaderScore) situations.push('comeback')
+    }
+    if (liveRows.length > 1 && liveRows[0]!.score === liveRows[1]!.score) situations.push('tie')
+    const dialogue = situations.slice(0, 2).map((situation) => selectDialogue(situation))
+    const fallbackLine = rightCount
+      ? pickRandom(RANDOMIZED_CORRECT_REACTIONS)
+      : pickRandom(RANDOMIZED_INCORRECT_REACTIONS)
+    const resultLine = dialogue.length
+      ? dialogue.map((item) => item.text).join(' ')
+      : `${rightCount ? `${rightCount} players got it right.` : 'Nobody got it.'} ${fallbackLine}`
     audio.play(rightCount ? 'correct' : 'incorrect')
-    publish({ ...baseShow('reveal', hostState, q.explanation), question: { ...question, deadline: Date.now() }, answer: q.correct, explanation: q.explanation, resultLine, locked: results.map((r) => r.id) })
+    publish({ ...baseShow('reveal', hostState, resultLine), question: { ...question, deadline: Date.now() }, answer: q.correct, explanation: q.explanation, resultLine, dialogue, locked: results.map((r) => r.id) })
     void say(q.explanation, q.audio?.explanation)
     updateBoard()
     await delay(bonus ? 3400 : 2800)
@@ -251,14 +313,17 @@ export function useSmackShow() {
 
   async function takeBreak() {
     audio.play('transition')
-    const ad = pickRandom(FICTIONAL_COMMERCIALS)
-    const breakLine = `${pickRandom(RANDOMIZED_MACK_LINES)} And now, a word from ${ad.brand}: ${ad.tagline}`
+    const ad = episodeCommercial
     audio.play(ad.jingle)
-    publish({ ...baseShow('commercial', 'classic', breakLine), commercial: { brand: ad.brand, tagline: ad.tagline, copy: ad.copy } })
-    say(`${ad.brand}. ${ad.copy}`)
-    await delay(4800)
+    for (const [index, beat] of ad.beats.entries()) {
+      publish({
+        ...baseShow('commercial', 'classic', beat.line),
+        commercial: { brand: ad.brand, tagline: ad.tagline, copy: ad.copy, visual: ad.visual, scene: beat.scene, beat: index, assetId: `mack.ad.${ad.id}.beat-${String(index + 1).padStart(2, '0')}`, jingle: ad.jingle },
+      })
+      await delay(1800)
+    }
     publish({ ...baseShow('commercial', 'classic', 'The scoreboard is back. Please return to your seats and your previous confidence level.') })
-    await delay(2400)
+    await delay(1600)
   }
 
   async function finalPrompt(index: number, start: number, deadline: number) {
@@ -303,9 +368,17 @@ export function useSmackShow() {
       if (Date.now() >= deadline - 800) break
     }
     const winner = standings.value[0]
+    const runnerUp = standings.value[1]
+    const tied = !!winner && !!runnerUp && winner.score === runnerUp.score
+    const scoreGap = winner && runnerUp ? winner.score - runnerUp.score : Number.POSITIVE_INFINITY
+    const closingDialogue = tied ? selectDialogue('tie') : scoreGap <= 500 ? selectDialogue('close-finish') : undefined
     audio.play('winner')
     audio.stopMusic()
-    const result: MackShow = { ...baseShow('winner', 'finale', winner ? `${winner.name} wins! Mack is graciously requesting a recount.` : 'Everybody wins, technically, which is Mack’s least favorite result.'), winner: winner ? { ...winner } : undefined }
+    const result: MackShow = {
+      ...baseShow('winner', 'finale', winner ? `${winner.name} wins! Mack is graciously requesting a recount.${closingDialogue ? ` ${closingDialogue.text}` : ''}` : 'Everybody wins, technically, which is Mack’s least favorite result.'),
+      winner: winner ? { ...winner } : undefined,
+      dialogue: closingDialogue ? [closingDialogue] : undefined,
+    }
     publish(result)
     say(result.caption)
     await delay(5000)
@@ -330,19 +403,26 @@ export function useSmackShow() {
       ? crypto.randomUUID()
       : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     saveEpisodeId(episodeId)
+    episodeMemory = readReplayMemory(replayScope())
+    saveEpisodeMemory(replayScope(), episodeId, episodeMemory)
+    openingMode = pickOpening(episodeMemory.openings)
+    episodeCommercial = pickFresh(FICTIONAL_COMMERCIALS, episodeMemory.commercials)
+    usedDialogueIds = new Set()
+    try { sessionStorage.removeItem(`mack-dialogue-used:${replayScope()}:${episodeId}`) } catch { /* Fresh episodes start with an empty in-memory dialogue history. */ }
     madnessOrder = createMadnessOrder(episodeId, VERIFIED_MACK_MADNESS_BANK.length)
     started.value = true
     audio.wake()
     audio.setMuted(muted.value)
     audio.play('theme')
     audio.startMusic('theme')
-    primeSpeech()
     initCast()
     const episode = makeEpisode()
+    chooseEpisodeMemory(episode.regular.map((question) => question.id), episode.bonuses.map((question) => question.id))
+    episodeMemory = rememberEpisode(replayScope(), episodeMemory, { commercials: [episodeCommercial.id] })
     episodeBonusCount = episode.bonuses.length
     questionCount.value = episode.regular.length
     room.host.start()
-    publish({ ...baseShow('opening', 'classic', 'Ladies, gentlemen, and people who clicked the wrong Wi‑Fi network: welcome to Trivia Takedown!') })
+    publish({ ...baseShow('opening', 'classic', 'Ladies, gentlemen, and people who clicked the wrong Wi‑Fi network: welcome to Trivia Takedown!'), openingMode })
     await delay(7000)
     await playRegular(episode)
   }
@@ -371,13 +451,19 @@ export function useSmackShow() {
         state.attack.resolved = true
         const att = state.attack.attacker
         const victim = state.attack.target
+        const previousRows = [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score)
         const correct = choice === activeQuestion?.correct
         const moved = resolveAttack({ attackerScore: scores.get(att) ?? 0, victimScore: scores.get(victim) ?? 0, victimCorrect: correct, amount: 2000 })
         scores.set(att, moved.attackerScore)
         scores.set(victim, moved.victimScore)
         audio.play('smack')
         const transferLine = correct ? `${names.get(victim) ?? 'The target'} saved it! Two thousand points go back to them.` : `S’MACK! ${names.get(att) ?? 'The attacker'} takes two thousand points.`
-        publish({ ...state, attack: { ...state.attack }, caption: transferLine })
+        const newRows = [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score)
+        const previousLeaders = previousRows.filter((row) => row.score === previousRows[0]?.score).map((row) => row.id)
+        const newLeaders = newRows.filter((row) => row.score === newRows[0]?.score)
+        const dialogue = [selectDialogue(correct ? 'successful-sabotage' : 'failed-sabotage')]
+        if (newLeaders.length === 1 && !previousLeaders.includes(newLeaders[0]!.id)) dialogue.push(selectDialogue('lead-change'))
+        publish({ ...state, attack: { ...state.attack }, caption: `${transferLine} ${dialogue.map((item) => item.text).join(' ')}`, dialogue })
         say(transferLine)
       }
       answerCountInShow({ locked: [...answers.keys()] })
@@ -400,6 +486,7 @@ export function useSmackShow() {
         const live = show.value
         if (!live?.attack || live.attack.attacker !== attacker || live.attack.resolved) return
         const choice = answers.get(target)?.choice
+        const previousRows = [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score)
         const correct = choice === activeQuestion?.correct
         const moved = resolveAttack({ attackerScore: scores.get(attacker) ?? 0, victimScore: scores.get(target) ?? 0, victimCorrect: correct, amount: 2000 })
         scores.set(attacker, moved.attackerScore)
@@ -407,7 +494,12 @@ export function useSmackShow() {
         live.attack.resolved = true
         live.attack.saved = correct
         const line = correct ? `${targetName} survives the S’Mack! Two thousand points change hands.` : `${targetName} missed it. ${attackerName} just took two thousand points.`
-        publish({ ...live, caption: line, attack: { ...live.attack } })
+        const newRows = [...names].map(([id, name]) => ({ id, name, score: scores.get(id) ?? 0 })).sort((a, b) => b.score - a.score)
+        const previousLeaders = previousRows.filter((row) => row.score === previousRows[0]?.score).map((row) => row.id)
+        const newLeaders = newRows.filter((row) => row.score === newRows[0]?.score)
+        const dialogue = [selectDialogue(correct ? 'successful-sabotage' : 'failed-sabotage')]
+        if (newLeaders.length === 1 && !previousLeaders.includes(newLeaders[0]!.id)) dialogue.push(selectDialogue('lead-change'))
+        publish({ ...live, caption: `${line} ${dialogue.map((item) => item.text).join(' ')}`, dialogue, attack: { ...live.attack } })
         say(line)
         updateBoard()
       })
@@ -428,7 +520,6 @@ export function useSmackShow() {
   }
 
   onMounted(() => {
-    warmUpSpeech()
     timer = setInterval(() => { now.value = Date.now() }, 200)
     connectChannels()
     recoveryTimer = setInterval(() => { void resumeEpisode() }, 500)
@@ -436,13 +527,12 @@ export function useSmackShow() {
   onBeforeUnmount(() => {
     if (timer) clearInterval(timer)
     if (recoveryTimer) clearInterval(recoveryTimer)
-    cancelSpeech()
     audio.stop()
   })
   function toggleMute() {
     muted.value = !muted.value
     audio.setMuted(muted.value)
-    if (muted.value) { audio.stopMusic(); cancelSpeech(); narrating.value = false }
+    if (muted.value) { audio.stopMusic(); narrating.value = false }
     else if (show.value?.phase === 'finale') audio.startMusic('finale')
     else if (show.value && show.value.phase !== 'winner') audio.startMusic('theme')
   }

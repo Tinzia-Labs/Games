@@ -27,6 +27,8 @@ export type EpisodeOptions = {
   categories?: string[]
   difficulty?: Difficulty | 'mixed'
   questions?: Question[]
+  recentQuestionIds?: string[]
+  recentMackBackIds?: string[]
 }
 export type Episode = { regular: Question[]; bonuses: Question[]; bonusAfter: number[] }
 export type PublicQuestion = Omit<Question, 'correct' | 'explanation'> & { explanation: string | null }
@@ -71,10 +73,17 @@ export function createEpisode(seed: string, options: EpisodeOptions): Episode {
   let pool = sourcePool.filter((q) => !options.categories?.length || options.categories.includes(q.category))
   if (options.difficulty && options.difficulty !== 'mixed') pool = pool.filter((q) => q.difficulty === options.difficulty)
   if (!pool.length) pool = [...sourcePool]
-  const regular = shuffle(pool, random).slice(0, Math.min(Math.max(1, options.questionCount), pool.length)).map((q) => shuffledQuestion(q, random))
+  const requestedCount = Math.min(Math.max(1, options.questionCount), pool.length)
+  const recent = new Set(options.recentQuestionIds ?? [])
+  const freshPool = pool.filter((question) => !recent.has(question.id))
+  if (freshPool.length >= requestedCount) pool = freshPool
+  const regular = shuffle(pool, random).slice(0, requestedCount).map((q) => shuffledQuestion(q, random))
   if (options.bonusFrequency === 'off') return { regular, bonuses: [], bonusAfter: [] }
   const count = options.bonusFrequency === 'often' ? 2 : (random() < 0.5 ? 1 : 2)
-  const bonuses = shuffle(VERIFIED_MACKBACK_BANK, random).slice(0, count).map((q) => shuffledQuestion(q, random))
+  const recentBonusIds = new Set(options.recentMackBackIds ?? [])
+  const freshBonuses = VERIFIED_MACKBACK_BANK.filter((question) => !recentBonusIds.has(question.id))
+  const bonusPool = freshBonuses.length >= count ? freshBonuses : VERIFIED_MACKBACK_BANK
+  const bonuses = shuffle(bonusPool, random).slice(0, count).map((q) => shuffledQuestion(q, random))
   // Don't interrupt the opening or place the surprise after the final regular question.
   const slots = shuffle(Array.from({ length: Math.max(1, regular.length - 2) }, (_, i) => i + 2), random)
   const bonusAfter = slots.slice(0, Math.min(count, slots.length)).sort((a, b) => a - b)

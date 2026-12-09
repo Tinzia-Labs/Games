@@ -135,6 +135,16 @@ const regularRows: Row[] = [
   ['GAMING', 'medium', 'Nintendo says the hero later known as Mario first appeared as Jumpman in which game?', 'Donkey Kong', 'Pong', 'The Legend of Zelda', 'Pac-Man', 0, 'Nintendo’s official history identifies Donkey Kong as Jumpman’s original game. The barrel dodging came before the plumbing career.'],
   ['SPORTS', 'medium', 'Which two nations met in the final of the first FIFA World Cup in 1930?', 'Uruguay and Argentina', 'Brazil and Italy', 'France and England', 'Spain and Portugal', 0, 'FIFA’s Uruguay 1930 tournament page records Uruguay defeating Argentina in the final. It was a rivalry with an unusually large trophy at stake.'],
   ['POPULAR CULTURE', 'medium', 'According to StarWars.com, is there one confirmed single origin for the fan holiday “May the Fourth”?', 'Yes, one official inventor is documented', 'No, its origin has no single confirmed starting point', 'It began as a film premiere date', 'It was created by the Olympics', 1, 'StarWars.com says the holiday has no single point of origin and describes early documented uses of the pun. Even the pun has lore.'],
+  ['MOVIES', 'easy', 'The Library of Congress lists the original Star Wars film as a release from which year?', '1967', '1977', '1987', '1997', 1, 'The Library of Congress registry dates Star Wars to 1977. It took a long time for the galaxy to get a calendar system.'],
+  ['MOVIES', 'easy', 'Dorothy’s cinematic trip to Oz first arrived in theaters in which year?', '1929', '1939', '1949', '1959', 1, 'The Library of Congress National Film Registry lists The Wizard of Oz as a 1939 release. The ruby slippers were not issued with a return label.'],
+  ['MOVIES', 'medium', 'The newsroom satire Network joined the Library of Congress film registry with a release year of…', '1966', '1976', '1986', '1996', 1, 'The Library of Congress lists Network as a 1976 film. Its TV executives would still recognize the meeting.'],
+  ['TECHNOLOGY', 'medium', 'Apple introduced the original Macintosh in which year, bringing a graphical interface to a very small party?', '1974', '1984', '1994', '2004', 1, 'Apple’s history identifies Macintosh as a 1984 introduction. The computer arrived with a mouse and a lot of confidence.'],
+  ['TECHNOLOGY', 'easy', 'Apple’s colorful all-in-one iMac was already part of its design story by which year?', '1988', '1998', '2008', '2018', 1, 'Apple dates the original iMac to 1998. The translucent shell made beige computers look like they had missed a meeting.'],
+  ['GAMING', 'easy', 'Nintendo says its Entertainment System launched in America in which year?', '1975', '1985', '1995', '2005', 1, 'Nintendo’s company history dates the American NES launch to 1985. Living rooms have been negotiating cartridge doors ever since.'],
+  ['GAMING', 'easy', 'Nintendo’s Mario history dates the U.S. arrival of Game Boy to which year?', '1979', '1989', '1999', '2009', 1, 'Nintendo’s official timeline places Game Boy’s U.S. debut in 1989. The batteries were a second player.'],
+  ['SCIENCE', 'easy', 'NASA says the Hubble Space Telescope rode into orbit aboard Discovery in which year?', '1980', '1990', '2000', '2010', 1, 'NASA records Hubble’s launch aboard Space Shuttle Discovery on April 24, 1990. The telescope has had a longer career than most sitcoms.'],
+  ['TELEVISION', 'medium', 'The Smithsonian says the I Love Lucy pilot was filmed before what kind of audience?', 'A live audience', 'A panel of judges', 'A room of silent mannequins', 'No audience at all', 0, 'The Smithsonian National Museum of American History says the 1951 pilot was filmed before a live audience. The laugh track got a union job.'],
+  ['MOVIES', 'medium', 'The Library of Congress dates Clueless to which year, when every hallway briefly became a runway?', '1985', '1995', '2005', '2015', 1, 'The Library of Congress registry lists Clueless as a 1995 release. The outfit-planning technology was ahead of its time.'],
 ]
 
 const mackRows: Row[] = [
@@ -210,6 +220,12 @@ const mackRows: Row[] = [
   ['Music players', 'medium', 'The first iPod’s 2001 launch pitch promised space for about how many songs?', '100', '1,000', '10,000', 'One carefully selected ringtone', 1, 'Apple’s original announcement said the first iPod could hold up to 1,000 CD-quality songs. A jukebox that also fits in a pocket.'],
   ['Home computing', 'medium', 'IBM’s 5150 PC arrived in what year, beginning a serious era of beige boxes and printer paper?', '1971', '1981', '1991', '2001', 1, 'IBM’s history page dates the original PC 5150 to August 1981. The printer paper budget was not included in the nostalgia.'],
   ['00s tech', 'easy', 'Which Apple device combined a hard drive, scroll wheel and a thousand-song promise in 2001?', 'iPod', 'iPhone', 'iPad', 'Apple Watch', 0, 'Apple introduced the original iPod in October 2001 with a scroll wheel and capacity for up to 1,000 songs. Thumb fitness was a free bonus.'],
+  ['TOYS & GAMES', 'easy', 'Nintendo’s timeline pairs the U.S. Game Boy launch with which Mario game?', 'Super Mario Land', 'Super Mario 64', 'Mario Kart Wii', 'Mario’s Tax Return', 0, 'Nintendo’s Mario history lists Super Mario Land with the 1989 U.S. Game Boy release. A tiny handheld and a very large pocket-sized distraction.'],
+  ['90s', 'easy', 'Nintendo’s Game Boy Color entered its history in which year?', '1988', '1998', '2008', '2018', 1, 'Nintendo’s company history lists Game Boy Color in 1998. It brought color and somehow still needed batteries.'],
+  ['90s', 'medium', 'NASA says Hubble was released into orbit on what day after Discovery lifted off?', 'The same day', 'The following day', 'A week later', 'After the next shuttle mission', 1, 'NASA says Discovery launched Hubble on April 24, 1990, and released it into orbit the following day. Even telescopes get a travel day.'],
+  ['90s', 'hard', 'The blurry early Hubble images came from a flaw in which part?', 'A primary mirror', 'A solar panel', 'A radio antenna', 'A film cartridge', 0, 'NASA explains that Hubble’s primary mirror had spherical aberration from a test-equipment error. The universe was in focus; the mirror was not.'],
+  ['2010s', 'medium', 'Apple’s 2016 design book covered products through 2015 and contained how many photographs?', '45', '150', '450', '4,500', 2, 'Apple said Designed by Apple in California included 450 photographs across two decades of products. That is a lot of carefully lit aluminum.'],
+  ['GENERATIONS', 'easy', 'Before video games, Nintendo began in Kyoto making which kind of playing cards?', 'Hanafuda', 'Tarot', 'Baseball cards', 'Trivia answer cards', 0, 'Nintendo says it began making hanafuda playing cards in Kyoto in 1889. The company’s first collectibles did not need a screen.'],
 ]
 
 const eras = ['1980s', '1990s', '2000s', '2010s', 'Forgotten technology', 'Toys and games', 'Television and movies', 'Music trivia', 'Generational knowledge']
@@ -262,6 +278,16 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-131': [{ url: 'https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Nintendo-History-625945.html', note: 'Nintendo identifies Jumpman’s original appearance in Donkey Kong.' }],
   'mack-132': [{ url: 'https://www.fifa.com/en/tournaments/mens/worldcup/uruguay-1930?wtw-filter=ALL', note: 'FIFA’s tournament overview records Uruguay and Argentina as winner and runner-up in the inaugural final.' }],
   'mack-133': [{ url: 'https://www.starwars.com/news/may-the-4th-be-with-you-cultural-history', note: 'StarWars.com says the fan holiday has no single point of origin.' }],
+  'mack-134': [{ url: 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing/', note: 'The Library of Congress registry lists Star Wars with a 1977 release year.' }],
+  'mack-135': [{ url: 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing/', note: 'The Library of Congress registry lists The Wizard of Oz with a 1939 release year.' }],
+  'mack-136': [{ url: 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing/', note: 'The Library of Congress registry lists Network with a 1976 release year.' }],
+  'mack-137': [{ url: 'https://www.apple.com/newsroom/2019/06/jony-ive-to-form-independent-design-company-with-apple-as-client/', note: 'Apple dates the original Macintosh introduction to 1984.' }],
+  'mack-138': [{ url: 'https://www.apple.com/newsroom/2016/11/designed-by-apple-in-california-chronicles-20-years-of-apple-design/', note: 'Apple describes its design history as beginning with the 1998 iMac.' }],
+  'mack-139': [{ url: 'https://www.nintendo.com/us/about/', note: 'Nintendo’s company history dates the American Nintendo Entertainment System launch to 1985.' }],
+  'mack-140': [{ url: 'https://www.nintendo.com/us/explore/characters/mario/history/', note: 'Nintendo’s official Mario timeline lists the U.S. Game Boy launch in 1989.' }],
+  'mack-141': [{ url: 'https://science.nasa.gov/mission/hubble/overview/the-history-of-hubble/', note: 'NASA records Hubble aboard Discovery’s STS-31 launch on April 24, 1990.' }],
+  'mack-142': [{ url: 'https://americanhistory.si.edu/collections/object/nmah_1081783', note: 'The Smithsonian National Museum of American History says the 1951 I Love Lucy pilot was filmed before a live audience.' }],
+  'mack-143': [{ url: 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing/', note: 'The Library of Congress registry lists Clueless with a 1995 release year.' }],
   'mack-001': [{ url: 'https://science.nasa.gov/saturn/facts/', note: 'NASA describes Saturn’s rings as chunks of ice and rock.' }],
   'mack-002': [{ url: 'https://www.nasa.gov/stem-content/stemonstrations-photosynthesis/', note: 'NASA identifies carbon dioxide as one of the inputs in photosynthesis.' }],
   'mack-003': [{ url: 'https://periodic-table.rsc.org/element/79/gold', note: 'Royal Society of Chemistry lists gold with chemical symbol Au.' }],
@@ -300,11 +326,19 @@ const verifiedMackBackSources: Record<string, NonNullable<Question['provenance']
   'mackback-070': [{ url: 'https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/', note: 'Apple states the original iPod could store up to 1,000 songs.' }],
   'mackback-071': [{ url: 'https://www.ibm.com/history/personal-computer', note: 'IBM dates the 5150 PC to August 1981.' }],
   'mackback-072': [{ url: 'https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/', note: 'Apple describes the original iPod’s hard drive, scroll wheel and 1,000-song capacity.' }],
+  'mackback-073': [{ url: 'https://www.nintendo.com/us/explore/characters/mario/history/', note: 'Nintendo’s official timeline associates Super Mario Land with Game Boy’s 1989 U.S. debut.' }],
+  'mackback-074': [{ url: 'https://www.nintendo.com/us/about/', note: 'Nintendo’s company history records Game Boy Color’s introduction in 1998.' }],
+  'mackback-075': [{ url: 'https://science.nasa.gov/mission/hubble/overview/the-history-of-hubble/', note: 'NASA says Hubble was released into orbit the day after Discovery lifted off on April 24, 1990.' }],
+  'mackback-076': [{ url: 'https://science.nasa.gov/mission/hubble/overview/the-history-of-hubble/', note: 'NASA explains the primary mirror flaw called spherical aberration that made early images blurry.' }],
+  'mackback-077': [{ url: 'https://www.apple.com/newsroom/2016/11/designed-by-apple-in-california-chronicles-20-years-of-apple-design/', note: 'Apple’s 2016 release says the design book includes 450 photographs.' }],
+  'mackback-078': [{ url: 'https://www.nintendo.com/us/about/', note: 'Nintendo says it began making hanafuda playing cards in Kyoto in 1889.' }],
 }
 const mackBackCategoryOverrides: Record<string, string> = {
   'mackback-064': 'Home computing', 'mackback-065': 'Music players', 'mackback-066': 'Early internet',
   'mackback-067': 'Digital pets', 'mackback-068': 'Arcade memories', 'mackback-069': 'Early internet',
   'mackback-070': 'Music players', 'mackback-071': 'Home computing', 'mackback-072': '00s tech',
+  'mackback-073': 'Toys and games', 'mackback-074': '1990s', 'mackback-075': '1990s', 'mackback-076': '1990s',
+  'mackback-077': '2010s', 'mackback-078': 'Generational knowledge',
 }
 export const MACKBACK_BANK: Question[] = build(mackRows, 'mackback').map((question, i) => ({
   ...question,
@@ -354,6 +388,16 @@ const madnessReferences: Record<string, string> = {
   'cactus': 'https://www.britannica.com/plant/cactus',
   'carrot': 'https://www.britannica.com/plant/carrot',
   'octopus': 'https://www.britannica.com/animal/octopus-mollusk',
+  'star-wars-1977': 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing/',
+  'oz-1939': 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing/',
+  'network-1976': 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing/',
+  'macintosh-1984': 'https://www.apple.com/newsroom/2019/06/jony-ive-to-form-independent-design-company-with-apple-as-client/',
+  'imac-1998': 'https://www.apple.com/newsroom/2016/11/designed-by-apple-in-california-chronicles-20-years-of-apple-design/',
+  'hubble-1990': 'https://science.nasa.gov/mission/hubble/overview/the-history-of-hubble/',
+  'nes-1985': 'https://www.nintendo.com/us/about/',
+  'game-boy-1989': 'https://www.nintendo.com/us/explore/characters/mario/history/',
+  'game-boy-color-1998': 'https://www.nintendo.com/us/about/',
+  'lucy-live-audience': 'https://americanhistory.si.edu/collections/object/nmah_1081783',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -383,6 +427,16 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['may-fourth', 'May the Fourth is a Star Wars fan holiday with…', 'No single confirmed origin', 'One officially documented inventor', 0, 'StarWars.com says the fan holiday has no single point of origin.', 'POPULAR CULTURE'],
   ['ipod', 'The first iPod’s “1,000 songs in your pocket” pitch was made in…', '2001', '2011', 0, 'Apple’s original iPod introduction was announced October 23, 2001.', 'TECHNOLOGY'],
   ['ibm-pc', 'The IBM 5150 Personal Computer was introduced in…', '1981', '1991', 0, 'IBM dates the 5150 PC to August 1981.', 'TECHNOLOGY'],
+  ['star-wars-1977', 'The original Star Wars film was released in…', '1977', '1987', 0, 'The Library of Congress registry lists Star Wars as a 1977 film.', 'MOVIES'],
+  ['oz-1939', 'The Wizard of Oz was released in…', '1939', '1949', 0, 'The Library of Congress registry lists The Wizard of Oz as a 1939 film.', 'MOVIES'],
+  ['network-1976', 'The film Network was released in…', '1976', '1986', 0, 'The Library of Congress registry lists Network as a 1976 film.', 'MOVIES'],
+  ['macintosh-1984', 'Apple introduced Macintosh in…', '1984', '1994', 0, 'Apple dates the original Macintosh to 1984.', 'TECHNOLOGY'],
+  ['imac-1998', 'Apple’s iMac appears in its design history beginning in…', '1998', '2008', 0, 'Apple’s design retrospective identifies the iMac as a 1998 product.', 'TECHNOLOGY'],
+  ['hubble-1990', 'The Hubble Space Telescope launched in…', '1990', '2000', 0, 'NASA records Hubble’s launch aboard Discovery on April 24, 1990.', 'TECHNOLOGY'],
+  ['nes-1985', 'The Nintendo Entertainment System launched in America in…', '1985', '1995', 0, 'Nintendo dates the NES launch in America to 1985.', 'GAMING'],
+  ['game-boy-1989', 'Nintendo’s Game Boy debuted in the U.S. in…', '1989', '1999', 0, 'Nintendo’s timeline lists the U.S. Game Boy launch in 1989.', 'GAMING'],
+  ['game-boy-color-1998', 'Nintendo introduced Game Boy Color in…', '1998', '2008', 0, 'Nintendo’s history page records Game Boy Color’s introduction in 1998.', 'GAMING'],
+  ['lucy-live-audience', 'The Smithsonian says the I Love Lucy pilot was filmed before…', 'A live audience', 'A panel of studio executives', 0, 'The Smithsonian National Museum of American History says the pilot was filmed before a live audience in 1951.', 'TELEVISION'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
@@ -391,21 +445,37 @@ export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, i
 }))
 export const VERIFIED_MACK_MADNESS_BANK = MACK_MADNESS_BANK.filter((challenge) => challenge.verificationStatus === 'verified')
 
-export const questionCountsByCategory = Object.fromEntries(
-  [...QUESTION_BANK.map((q) => [`Classic · ${q.category}`, q] as const), ...MACKBACK_BANK.map((q) => [`MackBack · ${q.category}`, q] as const)]
-    .reduce((counts, [category, question]) => {
-      const count = counts.get(category) ?? { verified: 0, unverified: 0, reviewed: 0, total: 0 }
-      count[question.verificationStatus ?? 'unverified']++
-      count.total++
-      counts.set(category, count)
-      return counts
-    }, new Map<string, { verified: number; unverified: number; reviewed: number; total: number }>()),
-)
+const classicCategories = ['SCIENCE', 'HISTORY', 'NATURE', 'ARTS & WORDS', 'EVERYDAY ODDITIES', 'MOVIES', 'TELEVISION', 'MUSIC', 'FOOD', 'TECHNOLOGY', 'GAMING', 'SPORTS', 'POPULAR CULTURE']
+const mackBackCategories = [...new Set([...MACKBACK_BANK.map((q) => q.category), '1980s', '1990s', '2000s', '2010s', 'Forgotten technology', 'Toys and games', 'Television and movies', 'Music trivia', 'Generational knowledge', 'Arcade memories', 'Early internet', 'Music players', 'Home computing', '00s tech'])]
+const madnessCategories = [...new Set([...MACK_MADNESS_BANK.map((q) => q.category), 'CLASSIFICATION', 'MOVIES', 'TELEVISION', 'MUSIC', 'TECHNOLOGY', 'GAMING', 'SPORTS', 'FOOD', 'POPULAR CULTURE'])]
+function targetSplit(categories: string[], target: number): Record<string, number> {
+  const total = categories.length
+  const even = Math.floor(target / total)
+  const remainder = target % total
+  return Object.fromEntries(categories.map((category, index) => [category, even + (index < remainder ? 1 : 0)]))
+}
+const inventoryTargets = new Map<string, number>([
+  ...Object.entries(targetSplit(classicCategories, 500)).map(([category, target]) => [`Classic · ${category}`, target] as const),
+  ...Object.entries(targetSplit(mackBackCategories, 100)).map(([category, target]) => [`MackBack · ${category}`, target] as const),
+  ...Object.entries(targetSplit(madnessCategories, 200)).map(([category, target]) => [`Mack Madness · ${category}`, target] as const),
+])
+const inventory = new Map<string, { verified: number; unverified: number; reviewed: number; total: number; target: number }>()
+for (const [key, target] of inventoryTargets) inventory.set(key, { verified: 0, unverified: 0, reviewed: 0, total: 0, target })
+for (const [key, question] of [
+  ...QUESTION_BANK.map((q) => [`Classic · ${q.category}`, q] as const),
+  ...MACKBACK_BANK.map((q) => [`MackBack · ${q.category}`, q] as const),
+]) {
+  const count = inventory.get(key) ?? { verified: 0, unverified: 0, reviewed: 0, total: 0, target: 0 }
+  count[question.verificationStatus ?? 'unverified']++
+  count.total++
+  inventory.set(key, count)
+}
 for (const challenge of MACK_MADNESS_BANK) {
   const key = `Mack Madness · ${challenge.category}`
-  const count = questionCountsByCategory[key] ?? { verified: 0, unverified: 0, reviewed: 0, total: 0 }
+  const count = inventory.get(key) ?? { verified: 0, unverified: 0, reviewed: 0, total: 0, target: 0 }
   count[challenge.verificationStatus]++
   count.total++
-  questionCountsByCategory[key] = count
+  inventory.set(key, count)
 }
+export const questionCountsByCategory = Object.fromEntries(inventory)
 
