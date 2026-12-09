@@ -194,6 +194,14 @@ const regularRows: Row[] = [
   ['FOOD', 'easy', 'Doritos were first sold in which year?', '1956', '1966', '1976', '1986', 1, 'Doritos’ own FAQ dates its first sales to 1966. The snack has had nearly six decades to turn “just one chip” into a courtroom-level claim.'],
   ['TECHNOLOGY', 'medium', 'Who built the first computer-mouse prototype at SRI in 1964?', 'Bill English', 'Douglas Adams', 'Alan Kay', 'Steve Wozniak', 0, 'SRI says engineer Bill English built the first mouse prototype in 1964, based on Douglas Engelbart’s design. The original rodent had wheels, one button, and no interest in cheese.'],
   ['GAMING', 'easy', 'Who created the original 1980 arcade game Pac-Man?', 'Toru Iwatani', 'Shigeru Miyamoto', 'Ralph Baer', 'Hideo Kojima', 0, 'The Strong National Museum of Play credits programmer Toru Iwatani with creating Pac-Man in 1980. He gave the ghosts names; nobody thought to name the quarters.'],
+  ['TELEVISION', 'easy', 'Sesame Street’s first episode aired in which year?', '1959', '1969', '1979', '1989', 1, 'Sesame Workshop dates the first episode to November 10, 1969. The neighborhood has been educating children and humbling adults about their counting ever since.'],
+  ['GAMING', 'easy', 'Nintendo’s Japanese release of Super Mario Bros. for the Famicom was in which year?', '1975', '1980', '1985', '1990', 2, 'Nintendo’s timeline lists Super Mario Bros. for Famicom on September 13, 1985. That is when the plumbing career went from arcade side quest to household name.'],
+  ['TECHNOLOGY', 'easy', 'Bluetooth technology was named after which historical figure?', 'King Harald Bluetooth', 'Queen Victoria', 'Ada Lovelace', 'A dentist with excellent branding', 0, 'The Bluetooth SIG says the name refers to King Harald Bluetooth, who was known for uniting Denmark and Norway. The wireless standard got a king’s nickname and a logo made of runes.'],
+  ['FOOD', 'easy', 'Hostess says Twinkies were born in which year?', '1910', '1930', '1950', '1970', 1, 'Hostess dates Twinkies’ birth to 1930, when James Dewar had a golden idea. A century later, the snack still travels farther than its lunchbox ever did.'],
+  ['SPORTS', 'easy', 'At a standard baseball game, when does the seventh-inning stretch happen?', 'Between the top and bottom of the seventh', 'After the third inning', 'Only after extra innings', 'Whenever the mascot needs a nap', 0, 'MLB describes fans stretching between the top and bottom of the seventh inning. The tradition is a mass intermission that somehow does not delay the hot dog line.'],
+  ['TECHNOLOGY', 'medium', 'According to the Bluetooth SIG, what does the name “Bluetooth” stand for?', 'It is not an acronym; it is a king’s nickname', 'Blue Transmission Link', 'Best Link To Other Users’ Tech', 'The first engineer’s initials', 0, 'Bluetooth’s official history says the name is not an acronym; it comes from King Harald Bluetooth’s nickname. The acronym guesses are so plausible they should be made to wait in the lobby.'],
+  ['GAMING', 'medium', 'What was Pac-Man called in Japan before the international name was used?', 'Puck Man', 'Pac Person', 'Maze Mouth', 'Dot Gobbler', 0, 'The Computer History Museum identifies Puck Man as the original Japanese name. The international edit avoided a title that invited arcade cabinet vandalism.'],
+  ['POPULAR CULTURE', 'easy', 'The Bluetooth logo combines runic initials for which name?', 'Harald Bluetooth', 'King Arthur', 'Toru Iwatani', 'A very organized dentist', 0, 'Bluetooth’s official brand history says its mark combines runes for H and B, Harald Bluetooth’s initials. Even the logo has a stronger sense of identity than most people’s Wi-Fi names.'],
 ]
 
 const mackRows: Row[] = [
@@ -522,6 +530,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-190': [{ url: 'https://www.doritos.com/faqs/when-were-doritos-first-sold', note: 'Doritos’ official FAQ says the chips were first sold in 1966.' }],
   'mack-191': [{ url: 'https://www.sri.com/hoi/computer-mouse-and-interactive-computing/', note: 'SRI says Bill English built the first computer-mouse prototype in 1964 based on Douglas Engelbart’s design.' }],
   'mack-192': [{ url: 'https://www.museumofplay.org/games/pac-man/', note: 'The Strong National Museum of Play credits Toru Iwatani with creating Pac-Man in 1980.' }],
+  'mack-193': [{ url: 'https://sesameworkshop.org/about-us/news/five-things-you-may-not-know-about-sesame-street/', note: 'Sesame Workshop dates the first Sesame Street episode to November 10, 1969.' }],
+  'mack-194': [{ url: 'https://www.nintendo.com/us/explore/characters/mario/history/', note: 'Nintendo’s official Mario timeline dates the Famicom release of Super Mario Bros. to September 13, 1985.' }],
+  'mack-195': [{ url: 'https://www.bluetooth.com/about-us/Bluetooth-origin/', note: 'The Bluetooth SIG says the name refers to King Harald Bluetooth and was chosen as a unifying codename.' }],
+  'mack-196': [{ url: 'https://www.hostesscakes.com/our-story', note: 'Hostess dates Twinkies’ creation by James Dewar to 1930.' }],
+  'mack-197': [{ url: 'https://www.mlb.com/news/words-you-ll-hear-at-every-baseball-game', note: 'MLB describes the seventh-inning stretch as taking place between the top and bottom of the seventh inning.' }],
+  'mack-198': [{ url: 'https://www.bluetooth.com/about-us/Bluetooth-origin/', note: 'The Bluetooth SIG explicitly says the name is not an acronym and originates with King Harald Bluetooth.' }],
+  'mack-199': [{ url: 'https://www.computerhistory.org/revolution/computer-games/16/192/796', note: 'The Computer History Museum’s Japanese flyer identifies Pac-Man by its original name, Puck Man.' }],
+  'mack-200': [{ url: 'https://www.bluetooth.com/about-us/Bluetooth-origin/', note: 'The Bluetooth SIG says the logo merges runes corresponding to Harald Bluetooth’s initials.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -768,6 +784,14 @@ const madnessReferences: Record<string, string> = {
   'doritos-debut': 'https://www.doritos.com/faqs/when-were-doritos-first-sold',
   'mouse-prototype': 'https://www.sri.com/hoi/computer-mouse-and-interactive-computing/',
   'pacman-creator': 'https://www.museumofplay.org/games/pac-man/',
+  'sesame-premiere': 'https://sesameworkshop.org/about-us/news/five-things-you-may-not-know-about-sesame-street/',
+  'mario-famicom': 'https://www.nintendo.com/us/explore/characters/mario/history/',
+  'bluetooth-origin': 'https://www.bluetooth.com/about-us/Bluetooth-origin/',
+  'twinkie-origin': 'https://www.hostesscakes.com/our-story',
+  'seventh-stretch': 'https://www.mlb.com/news/words-you-ll-hear-at-every-baseball-game',
+  'bluetooth-acronym': 'https://www.bluetooth.com/about-us/Bluetooth-origin/',
+  'puck-man': 'https://www.computerhistory.org/revolution/computer-games/16/192/796',
+  'bluetooth-mark': 'https://www.bluetooth.com/about-us/Bluetooth-origin/',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -853,6 +877,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['doritos-debut', 'Doritos first went on sale in…', '1966', '1986', 0, 'Doritos’ official FAQ says 1966. The orange fingertips and the evidence trail have been with us ever since.', 'FOOD'],
   ['mouse-prototype', 'The first computer-mouse prototype at SRI was built by…', 'Bill English', 'Steve Jobs', 0, 'SRI credits Bill English with building the 1964 prototype from Engelbart’s design. The mouse launched a thousand cursors and at least a few desk crumbs.', 'TECHNOLOGY'],
   ['pacman-creator', 'Pac-Man, the 1980 arcade game', 'Created by Toru Iwatani', 'Created by Shigeru Miyamoto', 0, 'The Strong museum credits Toru Iwatani. Miyamoto later created plenty of icons, but this maze belongs to another legend.', 'GAMING'],
+  ['sesame-premiere', 'Sesame Street’s first episode aired in…', '1969', '1979', 0, 'Sesame Workshop dates the premiere to 1969. The neighborhood has outlasted several generations of children asking why the mailbox is singing.', 'TELEVISION'],
+  ['mario-famicom', 'Nintendo released Super Mario Bros. for the Famicom in…', '1985', '1995', 0, 'Nintendo’s timeline lists the Famicom release in 1985. It introduced an entire generation to pipes as a transportation strategy.', 'GAMING'],
+  ['bluetooth-origin', 'The “Bluetooth” name refers to…', 'King Harald Bluetooth', 'A short-range blue cable', 0, 'The Bluetooth SIG traces the name to King Harald Bluetooth, not a literal blue wire. The king connected kingdoms; the protocol connected your headphones to the wrong device.', 'TECHNOLOGY'],
+  ['twinkie-origin', 'Twinkies were created by James Dewar in…', '1930', '1950', 0, 'Hostess dates Twinkies to 1930. They entered lunchboxes before most lunchboxes had a snack budget.', 'FOOD'],
+  ['seventh-stretch', 'Baseball’s seventh-inning stretch takes place…', 'Between the top and bottom of inning seven', 'Between innings one and two', 0, 'MLB locates the stretch between the halves of the seventh. The audience gets a break; the pitcher gets to watch everyone do a synchronized warmup.', 'SPORTS'],
+  ['bluetooth-acronym', '“Bluetooth” expands to “Best Link To Other Users’ Tech.”', 'False: it is not an acronym', 'True: that is the official expansion', 0, 'The Bluetooth SIG says the word is a king’s nickname, not an acronym. A convincing backronym is still a backronym wearing a tie.', 'TECHNOLOGY'],
+  ['puck-man', 'The Japanese name on Pac-Man’s original arcade flyer', 'Puck Man', 'Puck Boy', 0, 'The Computer History Museum preserves a Japanese flyer using Puck Man. The familiar name came with the international release.', 'GAMING'],
+  ['bluetooth-mark', 'The runes in the Bluetooth logo represent…', 'The initials H and B', 'The numbers 2 and 4', 0, 'The Bluetooth SIG says the mark merges runes for Harald Bluetooth’s initials. The logo is a tiny history lesson pretending to be a wireless symbol.', 'POPULAR CULTURE'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
