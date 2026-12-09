@@ -65,6 +65,10 @@ export default defineNuxtConfig({
     public: {
       relayUrl: process.env.CLASP_RELAY_URL || 'wss://relay.clasp.to',
       baseUrl: process.env.PUBLIC_BASE_URL || '',
+      // True when the relay sits behind the authorization gateway (apps/relay-gateway):
+      // every socket then opens with a short-lived, room-scoped session token. Set at
+      // RUNTIME via NUXT_PUBLIC_RELAY_AUTH=1. Off = the open/public relay, as before.
+      relayAuth: process.env.CLASP_RELAY_AUTH === '1',
       // Origin of the self-hosted GoatCounter instance (e.g. https://stats.doot.games).
       // Empty = analytics off, so the tracking script is never loaded. Set at
       // RUNTIME via NUXT_PUBLIC_GOATCOUNTER_URL (Nuxt's public-runtimeConfig env

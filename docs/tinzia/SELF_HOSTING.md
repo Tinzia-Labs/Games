@@ -10,7 +10,8 @@ repository, not here.
 | --- | --- | --- | --- |
 | `caddy` | `caddy:2.11.9-alpine` | single HTTP origin | host `:80` only |
 | `app` | built from `docker/Dockerfile` | Nuxt/Nitro app, SQLite at `/app/.data/doot.sqlite` | internal `3000` |
-| `relay` | built from `docker/clasp-relay/` (upstream CLASP v4.3.1 commit `b4076b3`) | CLASP WebSocket relay | internal `7330` |
+| `relay` | built from `docker/clasp-relay/` (upstream CLASP v4.3.1 commit `b4076b3`) | CLASP WebSocket relay | internal `7330`, reachable only from `relay-gateway` |
+| `relay-gateway` | built from `docker/relay-gateway/` (`apps/relay-gateway`) | session tokens + per-frame authorization in front of the relay ([RELAY_SECURITY.md](RELAY_SECURITY.md)) | internal `7331` |
 | `garage` | `dxflrs/garage:v2.6.0` (digest-pinned) | S3: uploads, ephemeral blobs, DB backups | internal `3900`/`3902` |
 
 Routing (one origin, so presigned uploads need no CORS):
@@ -19,7 +20,8 @@ Routing (one origin, so presigned uploads need no CORS):
 - existing audio/video files (`*.mp3`, `*.ogg`, `*.wav`, …) → Caddy `file_server` from the
   checked-out `apps/web/public` (byte ranges / `206`, which Nitro does not do and iOS
   Safari needs for `<audio>`)
-- `/clasp` → relay (browser uses `ws://<host>/clasp`)
+- `/clasp`, `/clasp/auth/*` → relay-gateway (browser uses `ws://<host>/clasp`; the
+  gateway is the only route to the relay)
 - unsigned `GET/HEAD /doot/uploads/*` → Garage website endpoint (cover images only)
 - `/doot`, `/doot/*` → Garage S3 API (SigV4-signed requests only; blobs and backups stay private)
 - everything else → app
@@ -38,6 +40,8 @@ even when Caddy is unreachable; only presigned browser uploads use `SPACES_ENDPO
 ```
 app/doot.sqlite        accounts, saved games, decks, playlists (+ predeploy/ snapshots)
 garage/meta, data      object store (uploads/, ephemeral/, backups/db/)
+relay-gateway/         token key (`secret`, 0600, generated on first start) and the
+                       room/identity claim snapshot (`state.json`); no game state
 caddy/                 Caddy state
 ```
 

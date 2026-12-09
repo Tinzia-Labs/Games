@@ -16,8 +16,15 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 const props = defineProps<{ room: string }>()
 const runtime = useRuntimeConfig()
 
-const relay = createClaspRelay(runtime.public.relayUrl as string, { name: 'doot-audience' }, { assets: createEphemeralAssets(props.room) })
-const room = useDootRoom({ relay, room: props.room, role: 'audience', nameFilter: playerNameFilter })
+const gate = useRelayGate()
+const audienceId = newAudienceId(props.room)
+const auth = gate.enabled ? createSubjectAuth({ base: gate.base, room: props.room, role: 'audience', id: audienceId }) : null
+const relay = createClaspRelay(
+  runtime.public.relayUrl as string,
+  { name: 'doot-audience' },
+  { assets: createEphemeralAssets(props.room), token: auth ? () => auth.token() : undefined },
+)
+const room = useDootRoom({ relay, room: props.room, role: 'audience', audienceId, nameFilter: playerNameFilter })
 provideDootRoom(room)
 
 // Adopt the host's per-game theme once meta arrives (same as a player).

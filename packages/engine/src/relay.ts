@@ -110,6 +110,15 @@ export interface ClaspRelayOptions {
    * room. See {@link AssetTransport} and docs/ephemeral-blobs.md.
    */
   assets?: AssetTransport
+  /**
+   * Session-token source for a relay behind the authorization gateway
+   * (`apps/relay-gateway`). Called before EVERY connect and reconnect, so each socket
+   * opens with a fresh short-lived token; the token rides in the standard CLASP HELLO
+   * (`ConnectOptions.token`). Throw an error with `fatal: true` (e.g. the host revoked
+   * this identity) to stop reconnecting; any other error is retried with backoff.
+   * Absent = no token, exactly the previous behaviour (public / open relay).
+   */
+  token?: () => Promise<string | undefined>
 }
 
 /**
@@ -136,6 +145,7 @@ export function createClaspRelay(
   const maxMs = relayOptions.reconnectMaxMs ?? 15000
   const jitter = relayOptions.jitter ?? Math.random
   const assets = relayOptions.assets
+  const tokenSource = relayOptions.token
 
   interface Sub {
     pattern: string
@@ -235,7 +245,17 @@ export function createClaspRelay(
     } catch {
       /* discard the dead client */
     }
-    client = buildClient()
+    let token: string | undefined
+    try {
+      token = tokenSource ? await tokenSource() : undefined
+    } catch (error) {
+      reconnecting = false
+      for (const cb of errorCbs) cb(error)
+      if ((error as { fatal?: boolean } | null)?.fatal) closed = true
+      else scheduleRetry()
+      return
+    }
+    client = buildClient(token)
     try {
       await client.connect()
       if (closed) {
@@ -272,9 +292,9 @@ export function createClaspRelay(
     }, delay)
   }
 
-  function buildClient(): ClaspLike {
+  function buildClient(token?: string): ClaspLike {
     // reconnect:false — the supervisor here owns ALL reconnection.
-    const cl = make(url, { ...options, reconnect: false })
+    const cl = make(url, { ...options, reconnect: false, ...(token ? { token } : {}) })
     cl.onConnect(() => {
       everConnected = true
       attempt = 0
@@ -298,10 +318,24 @@ export function createClaspRelay(
     return cl
   }
 
-  client = buildClient()
+  // With a token source the real client can only be built once a token is in hand
+  // (connect), so until then subscriptions register on an inert placeholder and are
+  // re-bound to the real client after it connects.
+  client = tokenSource ? make(url, { ...options, reconnect: false }) : buildClient()
 
   return {
-    connect: () => client.connect(),
+    connect: async () => {
+      if (!tokenSource) return client.connect()
+      const token = await tokenSource()
+      try {
+        client.close()
+      } catch {
+        /* the placeholder (or a previous attempt) never opened */
+      }
+      client = buildClient(token)
+      await client.connect()
+      for (const s of subs) bind(s)
+    },
     on: (pattern, callback, opts) => {
       const s: Sub = { pattern, cb: callback, opts, live: null, seq: new Map() }
       subs.add(s)

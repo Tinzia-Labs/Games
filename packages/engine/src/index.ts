@@ -8,6 +8,7 @@
 export * from './types'
 export * from './addresses'
 export * from './identity'
+export * from './acl'
 export * from './state-machine'
 export * from './eligibility'
 export * from './blob'

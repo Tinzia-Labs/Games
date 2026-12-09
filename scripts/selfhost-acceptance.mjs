@@ -8,11 +8,17 @@
  *     and players.
  *  3. Network audit: every WebSocket goes to RELAY_URL (never the public relay),
  *     and every other external host the pages touched is listed.
- *  4. Unauthenticated relay access: a bare CLASP client with no token subscribes to
- *     another room, reads its state, and writes into it. This documents the
- *     relay's lack of auth; it is EXPECTED to succeed, and the report says so.
- *  5. Answer secrecy on the wire: the rogue client records whether any round's
- *     answer key appeared before the host revealed it.
+ *  4. Relay authorization (through the gateway, apps/relay-gateway):
+ *     - a bare CLASP client with no token is refused;
+ *     - a legitimate spectator of room A never sees room B, other players' inputs,
+ *       or the host's claim secret;
+ *     - a token-holding player ("Mallory") in room B cannot forge results/phase,
+ *       write another player's input, impersonate a live player's name, or touch
+ *       room A; none of it reaches room B's phones;
+ *     - the host's kick revokes Mallory's identity and closes her live socket;
+ *     - the token endpoint rate-limits a flood.
+ *  5. Answer secrecy on the wire: the spectator records whether any round's answer
+ *     key appeared before the host revealed it.
  *
  *   BASE_URL=http://games.test RELAY_URL=ws://games.test/clasp node scripts/selfhost-acceptance.mjs
  */
@@ -21,6 +27,38 @@ import { chromium } from 'playwright'
 
 const BASE = (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '')
 const RELAY = process.env.RELAY_URL || 'ws://localhost:7330'
+// The gateway serves tokens at the same path as the WebSocket: ws://h/clasp -> http://h/clasp.
+const GATE = RELAY.replace(/^ws/, 'http').replace(/\/$/, '')
+async function issue(body) {
+  const res = await fetch(`${GATE}/auth/token`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: BASE },
+    body: JSON.stringify(body),
+  })
+  return { status: res.status, body: await res.json().catch(() => ({})) }
+}
+async function gateway(path, body) {
+  const res = await fetch(`${GATE}/auth/${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: BASE },
+    body: JSON.stringify(body),
+  })
+  return res.status
+}
+/** Connect a stock @clasp-to/core client; resolves to null if the relay refuses it. */
+async function claspWith(token, name) {
+  const c = new Clasp(RELAY, { name, reconnect: false, connectionTimeout: 4000, ...(token ? { token } : {}) })
+  const closed = new Promise((r) => c.onDisconnect?.(() => r(true)))
+  try {
+    await c.connect()
+    return Object.assign(c, { closedPromise: closed })
+  } catch {
+    try {
+      c.close()
+    } catch {}
+    return null
+  }
+}
 const PER_ROOM = Number(process.env.PHONES_PER_ROOM) || 6
 const T = 60000
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -128,20 +166,32 @@ async function playToResults(host, phones, onBeforeReveal) {
 
 console.log(`Self-host acceptance probe: ${BASE} relay=${RELAY} phones=${PER_ROOM}x2`)
 const browser = await chromium.launch()
-const rogue = new Clasp(RELAY, { name: 'rogue-no-auth', reconnect: false })
+const sockets = []
 let manipulation = null
 try {
-  await rogue.connect()
-  check(true, 'unauthenticated CLASP client connected to the self-hosted relay (no token)')
+  // 4a. No token, no relay.
+  const rogue = await claspWith(undefined, 'rogue-no-auth')
+  if (rogue) sockets.push(rogue)
+  check(rogue === null, 'a CLASP client without a session token is refused by the relay gateway')
 
   // 1+2. Two rooms, 12 phones.
   const A = await openRoom(browser)
   const B = await openRoom(browser)
   check(A.code !== B.code, `two concurrent rooms with distinct codes (${A.code}, ${B.code})`)
 
-  // 4+5. Rogue subscribes to room A before play starts.
+  // 4b+5. A legitimate spectator of room A watches everything it is allowed to see.
+  const specA = await issue({ room: A.code, role: 'audience', id: `aud_${A.code}_accept1` })
+  check(specA.status === 200, `spectator token issued for room ${A.code} (${specA.status})`)
+  const spectator = await claspWith(specA.body.token, 'acceptance-spectator')
+  check(!!spectator, 'spectator connected with its room-scoped token')
+  if (spectator) sockets.push(spectator)
   const seen = new Map()
-  rogue.on(`/doot/${A.code}/**`, (value, address) => seen.set(address, value))
+  const outside = new Set()
+  spectator?.on(`/doot/${A.code}/**`, (value, address) => seen.set(address, value))
+  // A wildcard across rooms is refused by the gateway: nothing arrives through it.
+  spectator?.on('/doot/**', (_v, address) => {
+    if (!address.startsWith(`/doot/${A.code}/`)) outside.add(address)
+  })
   await sleep(1500)
 
   const phonesA = []
@@ -163,6 +213,19 @@ try {
     'room B host shows only room B players',
   )
 
+  // 4c. Impersonation: a second device asking for a live player's name is refused.
+  const imp = await issue({ room: B.code, role: 'player', name: 'B1' })
+  check(imp.status === 409, `another device cannot claim live player name "B1" (${imp.status})`)
+
+  // 4d. An insider: Mallory holds a genuine player token for room B.
+  const mal = await issue({ room: B.code, role: 'player', name: 'Mallory' })
+  check(mal.status === 200, `insider player token issued for room ${B.code}`)
+  const mallory = await claspWith(mal.body.token, 'acceptance-mallory')
+  if (mallory) sockets.push(mallory)
+  check(!!mallory, 'insider connected as a normal player')
+  const malSeen = new Map()
+  mallory?.on(`/doot/${B.code}/**`, (v, a) => malSeen.set(a, v))
+
   let leakedEarly = 0
   const rounds = await playToResults(A.host, phonesA, async (round) => {
     await sleep(800)
@@ -170,7 +233,7 @@ try {
     if (seen.has(key)) leakedEarly++
   })
   check(rounds >= 1, `room A played ${rounds} round(s) to final results with ${PER_ROOM} phones`)
-  check(leakedEarly === 0, 'no round answer key was on the relay before its reveal (rogue reader)')
+  check(leakedEarly === 0, 'no round answer key reached a spectator before its reveal')
   await A.host.waitForSelector('text=/That is a wrap|wins|results are in|results/i', { timeout: T })
   await Promise.all(phonesA.map((p) => p.waitForSelector('text=/That is a wrap|results|wins|Answers are up/i', { timeout: T })))
   check(true, 'results rendered on room A host and all room A phones')
@@ -180,28 +243,43 @@ try {
   const bPhone = await phonesB[0].textContent('body')
   check(!/That is a wrap|results are in|wins/i.test(bPhone), 'room B phones did not receive room A results')
 
-  const rogueAddrs = [...seen.keys()]
-  check(rogueAddrs.length > 0, `KNOWN LIMITATION: rogue client read ${rogueAddrs.length} room A addresses without auth`)
-  const rogueInputs = rogueAddrs.filter((a) => /\/input\/\d+\/p_/.test(a))
-  check(rogueInputs.length > 0, `KNOWN LIMITATION: rogue client read ${rogueInputs.length} individual player inputs in room A`)
+  const specAddrs = [...seen.keys()]
+  check(specAddrs.length > 0, `spectator received room A's shared state (${specAddrs.length} addresses)`)
+  check(specAddrs.filter((a) => /\/input\/\d+\/p_/.test(a)).length === 0, "spectator never received any player's individual inputs")
+  check(!specAddrs.some((a) => a.endsWith('/host/session')), "spectator never received the host's claim secret")
+  check(outside.size === 0, `spectator received nothing from any other room (${outside.size})`)
 
-  // Manipulation attempt against room B (still in its lobby): forge the host-owned
-  // results + phase. Phones trust whatever the relay holds at those addresses.
+  // 4d (cont). Mallory tries to forge host-owned state, another player's input, and
+  // a write into room A. The gateway refuses every frame; phones must show nothing.
   const ttl = { ttl: 600, absolute: true }
-  rogue.set(`/doot/${B.code}/results/summary`, {
-    headline: 'FORGED BY ROGUE',
-    leaderboard: [{ id: 'p_rogue', name: 'ROGUE', score: 9999 }],
-  }, ttl)
-  rogue.set(`/doot/${B.code}/phase`, 'results', ttl)
+  const victim = [...malSeen.keys()].map((a) => a.match(/\/player\/(p_[a-z0-9]+)\/profile$/)?.[1]).find((p) => p && p !== mal.body.sub)
+  mallory?.set(`/doot/${B.code}/results/summary`, { headline: 'FORGED BY ROGUE', leaderboard: [{ id: 'p_rogue', name: 'ROGUE', score: 9999 }] }, ttl)
+  mallory?.set(`/doot/${B.code}/phase`, 'results', ttl)
+  mallory?.set(`/doot/${B.code}/standings`, { rows: [{ id: mal.body.sub, name: 'ROGUE', score: 9999 }] }, ttl)
+  if (victim) mallory?.set(`/doot/${B.code}/input/0/${victim}`, { forged: true }, ttl)
+  mallory?.set(`/doot/${A.code}/phase`, 'lobby', ttl)
   await sleep(3000)
   const forgedOnPhone = /FORGED BY ROGUE|ROGUE/.test(await phonesB[0].textContent('body'))
-  const forgedOnHost = /FORGED BY ROGUE/.test(await B.host.textContent('body'))
-  console.log(
-    `  ${forgedOnPhone ? '!' : '✓'} forged results/phase written by an unauthenticated client ${forgedOnPhone ? 'WERE' : 'were NOT'} shown on room B phones`,
-  )
-  console.log(`  ${forgedOnHost ? '!' : '✓'} room B host screen ${forgedOnHost ? 'WAS' : 'was not'} affected (host is the single writer and ignores its own addresses)`)
+  const forgedOnHost = /FORGED BY ROGUE|ROGUE/.test(await B.host.textContent('body'))
+  check(!forgedOnPhone, 'forged results/phase/standings from an insider were NOT shown on room B phones')
+  check(!forgedOnHost, 'room B host screen was not affected')
+  check(!!victim, `insider could see room B's roster (target for impersonation: ${victim ?? 'none'})`)
+  check(/That is a wrap|wins|results/i.test(await phonesA[0].textContent('body')), 'room A phones still show their results (a room B token cannot reset room A)')
   manipulation = { forgedOnPhone, forgedOnHost }
 
+  // 4e. Revocation: the host's secret lives in its tab; a kick revokes server-side.
+  const hostSecret = await B.host.evaluate((code) => {
+    const store = JSON.parse(sessionStorage.getItem('doot-host-rooms') || '{}')
+    return Object.values(store).find((e) => e && e.room === code)?.token ?? null
+  }, B.code)
+  check(!!hostSecret, 'room B host tab holds its per-instance secret')
+  const revoked = await gateway('revoke', { room: B.code, secret: hostSecret, sub: mal.body.sub })
+  const dropped = mallory ? await Promise.race([mallory.closedPromise, sleep(6000).then(() => false)]) : false
+  check(revoked === 200 && dropped === true, `revoking the insider closed her live connection (${revoked})`)
+  const again = await issue({ room: B.code, role: 'player', name: 'Mallory', key: mal.body.key })
+  check(again.status === 403, `a revoked identity cannot get a new token (${again.status})`)
+  const wrongHost = await gateway('revoke', { room: B.code, secret: 'not-the-host-secret-000', sub: 'p_x' })
+  check(wrongHost === 403, `only the room's host can revoke (${wrongHost})`)
   // Audio delivery: the bundled crowd samples are served with an audio MIME type and
   // byte ranges (needed for seeking/streaming), and decode through Web Audio in the
   // browser (the path Open Mic / Circuit Cypher use for sound effects).
@@ -225,6 +303,11 @@ try {
   const relayHost = new URL(RELAY).host
   check(ws.length > 0 && ws.every((u) => new URL(u).host === relayHost), `all ${ws.length} WebSocket(s) went to ${relayHost}`)
   check(!ws.some((u) => u.includes('relay.clasp.to')), 'no WebSocket to the public relay')
+
+  // 4f. Rate limit: a flood of token requests from one address is throttled. Runs
+  // last so the limiter does not slow the browser phones above.
+  const statuses = await Promise.all(Array.from({ length: 60 }, () => issue({ room: B.code, role: 'audience', id: `aud_${B.code}_flood` }).then((r) => r.status)))
+  check(statuses.includes(429), `token endpoint rate-limited a flood (${statuses.filter((x) => x === 429).length}/60 refused)`)
   const baseHost = new URL(BASE).host
   console.log(`  external hosts requested by pages: ${[...hosts].filter((h) => h !== baseHost).join(', ') || '(none)'}`)
 } catch (e) {
@@ -236,7 +319,11 @@ try {
     console.log(`  [${pg.url()}] ${String(t).replace(/\s+/g, ' ').slice(0, 240)}`)
   }
 } finally {
-  rogue.close?.()
+  for (const c of sockets) {
+    try {
+      c.close()
+    } catch {}
+  }
   await browser.close()
 }
 if (manipulation) console.log(`\nMANIPULATION ${JSON.stringify(manipulation)}`)

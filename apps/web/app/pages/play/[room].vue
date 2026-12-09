@@ -49,14 +49,38 @@ function onWatch() {
 // derived from room + name, so two phones under one name collide onto a single
 // identity, so we warn the second person. (2) Is the room at the host's player
 // cap? If so, turn a NEW player away (a reconnecting name still gets in).
+//
+// On a gated relay (authorization gateway) the name check is AUTHORITATIVE: the gateway
+// binds a name to the first device that claims it, so the claim happens here, before
+// joining. A name held by another live device is refused outright (no "it's me" bypass:
+// that would be impersonation); this device's key is kept, so PlayerRoom reconnects as
+// the same identity. The probe connection then reuses that player token.
+const gate = useRelayGate()
 async function probeName(
   code: string,
   playerName: string,
-): Promise<{ present: boolean; full: boolean }> {
+): Promise<{ present: boolean; full: boolean; locked?: boolean; message?: string }> {
   const fallback = { present: false, full: false }
   let relay: ReturnType<typeof createClaspRelay> | null = null
+  let token: (() => Promise<string>) | undefined
+  if (gate.enabled) {
+    const auth = createSubjectAuth({ base: gate.base, room: code, role: 'player', name: playerName })
+    try {
+      const first = await auth.token()
+      // Reuse the token just issued for the probe's own connect, then fetch fresh ones.
+      let pending: string | undefined = first
+      token = () => {
+        const t = pending
+        pending = undefined
+        return t ? Promise.resolve(t) : auth.token()
+      }
+    } catch (e) {
+      if (e instanceof RelayAuthError && e.fatal) return { present: false, full: false, locked: true, message: e.message }
+      return fallback // gateway hiccup: let PlayerRoom retry and report
+    }
+  }
   try {
-    relay = createClaspRelay(runtime.public.relayUrl as string, { name: 'doot-probe' })
+    relay = createClaspRelay(runtime.public.relayUrl as string, { name: 'doot-probe' }, { token })
     const r = relay
     const check = (async () => {
       await r.connect()
@@ -72,8 +96,10 @@ async function probeName(
       const cap = (meta as { playerCap?: number | null } | undefined)?.playerCap ?? 0
       // Only count the roster when there's a cap to enforce (keeps uncapped joins snappy).
       const count = cap > 0 ? await RoomRuntime.probeLiveCount(r, code, Date.now) : 0
-      const full = cap > 0 && count >= cap && !presence.present
-      return { present: presence.present, full }
+      // Gated: the claim above already settled who owns the name.
+      const present = gate.enabled ? false : presence.present
+      const full = cap > 0 && count >= cap && !present
+      return { present, full }
     })().catch(() => fallback)
     const timeout = new Promise<{ present: boolean; full: boolean }>((resolve) =>
       setTimeout(() => resolve(fallback), 3000),

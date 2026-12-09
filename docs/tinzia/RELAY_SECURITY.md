@@ -1,93 +1,188 @@
-# CLASP relay security model and limitations
+# CLASP relay security model
 
-Status: **the relay must stay on a private, trusted network.** Do not publish
-`/clasp` (or the whole Games origin) to the internet, or to a network with untrusted
-devices, until the issues below are addressed. This was measured on the self-hosted
-stack (`scripts/selfhost-acceptance.mjs`), not inferred.
+Status: **live play is authorized server-side.** Every relay connection goes through
+the application-owned authorization gateway (`apps/relay-gateway`), which issues
+short-lived, room-scoped session tokens and checks every frame in both directions.
+The CLASP relay itself (upstream lumencanvas/clasp v4.3.1, commit `b4076b3`) is
+unmodified and reachable only from the gateway on the private container network.
 
-## How live play works
+The deployment is still **private-LAN only**. Nothing in this change exposes Games
+publicly; see "Remaining limits" before considering that.
 
-All in-progress game state lives on the CLASP relay (`docker/clasp-relay`, upstream
-lumencanvas/clasp v4.3.1, unmodified). The relay is plain publish/subscribe: it
-stores the latest value per address (with a TTL) and fans it out to subscribers. It
-knows nothing about games, rooms, hosts or players.
+## 1. What native CLASP v4.3.1 offers (evaluated 2026-12-08)
 
-Room state sits under `/doot/<ROOM>/...` (`packages/engine/src/addresses.ts`):
+Source read at the pinned commit (`deploy/relay/src/{server,config,auth}.rs`,
+`crates/clasp-router/src/handlers/*.rs`, `crates/clasp-caps`).
 
-| Writer (by convention) | Addresses |
-| --- | --- |
-| Host | `meta`, `config`, `phase`, `round/*`, `round/<i>/answer`, `roster`, `standings`, `results/summary`, `host/session` |
-| Each player | `input/<i>/<pid>`, `player/<pid>/profile`, `player/<pid>/ping`, `player/<pid>/team` |
-| Audience | `audience/<id>/ping`, `avote/<i>/<id>` |
+| Capability | At v4.3.1 | Notes |
+| --- | --- | --- |
+| Connection auth | Yes, but only with `--auth-port` | Turns on `SecurityMode::Authenticated`; HELLO must carry a token |
+| CPSK tokens (`cpsk_…`) | Yes | Issued by the relay's own HTTP API (`/auth/register`, `/auth/login`, `/auth/guest`) with scopes from **fixed templates** (`{userId}` substitution only). An app cannot mint a token scoped to `/doot/<ROOM>/input/*/<pid>` |
+| Capability tokens (`cap_…`, Ed25519, offline-issued) | Only in a non-default build (`--features caps`) | Would allow app-minted, room-scoped scopes |
+| Write scope checks | Yes | SET / PUBLISH / BUNDLE checked against `write:` scopes |
+| Read scope checks | Partial | SUBSCRIBE, GET and REPLAY are checked. **The snapshot sent right after WELCOME is the full relay state for every room, filtered only by an optional app-config snapshot filter, never by the session's read scopes** (`handlers/hello.rs`) |
+| Snapshot filter rules | Yes (`--app-config`) | Path / owner-by-*relay-session-id* rules; cannot express "this token's room" |
+| Token expiry | At HELLO only | An open session is never re-checked; an expired or revoked token keeps its socket |
+| Revocation | None for capability tokens; CPSK registry only (no effect on open sessions) | |
+| Rate limiting | 30 msg/s per session, hard-coded, only in authenticated mode | Not configurable from the CLI |
+| Identity binding (player ↔ name) | None | Application concern |
 
-"By convention" is the key point: **the relay enforces none of this.** Connections
-are unauthenticated (no token), and there are no per-address ACLs. The application
-protects play only through:
+**Conclusion.** Native authorization cannot meet the requirements without forking:
+the post-WELCOME full-state snapshot leaks every room to every authenticated client,
+open sessions outlive token expiry and revocation, and app-minted room-scoped tokens
+need a non-default build. Per the remediation brief, the alternative evaluated and
+built is an **application-owned authorization gateway** in front of an unmodified
+relay, rather than a CLASP fork.
 
-- **Unguessable-enough room codes:** 4 characters from a 32-symbol alphabet, about
-  1M codes. This deters typos, not enumeration. A client can subscribe to `/doot/**`
-  and see every room at once.
-- **Host single-writer discipline:** the host never subscribes to its own
-  authoritative addresses, so the host screen cannot be steered by a forged value.
-- **Answer withholding:** each round's answer key is published only at reveal.
-- **Derived identity:** `pid = p_<hash(room + name)>`, so anyone who knows the room
-  and a player's display name can compute that player's id.
+## 2. Architecture
 
-## Measured on this deployment (2026-12-08)
+```
+phone / TV / host browser
+   │  ws://<host>/clasp           (CLASP frames, token in HELLO)
+   │  POST /clasp/auth/token      (session tokens)
+   ▼
+ Caddy ──▶ relay-gateway:7331 ──▶ relay:7330   (private network; never routed by Caddy)
+```
 
-An unauthenticated client (plain `@clasp-to/core`, no token) on the same network as
-the relay:
+- **Upstream compatibility.** Browsers use the stock `@clasp-to/core` 4.3.2 client
+  and pass the token with the standard `ConnectOptions.token` (CLASP HELLO). The
+  gateway strips the token and opens an ordinary open-mode session upstream, so the
+  relay binary, its flags and its protocol are untouched. Deployments without the
+  gateway (`NUXT_PUBLIC_RELAY_AUTH` unset, e.g. the public relay) behave exactly as before.
+- **Policy in one place.** The per-role permissions live in the engine next to the
+  address scheme they describe (`packages/engine/src/acl.ts`), so an address change and
+  its permission change are made and tested together.
 
-| Check | Result |
-| --- | --- |
-| Connect without credentials | **Allowed** |
-| Read another room's full state (68 addresses in one VoteBox game) | **Allowed** |
-| Read every player's individual answers/ratings (36 inputs) | **Allowed** |
-| See a round's answer key before the host revealed it | **Not possible:** none appeared before reveal in 6 rounds |
-| Forge `results/summary` + `phase` in another room | **Shown on that room's phones** (fake winner "ROGUE", 9999 pts) |
-| Forged values changed the host / big screen | **No:** the host is the single writer and ignores its own addresses |
-| Cross-room leakage through the normal app (two rooms, 12 phones) | **None:** each host and phone only showed its own room |
+## 3. Tokens, identities and sessions
 
-Not individually exercised, but follows directly from the address scheme and the
-missing ACLs: forging another player's input (their `pid` is computable from room +
-name), inflating the roster with fake pings, overwriting round content, kicking
-players by spoofing host-session values, and flooding the relay (only
-`--max-sessions=500` bounds connections; there is no per-client rate limit).
+`POST /clasp/auth/token` with `{ room, role, … }` returns
+`{ token, exp, sub, key? }`. Tokens are `dgt1.<claims>.<HMAC-SHA256>` with
+`{ room, role, sub, gen, iat, exp, jti }`, valid **120 s** — long enough to open a
+socket. The engine fetches a fresh one before every connect and reconnect.
 
-## What this means for family game nights
+| Role | Request | Identity rule |
+| --- | --- | --- |
+| host | `secret` (the host tab's per-instance token from `useHostSession`) | The first secret to claim a room code owns it. Another secret gets `409 room-taken`; a brand-new host moves to a fresh code automatically |
+| player | `name` (+ `key` on reconnect) | `pid = p_<hash(room+name)>` as before. The first device gets a random **device key**; later requests for that name must present it. While the holder is connected, or within 5 minutes of it leaving (`RECLAIM_IDLE_SEC`), anyone else gets `409` (no QR-code account needed, but no impersonation either). After that grace period the name may move to a new device, and every token issued to the old holder dies (claim generation bump) |
+| audience | `id` (`aud_<ROOM>_<random>`) | Same device-key rule; at most 300 audience + display ids per room |
+| display | `id` | Same; read-only role used by the TV/watch screen |
 
-On a home LAN where every device belongs to the household or a guest, the realistic
-risk is a guest's device misbehaving, not a targeted attacker. The impact is limited
-to live, ephemeral play: wrong scores or results on phones for that game. The
-relay cannot reach accounts, saved games or the database; those are behind the app
-with better-auth sessions. Guests need no account to play.
+The host's secret is never readable by other roles (the gateway filters
+`/doot/<ROOM>/host/session` out for non-hosts).
 
-Accepted for Phase 1 because:
+Unused claims do not pile up: a room code whose host never opened a connection is
+released after 10 minutes, and an identity that was issued a token but never connected
+after 5 minutes. A claimed, used room lives until it is closed or 8 h idle.
 
-- The stack listens only on the LAN (`192.168.1.91`), behind Caddy, with an optional
-  source allowlist (`GAMES_ALLOW_FROM`).
-- The relay port `7330` is never published; it is reachable only through Caddy's
-  `/clasp` route on the same origin.
+**On-screen names.** A player may write only its own `player/<pid>/profile`, and the
+host ignores a profile whose `name` does not hash to that pid, so nobody can appear on
+the TV, roster or results under another player's name.
 
-## Not acceptable for
+**Sessions.** A connection lives while its claim stays valid: the gateway re-checks
+every open socket every 2 s and closes it when the identity is revoked or taken over,
+when the room is closed, or after **12 h** (the client then reconnects with a new token).
 
-- Internet exposure, or a public `games.tinzia.com` that proxies `/clasp`.
-- Untrusted shared networks (guest Wi-Fi with strangers, events, classrooms).
-- Anything where scores matter (prizes, wagers).
+**Revocation.** The host's kick (`RoomRuntime.kickPlayer`) also calls
+`POST /clasp/auth/revoke`: the player's socket is closed immediately and the name cannot
+be re-claimed until the host restores it. `POST /clasp/auth/close` ends a whole room.
 
-## Options before any wider exposure (to be evaluated, not started)
+The gateway keeps only hashes of host secrets and device keys. Its HMAC key
+(generated on first start, mode 0600) and a small claim snapshot live in
+`$GAMES_DATA_DIR/relay-gateway/`, so a gateway restart neither invalidates live rooms
+nor hands a held name to someone else. No game state is stored there; the app database
+is not involved.
 
-1. **Relay auth tokens:** check what connection auth and scoped permissions the
-   CLASP relay offers at the pinned version (not yet evaluated here). Issue short-lived, room-scoped tokens from the app (host token: write
-   host addresses; player token: write only `input/*/<own pid>` and own profile/ping).
-   This needs engine changes plus relay configuration.
-2. **Host-validated results:** phones would trust only values signed by the host
-   (an HMAC with a per-room key handed out at join). This stops forged
-   results/phase/standings even without relay ACLs.
-3. **Network isolation:** keep `/clasp` on the LAN even if the web UI is ever
-   published; terminate external access at an authenticating proxy (for example
-   Authentik). Guests would then need an identity, which conflicts with
-   "join by QR, no account".
-4. **Rate limiting** per client at Caddy for `/clasp` upgrades.
+## 4. Permissions (enforced per frame)
 
-The relay's own `/healthz` (port 7360) is internal to the container network.
+Client → relay: each WebSocket message must be exactly one CLASP frame in the binary
+encoding (no trailing bytes, no legacy msgpack payload), so the bytes forwarded are the
+bytes that were checked. SET/PUBLISH need write permission; SUBSCRIBE must stay inside the
+token's room (literal room segment, whole-segment wildcards only); GET needs read
+permission; BUNDLE may carry only permitted SET/PUBLISH; locks are host-only; QUERY,
+ANNOUNCE and a second HELLO are refused. Relay → client: every SET/PUBLISH/SNAPSHOT
+entry is filtered by read permission (this is what removes the full-state snapshot leak).
+
+| Role | May write | May read |
+| --- | --- | --- |
+| host | everything in its room | everything in its room |
+| player | `input/<i>/<own pid>`, `player/<own pid>/{profile,ping,team}`, `control/command` (host still validates the driver), `x/…` keys whose author segment is its own pid (not host-assigned `seat`/`tele`/`assign`), signalling for its **own** stream-viewer ids | shared room state; its own inputs and secret per-player content; **not** other players' inputs, other players' pid-keyed `x/…` channels, or `host/session` |
+| audience | `audience/<own id>/ping`, `avote/<i>/<own id>`, signalling for its own stream-viewer ids | shared room state and its own votes |
+| display | `audience/<own id>/ping`, signalling for its own stream-viewer ids | shared room state |
+
+Nobody but the host can write `meta`, `config`, `phase`, `round/**` (content, answers,
+reveals), `roster`, `standings`, `results/**`, `host/**` or `control/driver`.
+
+Stream viewer ids are `v_<own subject>_<nonce>` (`viewerIdFor` in `acl.ts`). A viewer
+may write `x/rtc/hello/<v>`, `x/rtc/<v>/answer` and `x/rtc/<v>/ice-view` only for an id
+that names itself, so it cannot inject a forged WebRTC answer into another viewer's
+(e.g. the TV's) stream. The offer and host ICE stay host-only.
+
+## 5. Rate limits
+
+| Limit | Default | Setting |
+| --- | --- | --- |
+| Token / revoke requests per client address | burst 30, then 1/s | `TOKEN_BURST`, `TOKEN_RATE` |
+| New room codes claimed per client address | burst 5, then 60/hour | `NEW_ROOMS_PER_HOUR` |
+| New WebSockets per client address | burst 40, then 2/s | `CONNECT_BURST`, `CONNECT_RATE` |
+| Open WebSockets per client address | 64 | `MAX_CONN_PER_IP` |
+| Open WebSockets overall | 450 (each opens one relay session; stays below the relay's 500 so the gateway, not the relay, refuses first) | `MAX_CONN` |
+| Open WebSockets per room | 300 | `MAX_CONN_PER_ROOM` |
+| Audience + display identities per room | 300 | `MAX_VIEWERS_PER_ROOM` |
+| Messages per connection | burst 240, then 60/s (host ×5); refused frames answered with `ERROR 429`, socket closed after 50 refusals | gateway |
+| Frame size | 65,547 bytes, the largest well-formed CLASP frame (larger values go through the ephemeral blob store, threshold 58 KB); at most 256 KB queued while a relay session opens | gateway |
+| Token request body | 8 KB at Caddy, 4 KB at the gateway | |
+| Relay sessions overall | 500 | relay `--max-sessions` |
+
+Client addresses come from `X-Forwarded-For` as set by Caddy (`TRUST_PROXY=1`).
+IPv6 clients are counted per /64. On the private LAN every phone has its own address;
+behind one shared NAT (a venue network on a future public deployment) raise the
+per-address limits, or a large crowd will be refused.
+
+## 6. Verification
+
+- `apps/relay-gateway/src/gateway.test.ts` (31 tests): real sockets through the gateway
+  to an in-process relay that, like v4.3.1, sends its whole state on connect. Covers
+  missing/forged/expired tokens, session lifetime, room claims, impersonation and
+  takeover, cross-room snapshot leak, cross-room subscribe/get/set, forged
+  phase/results/standings/answers/roster/other-player input, bundles, locks, QUERY,
+  audience/display vote rules, other players' answers and the host secret never
+  delivered, revocation and room close, token/message/connection rate limits, and the
+  stock `@clasp-to/core` client with and without a token; plus the review hardening:
+  new-room claim limit, overall and per-room connection caps, spectator-id cap,
+  expiry of unused rooms and identities, IPv6 /64 grouping, and refusal of frames
+  with trailing bytes or msgpack payloads.
+- `packages/engine/src/room.test.ts`: a profile under another player's name is ignored.
+- `packages/engine/src/acl.test.ts`: the policy table above, role by role.
+- `packages/engine/src/relay.test.ts`: a fresh token per connect/reconnect; fatal
+  token errors (revoked, name taken) stop reconnecting.
+- `apps/web/app/utils/relayAuth.test.ts`: host code moves, device-key persistence
+  (including blocked storage), error classification.
+- `scripts/selfhost-acceptance.mjs` against a running stack: section 4 now asserts the
+  attacks are **refused** (no-token client, cross-room spectator, insider forgery,
+  impersonation, live revocation, token flood).
+
+## 7. Remaining limits
+
+- **Not reviewed for internet exposure.** Before any public hostname: TLS at the
+  Homelab ingress (`wss://`), a second review of the gateway, and load testing at the
+  rate limits above. Keep `GAMES_ALLOW_FROM` for LAN-only access meanwhile.
+- **Room codes are still 4 characters.** Anyone who knows (or guesses) a live code can
+  join as a player, spectator or display, exactly like the QR flow intends. They cannot
+  act as anyone else in it, read another room, or change host-owned state.
+- **Name grace period.** A player whose phone has been disconnected for more than
+  5 minutes can lose their name to another device that types it (they then join under another
+  name). A player who reloads in a browser that blocks storage reconnects only after
+  the grace period (shorten `RECLAIM_IDLE_SEC` if that matters more than
+  takeover risk at your events); the CLAUDE.md "reconnect is free" invariant now reads "reconnect
+  is free for the same device".
+- **Content inside permitted writes is not validated** (e.g. a player's own input can
+  carry any JSON). Which player wrote it, and into which room, is enforced; what the
+  host does with an odd value is up to the game's own validation.
+- **Join point.** A player's `joinedAtIndex` (first round it may act on) comes from
+  its own profile; a modified client can claim an earlier one and act on rounds it
+  joined after. Which player acted is still enforced.
+- **Kick state on host reload.** The host's kick list is in memory, while the gateway's
+  revocation persists; after a host reload a kicked player stays blocked but no longer
+  appears in the kick list. Restore is then by closing and reopening the room.
+- The ephemeral blob endpoint (`/api/rooms/<code>/blobs`, the app) is not covered by the
+  gateway; it accepts uploads for any room code, size-limited at Caddy.
