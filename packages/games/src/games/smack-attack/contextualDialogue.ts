@@ -37,6 +37,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('all-incorrect', 8, 'The board says no. The board has asked me to say it more gently.'),
     line('all-incorrect', 9, 'Not one of you found the answer. A group project with no surviving group.'),
     line('all-incorrect', 10, 'The whole room missed. On the bright side, nobody has to carry the team.'),
+    line('all-incorrect', 11, 'Every answer missed. The wrong-answer consensus is the strongest thing in this room.'),
   ],
   'only-one-correct': [
     line('only-one-correct', 1, 'One person got it. The rest of you may now form a study group.'),
@@ -103,6 +104,8 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('tie', 7, 'The leaders are tied. Mack has ordered one trophy and a very sharp marker.'),
     line('tie', 8, 'Nobody has the lead. Everyone has an opinion about why.'),
     line('tie', 9, 'A tie at the top. Nobody gets bragging rights; everybody gets an acceptance speech.'),
+    line('tie', 10, 'The scores are level. Please settle the tie with trivia, not a dramatic stare-down.'),
+    line('tie', 11, 'Nobody is ahead. The trophy has started looking for a second job.'),
   ],
   comeback: [
     line('comeback', 1, 'That is a comeback. The scoreboard has asked for a moment alone.'),
@@ -113,6 +116,8 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('comeback', 6, 'A late surge! The scoreboard is trying to act like it saw this coming.'),
     line('comeback', 7, 'You have returned from the dead zone. The scoreboard is updating its obituary.'),
     line('comeback', 8, 'That comeback has momentum. Mack is looking for the emergency brakes.'),
+    line('comeback', 9, 'You were buried in the standings and now you are a problem. A delightful problem.'),
+    line('comeback', 10, 'The deficit is gone. The leader has just discovered their chair has no armrests.'),
   ],
   'successful-sabotage': [
     line('successful-sabotage', 1, 'The target got it right. The giant hand has been politely returned to sender.'),
@@ -135,6 +140,8 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('failed-sabotage', 7, 'The sabotage worked. Two players are reviewing their friendship agreement.'),
     line('failed-sabotage', 8, 'The target missed, the points moved, and the hand wants a performance bonus.'),
     line('failed-sabotage', 9, 'That wrong answer cost points and trust. The hand accepts neither as a tip.'),
+    line('failed-sabotage', 10, 'The hand landed, the answer did not. The attacker is now sponsoring the target’s comeback.'),
+    line('failed-sabotage', 11, 'Sabotage secured the points. The friendship survey will be conducted later.'),
   ],
   'close-finish': [
     line('close-finish', 1, 'That final score is close enough to need a photo finish.'),
