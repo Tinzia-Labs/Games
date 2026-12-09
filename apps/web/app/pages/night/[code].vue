@@ -212,7 +212,7 @@ onBeforeUnmount(() => { if (pollTimer) clearTimeout(pollTimer); if (heartbeatTim
                 </ol>
                 <p class="review-explanation">{{ round.explanation }}</p>
                 <div class="review-player-answers">
-                  <div v-for="player in snapshot.players.filter(p => p.role === 'player')" :key="player.id" :class="{ 'review-player-correct': round.answers[player.id]?.correct, 'review-player-wrong': round.answers[player.id] && !round.answers[player.id].correct }">
+                  <div v-for="player in snapshot.players.filter(p => p.role === 'player')" :key="player.id" :class="{ 'review-player-correct': round.answers[player.id]?.correct, 'review-player-wrong': round.answers[player.id] && !round.answers[player.id]?.correct }">
                     <b>{{ player.name }}</b>
                     <span v-if="round.answers[player.id]">{{ round.choices[round.answers[player.id]!.choice] }}</span>
                     <span v-else class="review-no-answer">No answer</span>
