@@ -43,8 +43,8 @@ const HOST_ONLY_X_FIRST = new Set(['seat', 'tele', 'assign'])
  *  stream source's, i.e. host-only). */
 const VIEWER_RTC_LEAF = new Set(['answer', 'ice-view'])
 
-/** A stream viewer id, generated per viewer by the games' `stream.ts`. */
-const VIEWER_ID = /^v[a-z0-9]{1,16}$/
+/** The per-viewer nonce in a stream viewer id (see {@link viewerIdFor}). */
+const VIEWER_NONCE = /^[a-z0-9]{1,12}$/
 /** A player id, `p_<hash>` (see identity.playerId). */
 const PLAYER_ID = /^p_[a-z0-9]{2,32}$/
 /** An audience / display id, `aud_<ROOM>_<random>`. */
@@ -86,16 +86,31 @@ export function splitRoomAddress(address: string): { room: string; rest: string[
 
 /** True when a viewer-owned WebRTC signalling key (`rtc/hello/<v>`, `rtc/<v>/answer`,
  *  `rtc/<v>/ice-view`) — any non-host role that can watch a stream may write these. */
-function isViewerRtcWrite(x: string[]): boolean {
+function isViewerRtcWrite(x: string[], sub: string): boolean {
   if (x[0] !== 'rtc' || x.length !== 3) return false
-  if (x[1] === 'hello') return VIEWER_ID.test(x[2] ?? '')
-  return VIEWER_ID.test(x[1] ?? '') && VIEWER_RTC_LEAF.has(x[2] ?? '')
+  if (x[1] === 'hello') return isOwnViewerId(x[2] ?? '', sub)
+  return isOwnViewerId(x[1] ?? '', sub) && VIEWER_RTC_LEAF.has(x[2] ?? '')
+}
+
+/**
+ * A stream viewer id: `v_<subject>_<nonce>`. It names the connection that owns it, so
+ * the gateway can tell whose it is: a viewer may only answer / send ICE for its own
+ * viewer ids, never inject an answer into another viewer's (e.g. the TV's) stream.
+ */
+export function viewerIdFor(sub: string, nonce: string): string {
+  return `v_${sub}_${nonce}`
+}
+
+/** Is `id` a stream viewer id belonging to subject `sub`? */
+export function isOwnViewerId(id: string, sub: string): boolean {
+  const prefix = `v_${sub}_`
+  return typeof id === 'string' && sub.length > 0 && id.startsWith(prefix) && VIEWER_NONCE.test(id.slice(prefix.length))
 }
 
 /** Whether a player may write custom-channel key `x` (segments after `x/`). */
 function playerMayWriteExtra(x: string[], pid: string): boolean {
   if (x.length === 0) return false
-  if (isViewerRtcWrite(x)) return true
+  if (isViewerRtcWrite(x, pid)) return true
   if (x[0] === 'rtc') return false
   if (HOST_ONLY_X_FIRST.has(x[0] ?? '')) return false
   // A player's own channel carries its pid as a segment (pick/<i>/<pid>,
@@ -174,7 +189,7 @@ export function canWrite(grant: RelayGrant, address: string): boolean {
       grant.role === 'audience' && rest.length === 3 && /^\d{1,4}$/.test(a ?? '') && b === grant.sub
     )
   }
-  if (head === 'x') return isViewerRtcWrite(rest.slice(1))
+  if (head === 'x') return isViewerRtcWrite(rest.slice(1), grant.sub)
   return false
 }
 

@@ -204,6 +204,23 @@ describe('RoomRuntime host actions', () => {
   })
 })
 
+describe('RoomRuntime profile authenticity', () => {
+  it('ignores a profile whose name does not hash to the player id it was written under', async () => {
+    const hub = new FakeHub()
+    const host = makeHost(hub, () => 1_000)
+    await host.connect()
+    host.loadGame(GAME)
+    host.start()
+    // "x" may write only its own profile, but tries to show up as "Alice".
+    const pid = playerId('ABCD', 'x')
+    hub.set(addr.playerProfile('ABCD', pid), { name: 'Alice', joinedAtIndex: 0 })
+    expect(host.recentPlayers().map((p) => p.name)).not.toContain('Alice')
+    // Display casing is fine: the id is derived from the trimmed, lower-cased name.
+    hub.set(addr.playerProfile('ABCD', pid), { name: 'X', joinedAtIndex: 0 })
+    expect(host.recentPlayers().map((p) => p.name)).toContain('X')
+  })
+})
+
 describe('RoomRuntime join presence (A3)', () => {
   it('shows a joiner in the roster from the profile alone, before any ping arrives', async () => {
     const hub = new FakeHub()

@@ -63,12 +63,20 @@ socket. The engine fetches a fresh one before every connect and reconnect.
 | Role | Request | Identity rule |
 | --- | --- | --- |
 | host | `secret` (the host tab's per-instance token from `useHostSession`) | The first secret to claim a room code owns it. Another secret gets `409 room-taken`; a brand-new host moves to a fresh code automatically |
-| player | `name` (+ `key` on reconnect) | `pid = p_<hash(room+name)>` as before. The first device gets a random **device key**; later requests for that name must present it. While the holder is connected, or within 90 s of it leaving, anyone else gets `409` (no QR-code account needed, but no impersonation either). After that grace period the name may move to a new device, and every token issued to the old holder dies (claim generation bump) |
-| audience | `id` (`aud_<ROOM>_<random>`) | Same device-key rule |
+| player | `name` (+ `key` on reconnect) | `pid = p_<hash(room+name)>` as before. The first device gets a random **device key**; later requests for that name must present it. While the holder is connected, or within 5 minutes of it leaving (`RECLAIM_IDLE_SEC`), anyone else gets `409` (no QR-code account needed, but no impersonation either). After that grace period the name may move to a new device, and every token issued to the old holder dies (claim generation bump) |
+| audience | `id` (`aud_<ROOM>_<random>`) | Same device-key rule; at most 300 audience + display ids per room |
 | display | `id` | Same; read-only role used by the TV/watch screen |
 
 The host's secret is never readable by other roles (the gateway filters
 `/doot/<ROOM>/host/session` out for non-hosts).
+
+Unused claims do not pile up: a room code whose host never opened a connection is
+released after 10 minutes, and an identity that was issued a token but never connected
+after 5 minutes. A claimed, used room lives until it is closed or 8 h idle.
+
+**On-screen names.** A player may write only its own `player/<pid>/profile`, and the
+host ignores a profile whose `name` does not hash to that pid, so nobody can appear on
+the TV, roster or results under another player's name.
 
 **Sessions.** A connection lives while its claim stays valid: the gateway re-checks
 every open socket every 2 s and closes it when the identity is revoked or taken over,
@@ -86,7 +94,9 @@ is not involved.
 
 ## 4. Permissions (enforced per frame)
 
-Client → relay: SET/PUBLISH need write permission; SUBSCRIBE must stay inside the
+Client → relay: each WebSocket message must be exactly one CLASP frame in the binary
+encoding (no trailing bytes, no legacy msgpack payload), so the bytes forwarded are the
+bytes that were checked. SET/PUBLISH need write permission; SUBSCRIBE must stay inside the
 token's room (literal room segment, whole-segment wildcards only); GET needs read
 permission; BUNDLE may carry only permitted SET/PUBLISH; locks are host-only; QUERY,
 ANNOUNCE and a second HELLO are refused. Relay → client: every SET/PUBLISH/SNAPSHOT
@@ -95,37 +105,53 @@ entry is filtered by read permission (this is what removes the full-state snapsh
 | Role | May write | May read |
 | --- | --- | --- |
 | host | everything in its room | everything in its room |
-| player | `input/<i>/<own pid>`, `player/<own pid>/{profile,ping,team}`, `control/command` (host still validates the driver), `x/…` keys whose author segment is its own pid (not host-assigned `seat`/`tele`/`assign`), stream-viewer signalling | shared room state; its own inputs and secret per-player content; **not** other players' inputs, other players' pid-keyed `x/…` channels, or `host/session` |
-| audience | `audience/<own id>/ping`, `avote/<i>/<own id>`, stream-viewer signalling | shared room state and its own votes |
-| display | `audience/<own id>/ping`, stream-viewer signalling | shared room state |
+| player | `input/<i>/<own pid>`, `player/<own pid>/{profile,ping,team}`, `control/command` (host still validates the driver), `x/…` keys whose author segment is its own pid (not host-assigned `seat`/`tele`/`assign`), signalling for its **own** stream-viewer ids | shared room state; its own inputs and secret per-player content; **not** other players' inputs, other players' pid-keyed `x/…` channels, or `host/session` |
+| audience | `audience/<own id>/ping`, `avote/<i>/<own id>`, signalling for its own stream-viewer ids | shared room state and its own votes |
+| display | `audience/<own id>/ping`, signalling for its own stream-viewer ids | shared room state |
 
 Nobody but the host can write `meta`, `config`, `phase`, `round/**` (content, answers,
 reveals), `roster`, `standings`, `results/**`, `host/**` or `control/driver`.
+
+Stream viewer ids are `v_<own subject>_<nonce>` (`viewerIdFor` in `acl.ts`). A viewer
+may write `x/rtc/hello/<v>`, `x/rtc/<v>/answer` and `x/rtc/<v>/ice-view` only for an id
+that names itself, so it cannot inject a forged WebRTC answer into another viewer's
+(e.g. the TV's) stream. The offer and host ICE stay host-only.
 
 ## 5. Rate limits
 
 | Limit | Default | Setting |
 | --- | --- | --- |
-| Token / revoke requests per client address | burst 30, then 1/s | gateway |
-| New WebSockets per client address | burst 40, then 2/s | gateway |
+| Token / revoke requests per client address | burst 30, then 1/s | `TOKEN_BURST`, `TOKEN_RATE` |
+| New room codes claimed per client address | burst 5, then 60/hour | `NEW_ROOMS_PER_HOUR` |
+| New WebSockets per client address | burst 40, then 2/s | `CONNECT_BURST`, `CONNECT_RATE` |
 | Open WebSockets per client address | 64 | `MAX_CONN_PER_IP` |
+| Open WebSockets overall | 450 (each opens one relay session; stays below the relay's 500 so the gateway, not the relay, refuses first) | `MAX_CONN` |
+| Open WebSockets per room | 300 | `MAX_CONN_PER_ROOM` |
+| Audience + display identities per room | 300 | `MAX_VIEWERS_PER_ROOM` |
 | Messages per connection | burst 240, then 60/s (host ×5); refused frames answered with `ERROR 429`, socket closed after 50 refusals | gateway |
-| Frame size | 96 KB (larger values go through the ephemeral blob store, threshold 58 KB) | gateway |
+| Frame size | 65,547 bytes, the largest well-formed CLASP frame (larger values go through the ephemeral blob store, threshold 58 KB); at most 256 KB queued while a relay session opens | gateway |
 | Token request body | 8 KB at Caddy, 4 KB at the gateway | |
 | Relay sessions overall | 500 | relay `--max-sessions` |
 
 Client addresses come from `X-Forwarded-For` as set by Caddy (`TRUST_PROXY=1`).
+IPv6 clients are counted per /64. On the private LAN every phone has its own address;
+behind one shared NAT (a venue network on a future public deployment) raise the
+per-address limits, or a large crowd will be refused.
 
 ## 6. Verification
 
-- `apps/relay-gateway/src/gateway.test.ts` (23 tests): real sockets through the gateway
+- `apps/relay-gateway/src/gateway.test.ts` (31 tests): real sockets through the gateway
   to an in-process relay that, like v4.3.1, sends its whole state on connect. Covers
   missing/forged/expired tokens, session lifetime, room claims, impersonation and
   takeover, cross-room snapshot leak, cross-room subscribe/get/set, forged
   phase/results/standings/answers/roster/other-player input, bundles, locks, QUERY,
   audience/display vote rules, other players' answers and the host secret never
   delivered, revocation and room close, token/message/connection rate limits, and the
-  stock `@clasp-to/core` client with and without a token.
+  stock `@clasp-to/core` client with and without a token; plus the review hardening:
+  new-room claim limit, overall and per-room connection caps, spectator-id cap,
+  expiry of unused rooms and identities, IPv6 /64 grouping, and refusal of frames
+  with trailing bytes or msgpack payloads.
+- `packages/engine/src/room.test.ts`: a profile under another player's name is ignored.
 - `packages/engine/src/acl.test.ts`: the policy table above, role by role.
 - `packages/engine/src/relay.test.ts`: a fresh token per connect/reconnect; fatal
   token errors (revoked, name taken) stop reconnecting.
@@ -143,14 +169,18 @@ Client addresses come from `X-Forwarded-For` as set by Caddy (`TRUST_PROXY=1`).
 - **Room codes are still 4 characters.** Anyone who knows (or guesses) a live code can
   join as a player, spectator or display, exactly like the QR flow intends. They cannot
   act as anyone else in it, read another room, or change host-owned state.
-- **Name grace period.** A player whose phone has been disconnected for more than 90 s
-  can lose their name to another device that types it (they then join under another
+- **Name grace period.** A player whose phone has been disconnected for more than
+  5 minutes can lose their name to another device that types it (they then join under another
   name). A player who reloads in a browser that blocks storage reconnects only after
-  the grace period; the CLAUDE.md "reconnect is free" invariant now reads "reconnect
+  the grace period (shorten `RECLAIM_IDLE_SEC` if that matters more than
+  takeover risk at your events); the CLAUDE.md "reconnect is free" invariant now reads "reconnect
   is free for the same device".
 - **Content inside permitted writes is not validated** (e.g. a player's own input can
   carry any JSON). Which player wrote it, and into which room, is enforced; what the
   host does with an odd value is up to the game's own validation.
+- **Join point.** A player's `joinedAtIndex` (first round it may act on) comes from
+  its own profile; a modified client can claim an earlier one and act on rounds it
+  joined after. Which player acted is still enforced.
 - **Kick state on host reload.** The host's kick list is in memory, while the gateway's
   revocation persists; after a host reload a kicked player stays blocked but no longer
   appears in the kick list. Restore is then by closing and reopening the room.

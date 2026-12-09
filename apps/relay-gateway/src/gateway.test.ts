@@ -5,10 +5,17 @@
  */
 import { randomBytes } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
-import { Clasp } from '@clasp-to/core'
+import { Clasp, encode } from '@clasp-to/core'
 import { addr, playerId } from '@doot-games/engine'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { CLOSE, type Gateway, type GatewayConfig, createGateway } from './gateway'
+import {
+  CLOSE,
+  type Gateway,
+  type GatewayConfig,
+  createGateway,
+  ipKey,
+  strictDecode,
+} from './gateway'
 import {
   type FakeRelay,
   type RawClient,
@@ -249,14 +256,14 @@ describe('room and identity claims', () => {
     await old.closed
     await wait(30)
     expect((await post('/auth/token', { room: A, role: 'player', name: 'Robin' })).status).toBe(409) // still inside the grace window
-    clock += 91_000
+    clock += 301_000
     const second = await tokenFor({ room: A, role: 'player', name: 'Robin' })
     expect(second.key).not.toBe(first.key)
     // The previous holder's unexpired token and key no longer work.
-    clock -= 91_000
+    clock -= 301_000
     const stale = await connect(first.token)
     expect((await stale.closed).code).toBe(CLOSE.forbidden)
-    clock += 91_000
+    clock += 301_000
     expect(
       (await post('/auth/token', { room: A, role: 'player', name: 'Robin', key: first.key }))
         .status,
@@ -476,5 +483,107 @@ describe('rate limits', () => {
     clients.push(await rawClient(wsUrl, undefined, false))
     clients.push(await rawClient(wsUrl, undefined, false))
     await expect(rawClient(wsUrl, undefined, false)).rejects.toThrow(/429/)
+  })
+})
+
+describe('resource exhaustion (review hardening)', () => {
+  it('limits how many NEW room codes one address can claim', async () => {
+    await gw.close()
+    await relay.close()
+    await boot({ newRoomRate: 0.0001, newRoomBurst: 2 })
+    const claim = (room: string) =>
+      post('/auth/token', { room, role: 'host', secret: `secret-for-${room}-000` })
+    expect((await claim('ABCD')).status).toBe(200)
+    expect((await claim('WXYZ')).status).toBe(200)
+    expect((await claim('QRST')).status).toBe(429)
+    // Re-presenting a room you already hold is not a new claim.
+    expect((await claim('ABCD')).status).toBe(200)
+  })
+
+  it('caps connections overall (below the relay session limit) and per room', async () => {
+    await gw.close()
+    await relay.close()
+    await boot({ maxConnections: 2 })
+    clients.push(await rawClient(wsUrl, undefined, false))
+    clients.push(await rawClient(wsUrl, undefined, false))
+    await expect(rawClient(wsUrl, undefined, false)).rejects.toThrow(/429/)
+
+    await gw.close()
+    await relay.close()
+    await boot({ maxConnectionsPerRoom: 2 })
+    const h = await welcomed(await hostToken())
+    const p1 = await welcomed((await tokenFor({ room: A, role: 'player', name: 'One' })).token)
+    const two = await tokenFor({ room: A, role: 'player', name: 'Two' })
+    const p2 = await connect(two.token)
+    expect((await p2.closed).code).toBe(CLOSE.rate)
+    // Another room is unaffected.
+    await welcomed(await hostToken(B, HOST_SECRET_B))
+    // A slot frees up when someone leaves.
+    p1.close()
+    await p1.closed
+    await wait(20)
+    await welcomed((await tokenFor({ room: A, role: 'player', name: 'Two', key: two.key })).token)
+    h.close()
+  })
+
+  it('caps spectator identities per room, leaving room for players', async () => {
+    await gw.close()
+    await relay.close()
+    await boot({ registry: { maxViewersPerRoom: 2 } })
+    await hostToken()
+    expect((await post('/auth/token', { room: A, role: 'audience', id: `aud_${A}_a1` })).status).toBe(200)
+    expect((await post('/auth/token', { room: A, role: 'display', id: `aud_${A}_a2` })).status).toBe(200)
+    expect((await post('/auth/token', { room: A, role: 'audience', id: `aud_${A}_a3` })).status).toBe(503)
+    expect((await post('/auth/token', { room: A, role: 'player', name: 'Robin' })).status).toBe(200)
+  })
+
+  it('forgets identities and rooms that were minted but never used', async () => {
+    await hostToken(B, HOST_SECRET_B) // claimed, host never connects
+    const h = await welcomed(await hostToken())
+    await tokenFor({ room: A, role: 'audience', id: `aud_${A}_ghost1` })
+    const used = await tokenFor({ room: A, role: 'audience', id: `aud_${A}_real01` })
+    const u = await welcomed(used.token)
+    clock += 11 * 60_000
+    await wait(60)
+    expect(gw.registry.hasRoom(B)).toBe(false)
+    expect(gw.registry.hasRoom(A)).toBe(true)
+    // The unused id is free again for anyone; the used one is still bound to its device.
+    expect((await post('/auth/token', { room: A, role: 'audience', id: `aud_${A}_ghost1` })).status).toBe(200)
+    expect((await post('/auth/token', { room: A, role: 'audience', id: `aud_${A}_real01` })).status).toBe(409)
+    u.close()
+    h.close()
+  })
+
+  it('groups IPv6 clients by /64 and normalises mapped IPv4', () => {
+    expect(ipKey('2001:db8:1:2:aaaa::1')).toBe(ipKey('2001:db8:1:2:ffff:1:2:3'))
+    expect(ipKey('2001:db8:1:2::1')).not.toBe(ipKey('2001:db8:1:3::1'))
+    expect(ipKey('::ffff:10.0.0.7')).toBe('10.0.0.7')
+    expect(ipKey('192.168.1.5')).toBe('192.168.1.5')
+  })
+})
+
+describe('frame strictness (review hardening)', () => {
+  const set = Buffer.from(encode({ type: 'SET', address: addr.phase(A), value: 1 }))
+
+  it('accepts exactly one binary-encoded frame', () => {
+    expect(strictDecode(set)?.type).toBe('SET')
+  })
+
+  it('refuses trailing bytes and legacy msgpack payloads', () => {
+    expect(strictDecode(Buffer.concat([set, Buffer.from([0])]))).toBeNull()
+    // Same header, msgpack map payload ({}) instead of the binary encoding.
+    const mp = Buffer.from([0x53, set[1] ?? 0, 0x00, 0x01, 0x80])
+    expect(strictDecode(mp)).toBeNull()
+  })
+
+  it('closes a connection that sends a frame with trailing bytes', async () => {
+    await hostToken()
+    const p = await tokenFor({ room: A, role: 'player', name: 'Robin' })
+    const c = await welcomed(p.token)
+    const frame = Buffer.from(
+      encode({ type: 'SET', address: addr.playerProfile(A, p.sub), value: { name: 'Robin' } }),
+    )
+    c.ws.send(Buffer.concat([frame, Buffer.from([1, 2, 3])]))
+    expect((await c.closed).code).toBe(CLOSE.badRequest)
   })
 })

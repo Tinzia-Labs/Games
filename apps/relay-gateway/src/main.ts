@@ -12,10 +12,17 @@
  *                         empty string disables persistence)
  *   TOKEN_TTL_SEC         token lifetime (default 120)
  *   SESSION_MAX_HOURS     connection lifetime before a forced re-auth (default 12)
- *   RECLAIM_IDLE_SEC      idle time before an identity may move to a new device (default 90)
+ *   RECLAIM_IDLE_SEC      idle time before an identity may move to a new device (default 300)
  *   TRUST_PROXY           1 = take the client address from X-Forwarded-For (default 0)
  *   ALLOWED_ORIGINS       comma-separated browser origins (default: any)
  *   MAX_CONN_PER_IP       open WebSockets per client address (default 64)
+ *   MAX_CONN              open WebSockets in total; keep below the relay's --max-sessions
+ *                         (default 450)
+ *   MAX_CONN_PER_ROOM     open WebSockets per room (default 300)
+ *   TOKEN_RATE / TOKEN_BURST     token requests per client address (default 1/s, 30)
+ *   CONNECT_RATE / CONNECT_BURST WebSocket upgrades per client address (default 2/s, 40)
+ *   NEW_ROOMS_PER_HOUR    new room codes one client address may claim (default 60, burst 5)
+ *   MAX_VIEWERS_PER_ROOM  audience + display identities per room (default 300)
  */
 import { randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -62,7 +69,17 @@ const gateway = createGateway({
     .map((s) => s.trim())
     .filter(Boolean),
   maxConnectionsPerIp: num(env.MAX_CONN_PER_IP, 64),
-  registry: { reclaimIdleMs: num(env.RECLAIM_IDLE_SEC, 90) * 1000 },
+  maxConnections: num(env.MAX_CONN, 450),
+  maxConnectionsPerRoom: num(env.MAX_CONN_PER_ROOM, 300),
+  issueRate: num(env.TOKEN_RATE, 1),
+  issueBurst: num(env.TOKEN_BURST, 30),
+  connectRate: num(env.CONNECT_RATE, 2),
+  connectBurst: num(env.CONNECT_BURST, 40),
+  newRoomRate: num(env.NEW_ROOMS_PER_HOUR, 60) / 3600,
+  registry: {
+    reclaimIdleMs: num(env.RECLAIM_IDLE_SEC, 300) * 1000,
+    maxViewersPerRoom: num(env.MAX_VIEWERS_PER_ROOM, 300),
+  },
   log,
 })
 

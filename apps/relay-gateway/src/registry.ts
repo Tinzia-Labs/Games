@@ -26,15 +26,26 @@ import { newId } from './token'
 export interface RegistryOptions {
   reclaimIdleMs: number
   roomTtlMs: number
+  /** A room whose host never opened a connection is dropped after this long. */
+  unclaimedRoomTtlMs: number
+  /** An identity that was issued a token but never connected is dropped after this
+   *  long, so minting identities without using them cannot fill a room. */
+  unusedSubjectTtlMs: number
   maxRooms: number
   maxSubjectsPerRoom: number
+  /** Cap on audience + display identities per room (they need no name, so they are
+   *  the cheap ones to mint); players keep the rest of {@link maxSubjectsPerRoom}. */
+  maxViewersPerRoom: number
 }
 
 export const DEFAULT_REGISTRY_OPTIONS: RegistryOptions = {
-  reclaimIdleMs: 90_000,
+  reclaimIdleMs: 300_000,
   roomTtlMs: 8 * 3600_000,
+  unclaimedRoomTtlMs: 10 * 60_000,
+  unusedSubjectTtlMs: 5 * 60_000,
   maxRooms: 2000,
   maxSubjectsPerRoom: 600,
+  maxViewersPerRoom: 300,
 }
 
 interface Subject {
@@ -44,6 +55,8 @@ interface Subject {
   revoked: boolean
   lastSeen: number
   live: number
+  /** Has this identity ever held a live connection? */
+  used: boolean
 }
 
 interface Room {
@@ -51,6 +64,8 @@ interface Room {
   gen: number
   lastSeen: number
   live: number
+  /** Has the host ever held a live connection? */
+  used: boolean
   subjects: Map<string, Subject>
 }
 
@@ -102,7 +117,14 @@ export class Registry {
     const r = this.rooms.get(room)
     if (!r) {
       if (this.rooms.size >= this.opts.maxRooms) return { ok: false, error: 'capacity' }
-      this.rooms.set(room, { ownerHash: h, gen: 1, lastSeen: now, live: 0, subjects: new Map() })
+      this.rooms.set(room, {
+        ownerHash: h,
+        gen: 1,
+        lastSeen: now,
+        live: 0,
+        used: false,
+        subjects: new Map(),
+      })
       this.version++
       return { ok: true, gen: 1 }
     }
@@ -149,6 +171,11 @@ export class Registry {
       return { ok: true, gen: s.gen, key: fresh }
     }
     if (r.subjects.size >= this.opts.maxSubjectsPerRoom) return { ok: false, error: 'capacity' }
+    if (role !== 'player') {
+      let viewers = 0
+      for (const x of r.subjects.values()) if (x.role !== 'player') viewers++
+      if (viewers >= this.opts.maxViewersPerRoom) return { ok: false, error: 'capacity' }
+    }
     const fresh = newId(24)
     r.subjects.set(sub, {
       role,
@@ -157,6 +184,7 @@ export class Registry {
       revoked: false,
       lastSeen: now,
       live: 0,
+      used: false,
     })
     r.lastSeen = now
     this.version++
@@ -172,7 +200,15 @@ export class Registry {
     if (!s) {
       if (!revoked) return true
       // Revoking an identity nobody has claimed yet still blocks it.
-      s = { role: 'player', keyHash: sha(newId()), gen: 0, revoked: true, lastSeen: now, live: 0 }
+      s = {
+        role: 'player',
+        keyHash: sha(newId()),
+        gen: 0,
+        revoked: true,
+        lastSeen: now,
+        live: 0,
+        used: false,
+      }
       r.subjects.set(sub, s)
     }
     if (revoked && !s.revoked) s.gen++ // every outstanding token dies
@@ -203,10 +239,12 @@ export class Registry {
     if (!r) return
     r.live++
     r.lastSeen = now
-    if (role !== 'host') {
+    if (role === 'host') r.used = true
+    else {
       const s = r.subjects.get(sub)
       if (s) {
         s.live++
+        s.used = true
         s.lastSeen = now
       }
     }
@@ -227,13 +265,22 @@ export class Registry {
     this.version++
   }
 
-  /** Drop rooms idle (no connection, no token request) past the room TTL. */
+  /** Drop rooms idle (no connection, no token request) past the room TTL, rooms whose
+   *  host never connected, and identities that were minted but never used. */
   prune(now: number): number {
     let n = 0
     for (const [code, r] of this.rooms) {
-      if (r.live === 0 && now - r.lastSeen > this.opts.roomTtlMs) {
+      const ttl = r.used ? this.opts.roomTtlMs : this.opts.unclaimedRoomTtlMs
+      if (r.live === 0 && now - r.lastSeen > ttl) {
         this.rooms.delete(code)
         n++
+        continue
+      }
+      for (const [sub, s] of r.subjects) {
+        if (!s.used && !s.revoked && s.live === 0 && now - s.lastSeen > this.opts.unusedSubjectTtlMs) {
+          r.subjects.delete(sub)
+          n++
+        }
       }
     }
     if (n) this.version++
@@ -249,6 +296,7 @@ export class Registry {
         ownerHash: r.ownerHash,
         gen: r.gen,
         lastSeen: r.lastSeen,
+        used: r.used,
         subjects: [...r.subjects].map(([sub, s]) => ({
           sub,
           role: s.role,
@@ -256,6 +304,7 @@ export class Registry {
           gen: s.gen,
           revoked: s.revoked,
           lastSeen: s.lastSeen,
+          used: s.used,
         })),
       })),
     }
@@ -283,6 +332,7 @@ export class Registry {
           revoked: s.revoked === true,
           lastSeen: now,
           live: 0,
+          used: s.used !== false,
         })
       }
       this.rooms.set(x.code, {
@@ -290,6 +340,7 @@ export class Registry {
         gen: Number(x.gen) || 1,
         lastSeen: Number(x.lastSeen) || now,
         live: 0,
+        used: x.used !== false,
         subjects,
       })
     }

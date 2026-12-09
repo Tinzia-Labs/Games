@@ -13,7 +13,7 @@
  */
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from 'node:http'
 import type { Duplex } from 'node:stream'
-import { type Message, decode, encode } from '@clasp-to/core'
+import { type Message, decode, decodeFrame, decodeMessageBinary, encode } from '@clasp-to/core'
 import {
   type RelayGrant,
   type RelayRole,
@@ -43,10 +43,22 @@ export interface GatewayConfig {
   /** If non-empty, browser requests must carry one of these Origins. */
   allowedOrigins: string[]
   maxConnectionsPerIp: number
+  /** Total client connections. Each one opens its own upstream relay session, so keep
+   *  this below the relay's `--max-sessions` or one crowd can starve every room. */
+  maxConnections: number
+  maxConnectionsPerRoom: number
   maxFrameBytes: number
+  /** Bytes queued for a connection whose upstream session is still opening. */
+  maxPendingBytes: number
   /** Token requests per IP: sustained rate and burst. */
   issueRate: number
   issueBurst: number
+  /** Claims of a NEW room code per IP: sustained rate (per second) and burst. */
+  newRoomRate: number
+  newRoomBurst: number
+  /** WebSocket upgrades per IP: sustained rate and burst. */
+  connectRate: number
+  connectBurst: number
   /** Client messages per connection: sustained rate and burst (host gets 5x). */
   msgRate: number
   msgBurst: number
@@ -64,9 +76,17 @@ export const DEFAULT_CONFIG: Omit<GatewayConfig, 'relayUrl' | 'secret'> = {
   trustProxy: false,
   allowedOrigins: [],
   maxConnectionsPerIp: 64,
-  maxFrameBytes: 96 * 1024,
+  maxConnections: 450,
+  maxConnectionsPerRoom: 300,
+  // The largest well-formed CLASP frame: 12-byte header (with timestamp) + 65535.
+  maxFrameBytes: 12 + 65_535,
+  maxPendingBytes: 256 * 1024,
   issueRate: 1,
   issueBurst: 30,
+  newRoomRate: 1 / 60,
+  newRoomBurst: 5,
+  connectRate: 2,
+  connectBurst: 40,
   msgRate: 60,
   msgBurst: 240,
   maxViolations: 50,
@@ -101,6 +121,7 @@ interface Conn {
   claims: TokenClaims | null
   upstream: WebSocket | null
   pending: Buffer[]
+  pendingBytes: number
   bucket: TokenBucket
   violations: number
   openedAt: number
@@ -125,9 +146,11 @@ export function createGateway(
   const log = cfg.log ?? (() => {})
   const registry = new Registry(cfg.registry)
   const issueLimiter = new KeyedLimiter(cfg.issueRate, cfg.issueBurst)
-  const connectLimiter = new KeyedLimiter(2, 40)
+  const connectLimiter = new KeyedLimiter(cfg.connectRate, cfg.connectBurst)
+  const newRoomLimiter = new KeyedLimiter(cfg.newRoomRate, cfg.newRoomBurst)
   const conns = new Set<Conn>()
   const perIp = new Map<string, number>()
+  const perRoom = new Map<string, number>()
 
   // ------------------------------------------------------------------ helpers
 
@@ -140,9 +163,9 @@ export function createGateway(
         .filter(Boolean)
       // The proxy in front of us appends the address it saw; take the last entry.
       const last = list[list.length - 1]
-      if (last) return last
+      if (last) return ipKey(last)
     }
-    return req.socket.remoteAddress ?? 'unknown'
+    return ipKey(req.socket.remoteAddress ?? 'unknown')
   }
 
   const originAllowed = (req: IncomingMessage): boolean => {
@@ -163,7 +186,12 @@ export function createGateway(
     const n = (perIp.get(c.ip) ?? 1) - 1
     if (n <= 0) perIp.delete(c.ip)
     else perIp.set(c.ip, n)
-    if (c.claims) registry.detach(c.claims.room, c.claims.role, c.claims.sub, now())
+    if (c.claims) {
+      const rn = (perRoom.get(c.claims.room) ?? 1) - 1
+      if (rn <= 0) perRoom.delete(c.claims.room)
+      else perRoom.set(c.claims.room, rn)
+      registry.detach(c.claims.room, c.claims.role, c.claims.sub, now())
+    }
     try {
       c.ws.close(code, reason)
     } catch {
@@ -227,7 +255,7 @@ export function createGateway(
       req.on('error', () => resolve(null))
     })
 
-  const issue = (body: Record<string, unknown>): { status: number; body: unknown } => {
+  const issue = (body: Record<string, unknown>, ip: string): { status: number; body: unknown } => {
     const t = now()
     const room = typeof body.room === 'string' ? body.room.toUpperCase() : ''
     const role = body.role as RelayRole
@@ -236,6 +264,10 @@ export function createGateway(
     let result: ReturnType<Registry['issueHost']>
     if (role === 'host') {
       sub = 'host'
+      // Claiming a NEW code is the one request that grows the registry by a whole
+      // room, so it has its own, much tighter, per-address budget.
+      if (!registry.hasRoom(room) && !newRoomLimiter.take(ip, t))
+        return { status: 429, body: { error: 'rate-limited' } }
       result = registry.issueHost(room, body.secret, t)
     } else if (role === 'player') {
       const name = typeof body.name === 'string' ? body.name.trim() : ''
@@ -291,7 +323,7 @@ export function createGateway(
     const room = typeof body.room === 'string' ? body.room.toUpperCase() : ''
     switch (path) {
       case '/auth/token': {
-        const out = issue(body)
+        const out = issue(body, ip)
         log('token', { ip, room, role: body.role, status: out.status })
         return json(res, out.status, out.body)
       }
@@ -339,7 +371,11 @@ export function createGateway(
     }
     if (path !== '/' && path !== '/clasp') return reject(404, 'Not Found')
     if (!originAllowed(req)) return reject(403, 'Forbidden')
-    if ((perIp.get(ip) ?? 0) >= cfg.maxConnectionsPerIp || !connectLimiter.take(ip, now())) {
+    if (
+      conns.size >= cfg.maxConnections ||
+      (perIp.get(ip) ?? 0) >= cfg.maxConnectionsPerIp ||
+      !connectLimiter.take(ip, now())
+    ) {
       log('ws.rate-limited', { ip })
       return reject(429, 'Too Many Requests')
     }
@@ -354,6 +390,7 @@ export function createGateway(
       claims: null,
       upstream: null,
       pending: [],
+      pendingBytes: 0,
       bucket: new TokenBucket(cfg.msgRate, cfg.msgBurst, now()),
       violations: 0,
       openedAt: now(),
@@ -368,12 +405,8 @@ export function createGateway(
       if (c.closed) return
       const buf = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data as ArrayBuffer)
       if (!isBinary && !c.claims) return closeConn(c, CLOSE.badRequest, 'binary frames only')
-      let msg: Message
-      try {
-        msg = decode(buf)
-      } catch {
-        return closeConn(c, CLOSE.badRequest, 'undecodable frame')
-      }
+      const msg = strictDecode(buf)
+      if (!msg) return closeConn(c, CLOSE.badRequest, 'undecodable frame')
       if (!c.claims) return onHello(c, msg, helloTimer)
       if (!c.bucket.take(now())) {
         c.violations++
@@ -410,8 +443,10 @@ export function createGateway(
         return
       }
       if (c.upstream?.readyState === WebSocket.OPEN) c.upstream.send(buf)
-      else if (c.pending.length < 256) c.pending.push(buf)
-      else closeConn(c, CLOSE.rate, 'upstream backlog')
+      else if (c.pendingBytes + buf.length <= cfg.maxPendingBytes) {
+        c.pending.push(buf)
+        c.pendingBytes += buf.length
+      } else closeConn(c, CLOSE.rate, 'upstream backlog')
     })
     ws.on('close', () => closeConn(c, 1000, 'client closed'))
     ws.on('error', () => closeConn(c, 1011, 'client error'))
@@ -444,7 +479,13 @@ export function createGateway(
       })
       return closeConn(c, CLOSE.forbidden, 'revoked')
     }
+    if ((perRoom.get(v.claims.room) ?? 0) >= cfg.maxConnectionsPerRoom) {
+      sendFrame(c.ws, { type: 'ERROR', code: 503, message: 'Room is full' })
+      log('hello.rejected', { ip: c.ip, reason: 'room-full', room: v.claims.room })
+      return closeConn(c, CLOSE.rate, 'room full')
+    }
     c.claims = v.claims
+    perRoom.set(v.claims.room, (perRoom.get(v.claims.room) ?? 0) + 1)
     // Hosts publish a whole round's state in bursts; give them more headroom.
     if (v.claims.role === 'host')
       c.bucket = new TokenBucket(cfg.msgRate * 5, cfg.msgBurst * 5, now())
@@ -461,16 +502,19 @@ export function createGateway(
       up.send(encode({ ...hello, name: `${grant.role}:${grant.sub}` }))
       for (const b of c.pending) up.send(b)
       c.pending = []
+      c.pendingBytes = 0
     })
     up.on('message', (data: RawData) => {
       if (c.closed) return
       const buf = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data as ArrayBuffer)
       let m: Message
       try {
+        // The relay is trusted and the browser decodes these bytes with this same codec.
         m = decode(buf)
       } catch {
-        return // never forward what we cannot inspect
+        return
       }
+
       const f = filterServer(m, grant)
       if (f === null) return
       if (c.ws.bufferedAmount > 8 * 1024 * 1024) return closeConn(c, CLOSE.rate, 'client too slow')
@@ -491,6 +535,7 @@ export function createGateway(
     registry.prune(t)
     issueLimiter.sweep(t)
     connectLimiter.sweep(t)
+    newRoomLimiter.sweep(t)
   }, cfg.revalidateMs)
   sweep.unref?.()
 
@@ -506,5 +551,41 @@ export function createGateway(
         wss.close()
         server.close(() => resolve())
       }),
+  }
+}
+
+/**
+ * Rate-limit key for a client address. IPv6 hosts usually get a whole /64, so keying
+ * on the full address would let one host rotate through 2^64 "clients"; group by /64.
+ */
+export function ipKey(ip: string): string {
+  const a = ip.startsWith('::ffff:') && ip.includes('.') ? ip.slice(7) : ip
+  if (!a.includes(':')) return a
+  const [head = '', tail = ''] = a.split('::')
+  const h = head ? head.split(':') : []
+  const t = tail ? tail.split(':') : []
+  const groups = a.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h
+  return `${groups
+    .slice(0, 4)
+    .map((g) => (Number.parseInt(g, 16) || 0).toString(16))
+    .join(':')}::/64`
+}
+
+/**
+ * Decode one CLASP frame, or null. Stricter than the codec: the WebSocket message must
+ * be exactly one frame (no trailing bytes) and carry the binary encoding, not the
+ * legacy msgpack form, so the bytes forwarded are exactly the bytes that were checked
+ * and the relay cannot read a different message out of them.
+ */
+export function strictDecode(buf: Buffer): Message | null {
+  try {
+    const f = decodeFrame(buf)
+    if (buf.length !== (f.flags.hasTimestamp ? 12 : 4) + f.payload.length) return null
+    const first = f.payload[0]
+    if (first === undefined || (first & 0xf0) === 0x80 || first === 0xde || first === 0xdf)
+      return null
+    return decodeMessageBinary(f.payload) as Message
+  } catch {
+    return null
   }
 }

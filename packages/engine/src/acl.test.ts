@@ -6,6 +6,7 @@ import {
   canWrite,
   isAudienceId,
   splitRoomAddress,
+  viewerIdFor,
 } from './acl'
 import { addr, patterns } from './addresses'
 import { playerId } from './identity'
@@ -116,10 +117,19 @@ describe('player', () => {
     expect(canWrite(player, addr.extra(R, `tele/${me}`))).toBe(false)
     expect(canWrite(player, addr.extra(R, 'show'))).toBe(false)
     expect(canWrite(player, addr.extra(R, 'battle'))).toBe(false)
-    expect(canWrite(player, addr.extra(R, 'rtc/hello/vabc123'))).toBe(true)
-    expect(canWrite(player, addr.extra(R, 'rtc/vabc123/answer'))).toBe(true)
-    expect(canWrite(player, addr.extra(R, 'rtc/vabc123/offer'))).toBe(false)
-    expect(canWrite(player, addr.extra(R, 'rtc/vabc123/ice-host'))).toBe(false)
+    const mine = viewerIdFor(me, 'abc123')
+    const tvs = viewerIdFor(tv.sub, 'abc123')
+    expect(canWrite(player, addr.extra(R, `rtc/hello/${mine}`))).toBe(true)
+    expect(canWrite(player, addr.extra(R, `rtc/${mine}/ice-view`))).toBe(true)
+    // Another viewer's (the TV's) id: no forged answer / ICE / hello on its behalf.
+    expect(canWrite(player, addr.extra(R, `rtc/${tvs}/answer`))).toBe(false)
+    expect(canWrite(player, addr.extra(R, `rtc/${tvs}/ice-view`))).toBe(false)
+    expect(canWrite(player, addr.extra(R, `rtc/hello/${tvs}`))).toBe(false)
+    expect(canWrite(player, addr.extra(R, `rtc/${viewerIdFor(them, 'abc')}/answer`))).toBe(false)
+    expect(canWrite(player, addr.extra(R, 'rtc/vabc123/answer'))).toBe(false)
+    expect(canWrite(player, addr.extra(R, `rtc/${mine}/answer`))).toBe(true)
+    expect(canWrite(player, addr.extra(R, `rtc/${mine}/offer`))).toBe(false)
+    expect(canWrite(player, addr.extra(R, `rtc/${mine}/ice-host`))).toBe(false)
   })
 
   it("reads shared state but never another player's private channels", () => {
@@ -152,7 +162,8 @@ describe('audience and display', () => {
   it('display is read-only apart from heartbeat and stream signalling', () => {
     expect(canWrite(tv, addr.audiencePing(R, tv.sub))).toBe(true)
     expect(canWrite(tv, addr.audienceVote(R, 1, tv.sub))).toBe(false)
-    expect(canWrite(tv, addr.extra(R, 'rtc/vtv1/ice-view'))).toBe(true)
+    expect(canWrite(tv, addr.extra(R, `rtc/${viewerIdFor(tv.sub, 'tv1')}/ice-view`))).toBe(true)
+    expect(canWrite(tv, addr.extra(R, `rtc/${viewerIdFor(aud.sub, 'tv1')}/ice-view`))).toBe(false)
     expect(canWrite(tv, addr.extra(R, 'show'))).toBe(false)
     expect(canRead(tv, addr.standings(R))).toBe(true)
     expect(canRead(tv, addr.input(R, 0, me))).toBe(false)

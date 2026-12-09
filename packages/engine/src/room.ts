@@ -845,6 +845,10 @@ export class RoomRuntime {
       const pid = pidFromPlayerAddress(a)
       if (!pid) return
       const prof = v as { name?: string; joinedAtIndex?: number }
+      // A player id IS hash(room + name), so a profile whose name does not hash to the
+      // address it was written under is someone dressing up as another player (they
+      // may write only their own profile, but could put any name in it). Ignore it.
+      if (typeof prof?.name === 'string' && playerId(this.room, prof.name) !== pid) return
       const prev = this.playersMap.get(pid)
       const next: Player = {
         id: pid,

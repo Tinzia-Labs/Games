@@ -20,7 +20,7 @@
  * from a user gesture via the viewer's `setMuted`.
  */
 
-import type { RelayValue } from '@doot-games/engine'
+import { type RelayValue, viewerIdFor } from '@doot-games/engine'
 
 // Google's public STUN servers (the CLASP-recommended default). STUN tells each
 // peer its public IP, which is enough for most home/office NATs; the full set gives
@@ -71,6 +71,8 @@ export function setRtcConfig(turn?: {
 export interface StreamRoom {
   publishExtra: (key: string, value: RelayValue) => void
   onExtra: (keyPattern: string, cb: (value: RelayValue, key: string) => void) => () => void
+  /** The room runtime: its `me.id` (this connection's identity) names viewer ids. */
+  runtime?: { me: { id: string } }
 }
 
 export type ViewerState = 'connecting' | 'connected' | 'failed' | 'closed'
@@ -283,7 +285,9 @@ export function createViewer(
   videoEl: HTMLVideoElement,
   onState?: (s: ViewerState) => void,
 ) {
-  const id = `v${Math.random().toString(36).slice(2, 10)}`
+  // Owned by this connection's identity: a gated relay refuses rtc writes for a
+  // viewer id that is not `v_<me>_<nonce>` (no answering on another viewer's behalf).
+  const id = viewerIdFor(room.runtime?.me.id ?? 'anon', Math.random().toString(36).slice(2, 10))
   const pc = new RTCPeerConnection(rtcConfig)
   const unsubs: Array<() => void> = []
   const cands: ReturnType<typeof plainCand>[] = []

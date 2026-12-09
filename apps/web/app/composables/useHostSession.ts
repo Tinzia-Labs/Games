@@ -49,8 +49,15 @@ interface Entry {
   lobby?: HostLobby
 }
 
+/** The host's claim secret (also its relay-gateway room key). `getRandomValues` works on
+ *  plain-HTTP LAN origins, where `randomUUID` (secure contexts only) is missing. */
 function newToken(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  const c = globalThis.crypto
+  if (c?.getRandomValues) {
+    const b = c.getRandomValues(new Uint8Array(18))
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`
 }
 
 function readStore(): Record<string, Entry> {
