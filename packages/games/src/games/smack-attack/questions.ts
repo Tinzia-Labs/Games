@@ -234,6 +234,14 @@ const regularRows: Row[] = [
   ['SPORTS', 'medium', 'What toy inspired Lamar Hunt’s suggestion for the name “Super Bowl”?', 'A Super Ball', 'A football with a cape', 'A bowl-shaped helmet', 'A mascot called Super Steve', 0, 'The NFL’s account says Hunt was inspired by the Super Ball his children played with. The championship’s name came from a toy that bounced better than most committee proposals.'],
   ['SPORTS', 'hard', 'Before the “Super Bowl” name stuck, the first two AFL–NFL championship games were billed as what?', 'AFL-NFL World Championship Game', 'The National Football Showcase', 'The Pro Bowl Finals', 'The Super Bowl Classics', 0, 'The NFL says the first two title games were officially called AFL-NFL World Championship Games; “Super Bowl” became the name with Super Bowl III. Even legendary events can start with a working title.'],
   ['POPULAR CULTURE', 'easy', 'Topps says the Garbage Pail Kids made their debut in which year?', '1975', '1980', '1985', '1995', 2, 'Topps dates the Garbage Pail Kids debut to 1985. They were trading cards for people who thought regular dolls were being far too polite.'],
+  ['POPULAR CULTURE', 'easy', 'Snoopy made his first appearance in the Peanuts comic strip in which year?', '1940', '1950', '1960', '1970', 1, 'Peanuts dates Snoopy’s first appearance to October 4, 1950, two days after the strip debuted. He has spent decades turning a doghouse into an aviation career.'],
+  ['MUSIC', 'medium', 'Who sings lead vocals on the Beatles’ “Yellow Submarine”?', 'Ringo Starr', 'John Lennon', 'Paul McCartney', 'George Harrison', 0, 'The Beatles’ official page credits Ringo Starr with lead vocals. His submarine job came with a very generous vacation policy.'],
+  ['SPORTS', 'easy', 'Where was Major League Baseball’s first All-Star Game played in 1933?', 'Comiskey Park in Chicago', 'Yankee Stadium in New York', 'Fenway Park in Boston', 'Wrigley Field in Chicago', 0, 'MLB records the first All-Star Game at Comiskey Park in Chicago on July 6, 1933. The American League won 4–2, and baseball invented a midsummer group project.'],
+  ['TELEVISION', 'medium', 'Who hosted the first episode of Jeopardy! when it debuted in 1964?', 'Art Fleming', 'Alex Trebek', 'Merv Griffin', 'Don Pardo', 0, 'Jeopardy!’s official history says Art Fleming hosted the first episode on NBC on March 30, 1964. The answer-and-question format was already ready to make everyone phrase things carefully.'],
+  ['GAMING', 'medium', 'What did Nintendo begin by manufacturing and selling in Kyoto in 1889?', 'Hanafuda playing cards', 'Arcade cabinets', 'Handheld consoles', 'Robot bartenders', 0, 'Nintendo’s company history says it began with Japanese Hanafuda playing cards in 1889. The company’s first power-up was paper, not a mushroom.'],
+  ['POPULAR CULTURE', 'hard', 'How many original emoji pictograms did Shigetaka Kurita design for early mobile communication?', '80', '120', '180', '280', 2, 'Guinness World Records says Kurita designed an original set of 180 emoji in 1998–99. Before that, text messages had to express feelings using the tragic technology of words.'],
+  ['TECHNOLOGY', 'medium', 'At Carnegie Mellon, Scott Fahlman proposed which sequence to mark a joking message in 1982?', ':-)', ':-(', ';-)', '<3', 0, 'CMU preserves Scott Fahlman’s September 19, 1982 proposal to use :-) for jokes. It was a practical warning that the sentence might be kidding, unlike Mack’s score predictions.'],
+  ['TECHNOLOGY', 'hard', 'The ENIAC was completed in 1946 to help produce which kind of tables?', 'Ballistics tables', 'Restaurant menus', 'Weather forecasts', 'Baseball standings', 0, 'The Computer History Museum says ENIAC was used to produce ballistics tables. It was a giant electronic calculator whose first gig was artillery math, not spreadsheets.'],
 ]
 
 const mackRows: Row[] = [
@@ -602,6 +610,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-230': [{ url: 'https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/KC.pdf#page=526', note: 'The NFL’s account says Lamar Hunt was inspired by his children’s Super Ball when he suggested the Super Bowl name.' }],
   'mack-231': [{ url: 'https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/KC.pdf#page=526', note: 'The NFL’s history says the first two games were known as AFL-NFL World Championship Games, with Super Bowl becoming the name by the third game.' }],
   'mack-232': [{ url: 'https://ripped.topps.com/uk/garbage-pail-kids/', note: 'Topps’ official brand history says Garbage Pail Kids debuted in 1985.' }],
+  'mack-233': [{ url: 'https://www.peanuts.com/about/snoopy', note: 'The Peanuts character page dates Snoopy’s first appearance to October 4, 1950.' }],
+  'mack-234': [{ url: 'https://www.thebeatles.com/yellow-submarine-0', note: 'The Beatles’ official song page credits Ringo Starr with lead vocals on Yellow Submarine.' }],
+  'mack-235': [{ url: 'https://www.mlb.com/news/firsts-in-phillies-all-star-history/c-34379884', note: 'MLB says the first All-Star Game was played at Comiskey Park in Chicago on July 6, 1933.' }],
+  'mack-236': [{ url: 'https://origin2.jeopardy.com/jeoparday', note: 'Jeopardy!’s official history dates its first episode to March 30, 1964, hosted by Art Fleming.' }],
+  'mack-237': [{ url: 'https://www.nintendo.co.jp/corporate/en/history/index.html', note: 'Nintendo’s corporate history says it began manufacturing and selling Hanafuda playing cards in Kyoto in 1889.' }],
+  'mack-238': [{ url: 'https://www.guinnessworldrecords.com/world-records/414989-first-emoji', note: 'Guinness World Records says Shigetaka Kurita’s original emoji set contained 180 pictograms.' }],
+  'mack-239': [{ url: 'https://www.cs.cmu.edu/~sef/Orig-Smiley.htm', note: 'Carnegie Mellon archives Scott Fahlman’s original September 19, 1982 message proposing :-) as a joke marker.' }],
+  'mack-240': [{ url: 'https://www.computerhistory.org/brochures/military-aerospace/', note: 'The Computer History Museum says ENIAC was completed in 1946 and used to produce ballistics tables.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -888,6 +904,14 @@ const madnessReferences: Record<string, string> = {
   'super-bowl-super-ball': 'https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/KC.pdf#page=526',
   'super-bowl-original-title': 'https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/KC.pdf#page=526',
   'garbage-pail-kids-1985': 'https://ripped.topps.com/uk/garbage-pail-kids/',
+  'snoopy-first-1950': 'https://www.peanuts.com/about/snoopy',
+  'yellow-submarine-ringo': 'https://www.thebeatles.com/yellow-submarine-0',
+  'mlb-all-star-comiskey': 'https://www.mlb.com/news/firsts-in-phillies-all-star-history/c-34379884',
+  'jeopardy-art-fleming': 'https://origin2.jeopardy.com/jeoparday',
+  'nintendo-hanafuda': 'https://www.nintendo.co.jp/corporate/en/history/index.html',
+  'kurita-180-emoji': 'https://www.guinnessworldrecords.com/world-records/414989-first-emoji',
+  'fahlman-smiley': 'https://www.cs.cmu.edu/~sef/Orig-Smiley.htm',
+  'eniac-ballistics': 'https://www.computerhistory.org/brochures/military-aerospace/',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -1013,6 +1037,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['super-bowl-super-ball', 'Name-origin match: Lamar Hunt’s Super Bowl suggestion was inspired by…', 'The Super Ball toy', 'The Sugar Bowl trophy', 0, 'The NFL says the name came to Hunt while thinking of the Super Ball his children played with. A toy bounced into sports history; it has not received a ring.', 'SPORTS'],
   ['super-bowl-original-title', 'Working-title reveal: the first two AFL–NFL championship games were officially called…', 'AFL-NFL World Championship Games', 'Super Bowl I and Super Bowl II', 0, 'The NFL records that the first two were titled AFL-NFL World Championship Games, while Super Bowl became the adopted name with the third game.', 'SPORTS'],
   ['garbage-pail-kids-1985', 'Decade sort: Topps’ Garbage Pail Kids debuted in 1985. Place the launch.', '1980s', '1990s', 0, 'Topps dates the debut to 1985. The cards arrived in the 1980s with precisely the level of gross-out sophistication the decade demanded.', 'POPULAR CULTURE'],
+  ['snoopy-first-1950', 'Debut-date sort: Snoopy first appeared on October 4, 1950. Which decade?', '1950s', '1960s', 0, 'The Peanuts character page gives October 4, 1950. Snoopy joined the cast in the 1950s, a decade he would later out-dress as the Flying Ace.', 'POPULAR CULTURE'],
+  ['yellow-submarine-ringo', 'Credit check: which Beatle handles the lead vocal on Yellow Submarine?', 'Ringo Starr', 'George Harrison', 0, 'The Beatles credit Ringo Starr with lead vocals. Ringo captains the song while the rest of the band appears to have packed snacks.', 'MUSIC'],
+  ['mlb-all-star-comiskey', 'Venue match: the first MLB All-Star Game was staged at…', 'Comiskey Park', 'Fenway Park', 0, 'The first All-Star Game took place at Comiskey Park in Chicago. That roster of stars had no transfer portal and only one game to prove it.', 'SPORTS'],
+  ['jeopardy-art-fleming', 'Host identification: the original 1964 Jeopardy! episode featured…', 'Art Fleming', 'Alex Trebek', 0, 'The first episode was hosted by Art Fleming. The syndicated Alex Trebek era began later, so do not answer with the face most familiar from reruns.', 'TELEVISION'],
+  ['nintendo-hanafuda', 'Company-origin classification: Nintendo started out selling…', 'Hanafuda playing cards', 'Home video consoles', 0, 'Nintendo began with Hanafuda cards in Kyoto in 1889. The company’s first game library fit in a deck and did not need a firmware update.', 'GAMING'],
+  ['kurita-180-emoji', 'Count the original set: Kurita designed how many early emoji pictograms?', '180', '280', 0, 'Guinness World Records counts 180 original pictograms. That is a lot of tiny faces, and somehow none of them says “please reply to my email.”', 'TECHNOLOGY'],
+  ['fahlman-smiley', 'Message-board punctuation match: Fahlman suggested which mark for jokes?', ':-)', ':-(', 0, 'Scott Fahlman’s original proposal used :-) to mark jokes. Context arrived as two punctuation marks and a parentheses doing its best.', 'TECHNOLOGY'],
+  ['eniac-ballistics', 'Purpose match: ENIAC was used to calculate…', 'Ballistics tables', 'Box-office tables', 0, 'ENIAC helped calculate ballistics tables. A room-sized computer took aim at the numbers before anyone asked it to rank summer movies.', 'TECHNOLOGY'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
