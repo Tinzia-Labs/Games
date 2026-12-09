@@ -47,6 +47,17 @@ git merge-base --is-ancestor "$target" origin/main || {
   echo "Target is no longer on origin/main" >&2
   exit 1
 }
+echo "Docker build cache before cleanup:"
+docker buildx du || true
+# Cap only BuildKit's reclaimable cache. Images, containers, volumes, snapshots,
+# application data and Garage backups are deliberately outside this cleanup.
+docker buildx prune --max-used-space 8gb --min-free-space 12gb --force
+root_available_kib=$(df -Pk / | awk 'NR == 2 { print $4 }')
+printf 'Root filesystem free before build: %s MiB\n' "$((root_available_kib / 1024))"
+if (( root_available_kib < 8 * 1024 * 1024 )); then
+  echo "Less than 8 GiB remains on / after BuildKit cache cleanup; refusing to build." >&2
+  exit 1
+fi
 previous=$(git rev-parse HEAD)
 git checkout --detach "$target"
 short=$(git rev-parse --short "$target")
@@ -56,6 +67,9 @@ docker compose --env-file .env exec -T -u node -e SNAPSHOT_LABEL="$short" app \
 # The relay is reachable only through the authorization gateway: build both images and
 # roll the gateway before the app that depends on it.
 GAMES_APP_TAG="$short" docker compose --env-file .env build app relay-gateway
+docker buildx prune --max-used-space 8gb --min-free-space 12gb --force
+root_available_kib=$(df -Pk / | awk 'NR == 2 { print $4 }')
+printf 'Root filesystem free after cache retention: %s MiB\n' "$((root_available_kib / 1024))"
 GAMES_APP_TAG="$short" docker compose --env-file .env up -d --no-deps relay-gateway
 GAMES_APP_TAG="$short" docker compose --env-file .env up -d --no-deps app
 test "$(docker inspect games-app-1 --format '{{.Config.Image}}')" = "games-app:$short"
@@ -66,5 +80,10 @@ if ! git diff --quiet "$previous" "$target" -- Caddyfile; then
 fi
 curl --fail --silent --show-error --retry 20 --retry-delay 3 \
   http://192.168.1.91/api/ready >/dev/null
+sudo -n install -m 0644 /data/games/src/docker/selfhost/games-disk-monitor.service /etc/systemd/system/games-disk-monitor.service
+sudo -n install -m 0644 /data/games/src/docker/selfhost/games-disk-monitor.timer /etc/systemd/system/games-disk-monitor.timer
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable --now games-disk-monitor.timer
+sudo -n systemctl start games-disk-monitor.service
 echo "Games deployed and ready at $target"
 REMOTE

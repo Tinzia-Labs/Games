@@ -1,0 +1,14 @@
+[Unit]
+Description=Report Games VM root disk space to the system journal
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/data/games/src/scripts/games-disk-monitor.sh
+User=root
+Group=root
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadOnlyPaths=/

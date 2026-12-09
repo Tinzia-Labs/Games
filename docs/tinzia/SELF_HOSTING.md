@@ -105,8 +105,25 @@ From the Admin workstation, run `scripts/deploy-selfhost.sh`. It defaults to
 `origin/main`; pass a full SHA to redeploy an earlier commit already on `main`.
 The script verifies the target on both the workstation and VM, refuses a dirty
 deployment checkout, snapshots the live SQLite database before migrations,
-builds and recreates only the app service, then waits for `/api/ready`. It uses
-the VM's existing `/data/games/secrets/` files without reading or replacing them.
+caps the selected BuildKit builder's reclaimable cache at 8 GiB while targeting
+at least 12 GiB free on `/`, builds and recreates only the app services, then
+waits for `/api/ready`. The cap applies only to BuildKit cache records; it does
+not prune images, containers, volumes, app data, Garage objects or DB snapshots.
+Before building, deployment stops if the root filesystem still has under 8 GiB
+free. It also installs a Games-scoped systemd timer that reports root disk usage
+every 15 minutes (`games-disk-monitor.timer`). It emits a journal notice at 80%
+used or under 16 GiB free, and a warning at 90% used or under 8 GiB free. Inspect
+it with `systemctl status games-disk-monitor.timer` and
+`journalctl -t games-disk-monitor`. It uses the VM's existing
+`/data/games/secrets/` files without reading or replacing them.
+
+VM191's earlier disk-full incident was BuildKit accumulation: Buildx reported
+29.15 GB across 336 cache entries, 26.68 GB reclaimable. Repeated app builds
+left output-copy and package-build scratch records; the weekly host prune retains
+cache for 14 days and therefore did not cap growth during frequent deployments.
+The daemon's default 46.57 GiB cache ceiling also exceeded the VM's 32 GB root
+disk. Deployment now sets a smaller per-invocation cache cap without changing
+the Homelab-wide Docker GC policy or its existing weekly timer.
 Override the target with `GAMES_DEPLOY_HOST` and `GAMES_DEPLOY_KEY` only when
 the authorized SSH endpoint or key path changes.
 

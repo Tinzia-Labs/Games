@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { flagshipGames, gameCatalog } from '@doot-games/games/catalog'
 import { themeList } from '@doot-games/themes'
-import { QrCode } from '@doot-games/ui'
 import HomeActionArt from '~/components/home/HomeActionArt.vue'
 import FeaturedGameArtwork from '~/components/home/FeaturedGameArtwork.vue'
 import { chooseSpatialTarget } from '~/utils/spatialNavigation'
@@ -40,7 +39,6 @@ const joinName = ref('')
 const joinError = ref('')
 const activeNight = ref<{ code: string; players: Array<{ role: string; connected: boolean }> } | null>(null)
 const connectedPlayers = computed(() => activeNight.value?.players.filter((player) => player.role === 'player' && player.connected).length ?? 0)
-const roomJoinUrl = computed(() => activeNight.value && import.meta.client ? `${window.location.origin}/night/${activeNight.value.code}` : '')
 
 function focusDirection(direction: 'left' | 'right' | 'up' | 'down') {
   const active = document.activeElement
@@ -202,22 +200,6 @@ onBeforeUnmount(() => {
       </nav>
     </section>
 
-    <section class="phone-join" aria-labelledby="phone-join-title">
-      <div class="phone-join-lead">
-        <span class="phone-illustration" aria-hidden="true"><svg viewBox="0 0 72 88"><path d="M22 8h29a7 7 0 0 1 7 7v57a7 7 0 0 1-7 7H22a7 7 0 0 1-7-7V15a7 7 0 0 1 7-7Z"/><path d="M28 15h17M29 66h15M25 29h6v6h-6zm12 0h6v6h-6zm12 0h1v6h-1zM25 41h6v6h-6zm12 0h6v6h-6zm12 0h1v6h-1z"/><circle cx="50" cy="18" r="7"/></svg></span>
-        <div><span class="join-eyebrow">EVERYONE PLAYS ON THEIR PHONE</span><h2 id="phone-join-title">Join from your phone</h2><p>{{ activeNight ? 'Scan the code or enter the room code to join this Game Night.' : 'Start a Game Night and your room code and QR invite will appear here.' }}</p></div>
-      </div>
-      <ol class="join-steps" aria-label="How to join">
-        <li><span>1</span><p>Open Games by Tinzia-Labs<br>on your phone</p></li>
-        <li><span>2</span><p>Enter the room code <b>{{ activeNight?.code ?? 'when it appears' }}</b></p></li>
-        <li><span>3</span><p><strong>You’re in!</strong><br>Wait for the Party Leader</p></li>
-      </ol>
-      <div class="join-qr-wrap">
-        <QrCode v-if="activeNight && roomJoinUrl" :value="roomJoinUrl" :size="116" class="home-qr" />
-        <NuxtLink v-else to="/night/new" class="qr-start" aria-label="Start a Game Night to create an invite QR code"><span>＋</span><small>Start a<br>Game Night</small></NuxtLink>
-      </div>
-    </section>
-
     <section class="featured" aria-labelledby="featured-title">
       <div class="section-heading"><div><span class="eyebrow">PICK YOUR NEXT GAME</span><h2 id="featured-title">Featured Games</h2></div><NuxtLink to="/explore" class="browse-link" data-spatial>Browse all games <span aria-hidden="true">→</span></NuxtLink></div>
       <div class="game-rail">
@@ -327,4 +309,7 @@ onBeforeUnmount(() => {
 @media(max-width:360px){.join-steps{grid-template-columns:1fr;gap:8px}.join-steps li{align-items:center}.join-steps li p{margin:0}.join-steps li:nth-child(2){border-left-color:#20d6cd66}}
 @media(max-height:720px) and (min-width:761px){.home{padding-bottom:12px}.home-top{height:56px}.hero{padding-top:0}.hero-title{margin-bottom:12px}.hero-title h1{font-size:clamp(46px,4.5vw,64px)}.room-pill{min-height:43px;margin-top:8px}.actions .action-card{height:clamp(162px,24vh,200px);padding-top:2px}.actions .action-card :deep(.action-art){width:min(72%,160px);max-height:58%}.action-label{padding-bottom:10px}.phone-join{min-height:107px;margin-top:13px}.phone-illustration{width:58px;height:68px}.phone-join h2{font-size:19px}.home-qr{width:82px;height:82px}.qr-start{width:74px;height:74px}.featured{margin-top:16px}.section-heading{margin-bottom:7px}.game-card :deep(.art){max-height:170px}.game-name{margin-top:5px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.action-card,.action-arrow,.game-card :deep(.art),.fade-enter-active,.fade-leave-active,.menu-enter-active,.menu-leave-active,.room-pill,.player-pill,.qr-start{transition:none!important}.action-card:hover,.game-card:hover :deep(.art),.room-pill:hover{transform:none}}
+.game-card :deep(.art){aspect-ratio:16/9;max-height:min(28vh,290px)}
+@media(min-width:1500px) and (min-height:760px){.featured{margin-top:clamp(18px,2vh,26px)}.section-heading{margin-bottom:clamp(8px,1vh,12px)}.game-card :deep(.art){max-height:min(28vh,300px)}}
+@media(max-width:760px){.game-card :deep(.art){aspect-ratio:16/9;max-height:none}}
 </style>
