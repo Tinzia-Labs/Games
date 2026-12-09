@@ -118,6 +118,23 @@ const regularRows: Row[] = [
   ['SPORTS', 'medium', 'In tennis, what score is called “love,” despite the players possibly feeling none?', 'Zero', 'Fifteen', 'Thirty', 'Forty', 0, 'Love means zero in tennis scoring. Romance has never been less relevant to a scoreboard.'],
   ['POPULAR CULTURE', 'easy', 'What is the name of the annual music-and-arts festival held in the California desert and famous for elaborate outfits?', 'Coachella', 'Glastonbury', 'Lollapalooza', 'Woodstock', 0, 'Coachella takes place in Indio, California. The outfits sometimes appear to have their own publicist.'],
   ['POPULAR CULTURE', 'medium', 'Which social platform is known for short looping videos and a name that sounds like a clock doing a tiny dance?', 'Vine', 'Tumblr', 'Reddit', 'Flickr', 0, 'Vine was known for six-second looping videos before it shut down in 2017. Some punchlines are still looping.'],
+  ['MOVIES', 'easy', 'The film Jaws made which fictional island town a very bad place to book a beach weekend?', 'Amity Island', 'Hill Valley', 'Radiator Springs', 'Bedrock', 0, 'Jaws is set around Amity Island, a fictional New England resort town. The Library of Congress dates the film to 1975; the tourism board has declined comment.'],
+  ['MOVIES', 'medium', 'According to the Library of Congress, what year did Jurassic Park first stomp into theaters?', '1983', '1993', '2003', '2013', 1, 'The Library of Congress lists Jurassic Park as a 1993 film. The dinosaurs were not available for follow-up questions.'],
+  ['TELEVISION', 'easy', 'Which sitcom made its television debut on October 15, 1951, introducing audiences to Lucy and Ricky Ricardo?', 'The Honeymooners', 'I Love Lucy', 'The Dick Van Dyke Show', 'Bewitched', 1, 'The Library of Congress records I Love Lucy’s first broadcast on October 15, 1951. Television was young and already had a Lucy problem—in the best way.'],
+  ['MUSIC', 'medium', 'The Beatles released Abbey Road on which date in the UK?', '26 September 1969', '26 September 1979', '26 October 1969', '26 August 1969', 0, 'The Beatles’ official album page gives 26 September 1969 as the release date. The crossing photo was taken weeks earlier, before the release-date trivia existed.'],
+  ['TECHNOLOGY', 'easy', 'When did Apple introduce the original iPhone?', 'January 9, 2007', 'January 9, 1997', 'June 29, 2007', 'January 9, 2017', 0, 'Apple’s January 9, 2007 announcement introduced the original iPhone. The phone did not yet know how many group chats awaited it.'],
+  ['GAMING', 'easy', 'Before he was called Mario, what name did Nintendo’s hero use in the 1981 Donkey Kong arcade game?', 'Jumpman', 'Plumber Guy', 'Mister Pixel', 'Barrel Dodger', 0, 'Nintendo’s history page identifies the original Donkey Kong hero as Jumpman, later renamed Mario. “Barrel Dodger” was rejected by marketing.'],
+  ['SPORTS', 'medium', 'Which country hosted and won the first FIFA World Cup in 1930?', 'Italy', 'Brazil', 'Uruguay', 'Argentina', 2, 'FIFA records Uruguay as both host and winner of the inaugural 1930 World Cup. Home advantage: apparently useful even before video review.'],
+  ['SPORTS', 'easy', 'The first modern Olympic Games were held in Athens in which year?', '1896', '1900', '1924', '776 BCE', 0, 'The International Olympic Committee identifies Athens 1896 as the first Games of the modern era. The ancient Games are a separate, much older competition.'],
+  ['FOOD', 'easy', 'What turns into steam inside a heated popcorn kernel and helps it pop?', 'Moisture', 'Sugar', 'Cooking oil', 'Cheese powder', 0, 'University extension food-science resources explain that water inside the kernel becomes steam and builds pressure. Cheese powder remains an enthusiastic spectator.'],
+  ['POPULAR CULTURE', 'easy', '“May the Fourth be with you” is a pun celebrating which fictional galaxy?', 'Star Wars', 'Star Trek', 'Doctor Who', 'Dune', 0, 'StarWars.com describes May the Fourth as a fan holiday built around the “May the Force be with you” pun. It has no single documented origin, so nobody gets to claim the first groan.'],
+  ['MOVIES', 'easy', 'The Library of Congress lists Jaws as a film from which year?', '1965', '1975', '1985', '1995', 1, 'The Library of Congress lists Jaws as a 1975 film. Nobody on the beach had the benefit of knowing that in advance.'],
+  ['TELEVISION', 'medium', 'On I Love Lucy, what is the first name of Lucy’s husband, played by Desi Arnaz?', 'Ricky', 'Ralph', 'Fred', 'Ethel', 0, 'The Library of Congress overview identifies Lucy and Ricky Ricardo as the show’s central couple. Fred and Ethel are the neighbors with better boundaries.'],
+  ['MUSIC', 'easy', 'Abbey Road was the final Beatles album to be recorded, but was it the last one released?', 'Yes, absolutely', 'No; Let It Be came later', 'Only in North America', 'It was never released', 1, 'The Beatles’ official page notes Abbey Road was the final album recorded, while Let It Be was released in May 1970. Recording order and release order enjoy confusing people.'],
+  ['TECHNOLOGY', 'medium', 'Apple introduced the original iPhone as a combination of a phone, an iPod, and what third kind of device?', 'A desktop-class internet communicator', 'A portable DVD player', 'A digital camera only', 'A miniature fax machine', 0, 'Apple’s original announcement described three products in one: phone, widescreen iPod, and internet communications device. The fax machine narrowly lost the pitch meeting.'],
+  ['GAMING', 'medium', 'Nintendo says the hero later known as Mario first appeared as Jumpman in which game?', 'Donkey Kong', 'Pong', 'The Legend of Zelda', 'Pac-Man', 0, 'Nintendo’s official history identifies Donkey Kong as Jumpman’s original game. The barrel dodging came before the plumbing career.'],
+  ['SPORTS', 'medium', 'Which two nations met in the final of the first FIFA World Cup in 1930?', 'Uruguay and Argentina', 'Brazil and Italy', 'France and England', 'Spain and Portugal', 0, 'FIFA’s Uruguay 1930 tournament page records Uruguay defeating Argentina in the final. It was a rivalry with an unusually large trophy at stake.'],
+  ['POPULAR CULTURE', 'medium', 'According to StarWars.com, is there one confirmed single origin for the fan holiday “May the Fourth”?', 'Yes, one official inventor is documented', 'No, its origin has no single confirmed starting point', 'It began as a film premiere date', 'It was created by the Olympics', 1, 'StarWars.com says the holiday has no single point of origin and describes early documented uses of the pun. Even the pun has lore.'],
 ]
 
 const mackRows: Row[] = [
@@ -184,6 +201,15 @@ const mackRows: Row[] = [
   ['GENERATIONS', 'hard', 'What did the acronym BBS stand for in early online computing?', 'Browser Bulletin Service', 'Bulletin Board System', 'Broadband Base Station', 'Bitstream Broadcast Server', 1, 'A Bulletin Board System let users dial in to post messages and exchange files.'],
   ['GENERATIONS', 'medium', 'Which toy had a plastic track and small cars racing through loops?', 'Hot Wheels', 'Fisher-Price Little People', 'Etch A Sketch', 'Lite-Brite', 0, 'Hot Wheels launched in 1968 and made carpets into hazardous raceways.'],
   ['GENERATIONS', 'easy', 'What is the name of the yellow handheld game device with a directional pad and two main buttons?', 'Game Boy', 'iPod Classic', 'Tamagotchi', 'Game & Watch only', 0, 'Nintendo’s Game Boy popularized portable cartridge gaming.'],
+  ['80s', 'medium', 'Which company introduced the IBM 5150 personal computer in August 1981, complete with the beige ambition of a generation?', 'IBM', 'Atari', 'Commodore', 'Texas Instruments', 0, 'IBM’s history archive dates the 5150 PC to August 1981. Beige was not required, but it became a lifestyle.'],
+  ['2000s', 'easy', 'What portable music player did Apple introduce in October 2001 with the promise of “1,000 songs in your pocket”?', 'iPod', 'Zune', 'Walkman MiniDisc', 'Newton', 0, 'Apple’s October 23, 2001 announcement introduced the iPod and its 1,000-song pitch. The pocket was expected to be emotionally prepared.'],
+  ['2000s', 'easy', 'What was the first video uploaded to YouTube, according to the company’s own blog?', 'Me at the zoo', 'Keyboard Cat', 'Evolution of Dance', 'A launch trailer', 0, 'YouTube identifies “Me at the zoo,” uploaded in April 2005, as its first video. The platform began with an elephant trunk and nowhere to go but autoplay.'],
+  ['90s', 'easy', 'Which digital pet launched in 1996 and made a generation feel guilty about pocket-sized neglect?', 'Tamagotchi', 'Furby', 'Giga Pet only', 'Pogs', 0, 'Bandai’s Tamagotchi materials trace the virtual pet back to 1996. Tiny beeps, enormous responsibility.'],
+  ['Arcade memories', 'easy', 'Nintendo’s 1981 arcade game Donkey Kong first called its jumping hero what?', 'Jumpman', 'Mario', 'Luigi', 'Mr. Video', 0, 'Nintendo history says the hero was first called Jumpman and later renamed Mario. “Jumpman” is a job title with excellent cardio.'],
+  ['Early internet', 'medium', 'Which service began with the 2005 upload “Me at the zoo” before becoming the place you went to watch one clip and lose an hour?', 'YouTube', 'Vimeo', 'Twitch', 'Dailymotion', 0, 'YouTube’s company blog identifies “Me at the zoo” as its first video, uploaded in 2005. The hour-long detour came later.'],
+  ['Music players', 'medium', 'The first iPod’s 2001 launch pitch promised space for about how many songs?', '100', '1,000', '10,000', 'One carefully selected ringtone', 1, 'Apple’s original announcement said the first iPod could hold up to 1,000 CD-quality songs. A jukebox that also fits in a pocket.'],
+  ['Home computing', 'medium', 'IBM’s 5150 PC arrived in what year, beginning a serious era of beige boxes and printer paper?', '1971', '1981', '1991', '2001', 1, 'IBM’s history page dates the original PC 5150 to August 1981. The printer paper budget was not included in the nostalgia.'],
+  ['00s tech', 'easy', 'Which Apple device combined a hard drive, scroll wheel and a thousand-song promise in 2001?', 'iPod', 'iPhone', 'iPad', 'Apple Watch', 0, 'Apple introduced the original iPod in October 2001 with a scroll wheel and capacity for up to 1,000 songs. Thumb fitness was a free bonus.'],
 ]
 
 const eras = ['1980s', '1990s', '2000s', '2010s', 'Forgotten technology', 'Toys and games', 'Television and movies', 'Music trivia', 'Generational knowledge']
@@ -219,6 +245,23 @@ function build(rows: Row[], prefix: string): Question[] {
 }
 
 const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
+  'mack-180': [{ url: 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing', note: 'Library of Congress lists Jaws as a 1975 film; the film establishes Amity Island as its fictional setting.' }],
+  'mack-181': [{ url: 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing', note: 'Library of Congress complete National Film Registry listing gives Jurassic Park a 1993 release year.' }],
+  'mack-182': [{ url: 'https://www.loc.gov/exhibits/i-love-lucy/overview.html', note: 'Library of Congress states I Love Lucy was first broadcast on October 15, 1951.' }],
+  'mack-183': [{ url: 'https://www.thebeatles.com/abbey-road', note: 'The Beatles’ official album page lists Abbey Road’s release date as 26 September 1969.' }],
+  'mack-184': [{ url: 'https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/', note: 'Apple’s January 9, 2007 newsroom release announces the original iPhone.' }],
+  'mack-185': [{ url: 'https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Nintendo-History-625945.html', note: 'Nintendo history identifies Donkey Kong (1981) and says the hero was originally called Jumpman.' }],
+  'mack-186': [{ url: 'https://www.fifa.com/en/tournaments/mens/worldcup/uruguay-1930?wtw-filter=ALL', note: 'FIFA records Uruguay as host and winner of the inaugural 1930 World Cup.' }],
+  'mack-187': [{ url: 'https://www.olympics.com/ioc/faq/history-and-origin-of-the-games/what-is-the-origin-of-the-olympic-games', note: 'The IOC says the first modern Olympic Games were held in Athens in 1896.' }],
+  'mack-188': [{ url: 'https://extension.usu.edu/yardandgarden/research/popcorn-in-the-garden', note: 'Utah State University Extension explains that water inside a heated popcorn kernel turns to steam.' }],
+  'mack-189': [{ url: 'https://www.starwars.com/news/may-the-4th-be-with-you-cultural-history', note: 'StarWars.com describes May the Fourth as a fan holiday and says it has no single point of origin.' }],
+  'mack-190': [{ url: 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing', note: 'Library of Congress lists Jaws as a 1975 film.' }],
+  'mack-191': [{ url: 'https://www.loc.gov/exhibits/i-love-lucy/overview.html', note: 'Library of Congress identifies the central characters as Lucy and Ricky Ricardo.' }],
+  'mack-192': [{ url: 'https://www.thebeatles.com/abbey-road', note: 'The Beatles’ official page distinguishes Abbey Road as last recorded from Let It Be as later released.' }],
+  'mack-193': [{ url: 'https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/', note: 'Apple describes the original iPhone as combining a phone, widescreen iPod, and internet communications device.' }],
+  'mack-194': [{ url: 'https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Nintendo-History-625945.html', note: 'Nintendo identifies Jumpman’s original appearance in Donkey Kong.' }],
+  'mack-195': [{ url: 'https://www.fifa.com/en/tournaments/mens/worldcup/uruguay-1930?wtw-filter=ALL', note: 'FIFA’s tournament overview records Uruguay and Argentina as winner and runner-up in the inaugural final.' }],
+  'mack-196': [{ url: 'https://www.starwars.com/news/may-the-4th-be-with-you-cultural-history', note: 'StarWars.com says the fan holiday has no single point of origin.' }],
   'mack-001': [{ url: 'https://science.nasa.gov/saturn/facts/', note: 'NASA describes Saturn’s rings as chunks of ice and rock.' }],
   'mack-002': [{ url: 'https://www.nasa.gov/stem-content/stemonstrations-photosynthesis/', note: 'NASA identifies carbon dioxide as one of the inputs in photosynthesis.' }],
   'mack-003': [{ url: 'https://periodic-table.rsc.org/element/79/gold', note: 'Royal Society of Chemistry lists gold with chemical symbol Au.' }],
@@ -248,10 +291,24 @@ export const VERIFIED_STARTER_BANK = QUESTION_BANK.filter((question) => question
 const verifiedMackBackSources: Record<string, NonNullable<Question['provenance']>> = {
   'mackback-011': [{ url: 'https://www.nintendo.com/jp/character/mario/en/history/kart_64/index.html', note: 'Nintendo’s history page says Mario Kart 64 was released in 1996 for Nintendo 64.' }],
   'mackback-018': [{ url: 'https://blog.youtube/news-and-events/youtube-to-z-happybirthdayyoutube/', note: 'YouTube says “Me at the Zoo” was its first video, uploaded in April 2005.' }],
+  'mackback-064': [{ url: 'https://www.ibm.com/history/personal-computer', note: 'IBM dates the IBM 5150 PC’s introduction to August 1981.' }],
+  'mackback-065': [{ url: 'https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/', note: 'Apple introduced iPod in October 2001 and advertised capacity for up to 1,000 songs.' }],
+  'mackback-066': [{ url: 'https://blog.youtube/news-and-events/youtube-to-z-happybirthdayyoutube/', note: 'YouTube identifies “Me at the zoo,” uploaded in April 2005, as its first video.' }],
+  'mackback-067': [{ url: 'https://www.bandai.com/amfile/file/download/file/7106/product/1311482/', note: 'Bandai’s Tamagotchi materials trace the virtual pet to its 1996 debut.' }],
+  'mackback-068': [{ url: 'https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Nintendo-History-625945.html', note: 'Nintendo history identifies Donkey Kong (1981) and the hero’s original name Jumpman.' }],
+  'mackback-069': [{ url: 'https://blog.youtube/news-and-events/youtube-to-z-happybirthdayyoutube/', note: 'YouTube identifies its first upload as “Me at the zoo” in April 2005.' }],
+  'mackback-070': [{ url: 'https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/', note: 'Apple states the original iPod could store up to 1,000 songs.' }],
+  'mackback-071': [{ url: 'https://www.ibm.com/history/personal-computer', note: 'IBM dates the 5150 PC to August 1981.' }],
+  'mackback-072': [{ url: 'https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/', note: 'Apple describes the original iPod’s hard drive, scroll wheel and 1,000-song capacity.' }],
+}
+const mackBackCategoryOverrides: Record<string, string> = {
+  'mackback-064': 'Home computing', 'mackback-065': 'Music players', 'mackback-066': 'Early internet',
+  'mackback-067': 'Digital pets', 'mackback-068': 'Arcade memories', 'mackback-069': 'Early internet',
+  'mackback-070': 'Music players', 'mackback-071': 'Home computing', 'mackback-072': '00s tech',
 }
 export const MACKBACK_BANK: Question[] = build(mackRows, 'mackback').map((question, i) => ({
   ...question,
-  category: eras[i % eras.length] as string,
+  category: mackBackCategoryOverrides[question.id] ?? eras[i % eras.length] as string,
   ...(verifiedMackBackSources[question.id]
     ? { provenance: verifiedMackBackSources[question.id], verificationStatus: 'verified' as const }
     : {}),
@@ -270,6 +327,17 @@ export type MackMadnessChallenge = {
 }
 
 const madnessReferences: Record<string, string> = {
+  'popcorn': 'https://extension.usu.edu/yardandgarden/research/popcorn-in-the-garden',
+  'jaws': 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/complete-national-film-registry-listing',
+  'lucy': 'https://www.loc.gov/exhibits/i-love-lucy/overview.html',
+  'abbey-road': 'https://www.thebeatles.com/abbey-road',
+  'iphone': 'https://www.apple.com/newsroom/2007/01/09Apple-Reinvents-the-Phone-with-iPhone/',
+  'jumpman': 'https://www.nintendo.com/en-gb/Hardware/Nintendo-History/Nintendo-History-625945.html',
+  'world-cup': 'https://www.fifa.com/en/tournaments/mens/worldcup/uruguay-1930?wtw-filter=ALL',
+  'olympics': 'https://www.olympics.com/ioc/faq/history-and-origin-of-the-games/what-is-the-origin-of-the-olympic-games',
+  'may-fourth': 'https://www.starwars.com/news/may-the-4th-be-with-you-cultural-history',
+  'ipod': 'https://www.apple.com/newsroom/2001/10/23Apple-Presents-iPod/',
+  'ibm-pc': 'https://www.ibm.com/history/personal-computer',
   'penguin': 'https://www.britannica.com/animal/penguin',
   'dolphin': 'https://www.britannica.com/animal/dolphin-mammal',
   'bat': 'https://www.britannica.com/animal/bat-mammal',
@@ -287,7 +355,7 @@ const madnessReferences: Record<string, string> = {
   'carrot': 'https://www.britannica.com/plant/carrot',
   'octopus': 'https://www.britannica.com/animal/octopus-mollusk',
 }
-const madnessRows: Array<[string, string, string, string, number, string]> = [
+const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
   ['dolphin', 'A dolphin', 'Mammal', 'Fish', 0, 'Dolphins breathe air and nurse their young, so they are mammals.'],
   ['bat', 'A bat', 'Mammal', 'Bird', 0, 'Bats are the only mammals capable of sustained powered flight.'],
@@ -304,9 +372,20 @@ const madnessRows: Array<[string, string, string, string, number, string]> = [
   ['cactus', 'A cactus', 'Plant', 'Fungus', 0, 'Cacti are flowering plants adapted to dry environments.'],
   ['carrot', 'The edible part of a carrot', 'Root', 'Stem', 0, 'The familiar orange carrot is a taproot.'],
   ['octopus', 'An octopus', 'Mollusk', 'Fish', 0, 'Octopuses are cephalopod mollusks.'],
+  ['popcorn', 'A popcorn kernel pops because its moisture turns into…', 'Steam under pressure', 'Sugar foam', 0, 'Utah State University Extension explains that water inside a heated kernel becomes steam and builds pressure.', 'FOOD'],
+  ['jaws', 'Jaws', 'A 1975 feature film', 'A television sitcom', 0, 'The Library of Congress lists Jaws as a 1975 film.', 'MOVIES'],
+  ['lucy', 'I Love Lucy first aired in…', '1951', '1981', 0, 'The Library of Congress records the first I Love Lucy broadcast on October 15, 1951.', 'TELEVISION'],
+  ['abbey-road', 'Abbey Road was released by The Beatles in…', '1969', '1979', 0, 'The Beatles’ official album page lists 26 September 1969 as its release date.', 'MUSIC'],
+  ['iphone', 'Apple introduced the original iPhone in…', '2007', '1997', 0, 'Apple’s newsroom announcement is dated January 9, 2007.', 'TECHNOLOGY'],
+  ['jumpman', 'Jumpman first appeared in…', 'Donkey Kong', 'Pac-Man', 0, 'Nintendo’s history identifies Jumpman as the hero in Donkey Kong.', 'GAMING'],
+  ['world-cup', 'The inaugural FIFA World Cup in 1930 was hosted and won by…', 'Uruguay', 'Italy', 0, 'FIFA records Uruguay as the host and winner of the first tournament.', 'SPORTS'],
+  ['olympics', 'The first modern Olympic Games were held in Athens in…', '1896', '1924', 0, 'The IOC says the first Games of the modern era took place in Athens in 1896.', 'SPORTS'],
+  ['may-fourth', 'May the Fourth is a Star Wars fan holiday with…', 'No single confirmed origin', 'One officially documented inventor', 0, 'StarWars.com says the fan holiday has no single point of origin.', 'POPULAR CULTURE'],
+  ['ipod', 'The first iPod’s “1,000 songs in your pocket” pitch was made in…', '2001', '2011', 0, 'Apple’s original iPod introduction was announced October 23, 2001.', 'TECHNOLOGY'],
+  ['ibm-pc', 'The IBM 5150 Personal Computer was introduced in…', '1981', '1991', 0, 'IBM dates the 5150 PC to August 1981.', 'TECHNOLOGY'],
 ]
-export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note]) => ({
-  id: `madness-${id}`, category: 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
+export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
+  id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
   verificationStatus: madnessReferences[id] ? 'verified' : 'unverified',
   provenance: madnessReferences[id] ? [{ url: madnessReferences[id]!, note }] : undefined,
 }))
@@ -322,10 +401,11 @@ export const questionCountsByCategory = Object.fromEntries(
       return counts
     }, new Map<string, { verified: number; unverified: number; reviewed: number; total: number }>()),
 )
-questionCountsByCategory['Mack Madness · CLASSIFICATION'] = {
-  verified: VERIFIED_MACK_MADNESS_BANK.length,
-  unverified: MACK_MADNESS_BANK.length - VERIFIED_MACK_MADNESS_BANK.length,
-  reviewed: 0,
-  total: MACK_MADNESS_BANK.length,
+for (const challenge of MACK_MADNESS_BANK) {
+  const key = `Mack Madness · ${challenge.category}`
+  const count = questionCountsByCategory[key] ?? { verified: 0, unverified: 0, reviewed: 0, total: 0 }
+  count[challenge.verificationStatus]++
+  count.total++
+  questionCountsByCategory[key] = count
 }
 

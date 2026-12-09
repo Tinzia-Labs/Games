@@ -16,6 +16,7 @@ export type MackShow = {
   attack?: { attacker: string; attackerName: string; target: string; targetName: string; deadline: number; resolved?: boolean; saved?: boolean }
   finale?: { index: number; duration: number; deadline: number; rule: string; item: string; left: string; right: string; correct?: number; value: number; final: boolean; reveal?: boolean; answers?: number; choices?: Record<string, number> }
   winner?: { id: string; name: string; score: number }
+  commercial?: { brand: string; tagline: string; copy: string }
   settings?: { questionCount: number; difficulty: string; categories?: string[]; bonusFrequency: string; timerSeconds: number; charges: number; finaleDuration: number; humor: string; narration: boolean; scoring: string }
 }
 

@@ -1,4 +1,4 @@
-export type MackSound = 'theme' | 'transition' | 'countdown' | 'correct' | 'incorrect' | 'smack' | 'slap-room' | 'slap-studio' | 'slap-soft' | 'rewind' | 'commercial' | 'finale' | 'winner'
+export type MackSound = 'theme' | 'transition' | 'countdown' | 'correct' | 'incorrect' | 'smack' | 'slap-room' | 'slap-studio' | 'slap-soft' | 'rewind' | 'commercial' | 'jingle-drawer' | 'jingle-pickle' | 'jingle-socks' | 'jingle-crumbs' | 'finale' | 'winner'
 
 /** Small original synth cues, created locally with Web Audio and played on the host only. */
 export function createMackAudio() {
@@ -59,10 +59,14 @@ export function createMackAudio() {
       theme: [392, 523, 659, 784], transition: [330, 440, 554], countdown: [880],
       correct: [659, 784, 988], incorrect: [220, 185], smack: [120, 65],
       'slap-room': [], 'slap-studio': [], 'slap-soft': [],
-      rewind: [740, 540, 360, 230], commercial: [523, 659, 784, 659, 523], finale: [196, 392, 587, 784], winner: [523, 659, 784, 1046],
+      rewind: [740, 540, 360, 230], commercial: [523, 659, 784, 659, 523],
+      'jingle-drawer': [392, 494, 587, 784, 587], 'jingle-pickle': [330, 392, 494, 392, 330],
+      'jingle-socks': [523, 392, 440, 330, 392], 'jingle-crumbs': [262, 330, 392, 330, 262],
+      finale: [196, 392, 587, 784], winner: [523, 659, 784, 1046],
     }
     const notes = cues[event]
-    notes.forEach((freq, i) => note(freq, now + i * (event === 'smack' ? 0.045 : event === 'commercial' ? .085 : 0.11), event === 'smack' ? 0.16 : event === 'commercial' ? .14 : 0.22, event === 'smack' ? 'sawtooth' : 'triangle', (event === 'smack' ? 0.09 : event === 'commercial' ? .036 : 0.045) * volume))
+    const isJingle = event.startsWith('jingle-')
+    notes.forEach((freq, i) => note(freq, now + i * (event === 'smack' ? 0.045 : event === 'commercial' || isJingle ? .12 : 0.11), event === 'smack' ? 0.16 : event === 'commercial' || isJingle ? .18 : 0.22, event === 'smack' ? 'sawtooth' : 'triangle', (event === 'smack' ? 0.09 : event === 'commercial' || isJingle ? .038 : 0.045) * volume))
     if (event === 'rewind') {
       notes.forEach((freq, i) => note(freq * 2, now + 0.05 + i * 0.04, 0.09, 'square', 0.025 * volume))
     }

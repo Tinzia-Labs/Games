@@ -81,6 +81,11 @@ export function createEpisode(seed: string, options: EpisodeOptions): Episode {
   return { regular, bonuses, bonusAfter }
 }
 
+export function createMadnessOrder(seed: string, size: number): number[] {
+  const count = Math.max(0, Math.trunc(size))
+  return shuffle(Array.from({ length: count }, (_, index) => index), rng(`${seed}:madness`))
+}
+
 export function scoreTriviaAnswer(input: { choice: number | null | undefined; correct: number; elapsedMs: number; timerSeconds: number; basePoints: number }): number {
   if (input.choice == null || !Number.isInteger(input.choice)) return 0
   if (input.choice !== input.correct) return -Math.round(input.basePoints * 0.3)

@@ -4,37 +4,53 @@ import { announce, cancelSpeech } from '@doot-games/ui'
 import MackHand from './MackHand.vue'
 import OpeningSequence from './OpeningSequence.vue'
 import { createMackAudio, type MackSound } from './audio'
-import { VERIFIED_MACK_MADNESS_BANK, VERIFIED_STARTER_BANK } from './questions'
-type Cue = { title: string; caption: string; kind: string; sound: MackSound; questionIndex?: number; challengeIndex?: number; duration?: number }
+import { VERIFIED_MACKBACK_BANK, VERIFIED_MACK_MADNESS_BANK, VERIFIED_STARTER_BANK } from './questions'
+import { createEpisode, createMadnessOrder } from './logic'
+import { FICTIONAL_COMMERCIALS, pickRandom } from './productionContent'
+type Cue = { title: string; caption: string; kind: string; sound: MackSound; questionIndex?: number; bonusIndex?: number; challengeIndex?: number; duration?: number }
 const props = withDefaults(defineProps<{ musicVolume?: number; narrationVolume?: number; effectsVolume?: number }>(), { musicVolume: .42, narrationVolume: 1, effectsVolume: .7 })
-const questionCues = VERIFIED_STARTER_BANK.slice(0, 10).flatMap((question, index): Cue[] => {
-  const number = index + 1
-  const cues: Cue[] = [
-    { title: `Question ${number}`, caption: question.intro, kind: 'question', sound: 'transition', questionIndex: index },
-    { title: `Question ${number} · lock in`, caption: 'The clock is running. Confidence is not a substitute for reading.', kind: 'countdown', sound: 'countdown', questionIndex: index, duration: 4200 },
-    { title: `Question ${number} · answer reveal`, caption: 'And the correct answer is…', kind: 'correct', sound: 'correct', questionIndex: index },
-  ]
-  if (number === 4) cues.push({ title: 'Lay the S’Mack', caption: 'Casey lays the S’Mack on Riley. The hand has entered the chat.', kind: 'smack', sound: 'slap-room' })
-  if (number === 5) cues.push({ title: 'MackBack rewind', caption: 'Rewind the tape. The decade called; it wants its hair back.', kind: 'retro', sound: 'rewind' })
-  if (number === 6) cues.push({ title: 'Scoreboard transfer', caption: 'Two thousand points change hands. The scoreboard has requested a witness.', kind: 'score', sound: 'correct' })
-  if (number === 8) cues.push({ title: 'Fictional commercial', caption: 'A word from our sponsor: Self-Closing Snack Drawer. It closes eventually.', kind: 'commercial', sound: 'commercial' })
-  return cues
+function newEpisodeSeed() { return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}` }
+const episodeSeed = ref(newEpisodeSeed())
+const episode = computed(() => createEpisode(episodeSeed.value, { questionCount: 10, bonusFrequency: 'normal' }))
+const madnessOrder = computed(() => createMadnessOrder(episodeSeed.value, VERIFIED_MACK_MADNESS_BANK.length))
+const ad = computed(() => {
+  const slot = [...episodeSeed.value].reduce((sum, char) => sum + char.charCodeAt(0), 0) % FICTIONAL_COMMERCIALS.length
+  return FICTIONAL_COMMERCIALS[slot]!
 })
-const cues: Cue[] = [
-  { title: 'Cold open', caption: 'The trivia is loading. The host is not. That part is intentional.', kind: 'opening', sound: 'theme', duration: 7000 },
-  { title: 'Player introductions', caption: 'A warm welcome to our contestants, who have not yet seen the scoreboard.', kind: 'players', sound: 'transition' },
-  ...questionCues,
-  { title: 'Return of the…', caption: 'The regular game is over. Mack has found another way to make this worse.', kind: 'return', sound: 'finale' },
-  { title: 'Mack Madness · grand finale', caption: 'Fast calls, rising stakes, one last chance to change the board.', kind: 'madness', sound: 'finale', duration: 5200 },
-  ...VERIFIED_MACK_MADNESS_BANK.slice(0, 5).map((_, index): Cue => ({ title: `Mack Madness · challenge ${index + 1}`, caption: 'Two choices. One fact. Almost no time to reconsider.', kind: 'challenge', sound: 'countdown', challengeIndex: index, duration: 2800 })),
-  { title: 'Winner celebration', caption: 'Riley takes the win. Mack is graciously requesting a recount.', kind: 'winner', sound: 'winner', duration: 5200 },
-  { title: 'Closing credits', caption: 'Thanks for playing. Return all borrowed confidence to the lobby.', kind: 'credits', sound: 'theme', duration: 5200 },
-]
+const cues = computed<Cue[]>(() => {
+  const questionCues = episode.value.regular.flatMap((question, index): Cue[] => {
+    const number = index + 1
+    const rows: Cue[] = [
+      { title: `Question ${number}`, caption: question.intro, kind: 'question', sound: 'transition', questionIndex: index },
+      { title: `Question ${number} · lock in`, caption: 'The clock is running. Confidence is not a substitute for reading.', kind: 'countdown', sound: 'countdown', questionIndex: index, duration: 4200 },
+      { title: `Question ${number} · answer reveal`, caption: 'And the correct answer is…', kind: 'correct', sound: 'correct', questionIndex: index },
+    ]
+    if (number === 4) rows.push({ title: 'Lay the S’Mack', caption: 'The giant hand has entered the chat. Please secure your confidence.', kind: 'smack', sound: 'slap-room' })
+    if (number === 5) {
+      rows.push({ title: 'MackBack rewind', caption: 'Rewind the tape. The decade called; it wants its hair back.', kind: 'retro', sound: 'rewind' })
+      const bonus = episode.value.bonuses[0] ?? pickRandom(VERIFIED_MACKBACK_BANK)
+      rows.push({ title: 'MackBack nostalgia question', caption: bonus.prompt, kind: 'mackback', sound: 'transition', bonusIndex: 0 })
+    }
+    if (number === 6) rows.push({ title: 'Scoreboard transfer', caption: 'Two thousand points change hands. The scoreboard has requested a witness.', kind: 'score', sound: 'correct' })
+    if (number === 8) rows.push({ title: `Fictional commercial · ${ad.value.brand}`, caption: `${ad.value.tagline} ${ad.value.copy}`, kind: 'commercial', sound: ad.value.jingle })
+    return rows
+  })
+  return [
+    { title: 'Cold open', caption: 'The trivia is loading. The host is not. That part is intentional.', kind: 'opening', sound: 'theme', duration: 7000 },
+    { title: 'Player introductions', caption: 'A warm welcome to our contestants, who have not yet seen the scoreboard.', kind: 'players', sound: 'transition' },
+    ...questionCues,
+    { title: 'Return of the…', caption: 'The regular game is over. Mack has found another way to make this worse.', kind: 'return', sound: 'finale' },
+    { title: 'Mack Madness · grand finale', caption: 'Fast calls, rising stakes, one last chance to change the board.', kind: 'madness', sound: 'finale', duration: 5200 },
+    ...madnessOrder.value.slice(0, 5).map((challengeIndex, index): Cue => ({ title: `Mack Madness · challenge ${index + 1}`, caption: 'Two choices. One fact. Almost no time to reconsider.', kind: 'challenge', sound: 'countdown', challengeIndex, duration: 2800 })),
+    { title: 'Winner celebration', caption: 'Riley takes the win. Mack is graciously requesting a recount.', kind: 'winner', sound: 'winner', duration: 5200 },
+    { title: 'Closing credits', caption: 'Thanks for playing. Return all borrowed confidence to the lobby.', kind: 'credits', sound: 'theme', duration: 5200 },
+  ]
+})
 const current = ref(0), isPlaying = ref(false), hasStarted = ref(false), cueDuration = ref(3600)
 const audio = createMackAudio()
 let timer: ReturnType<typeof setTimeout> | undefined
-const cue = computed(() => cues[current.value]!)
-const question = computed(() => VERIFIED_STARTER_BANK[cue.value.questionIndex ?? 0]!)
+const cue = computed(() => cues.value[current.value]!)
+const question = computed(() => cue.value.kind === 'mackback' ? episode.value.bonuses[cue.value.bonusIndex ?? 0] ?? VERIFIED_MACKBACK_BANK[0]! : episode.value.regular[cue.value.questionIndex ?? 0] ?? VERIFIED_STARTER_BANK[0]!)
 const narration = computed(() => {
   if (cue.value.kind === 'question') return `${question.value.intro} ${question.value.prompt}`
   if (cue.value.kind === 'countdown' && cue.value.questionIndex != null) return `${question.value.prompt} Lock in your answer. Twenty seconds.`
@@ -46,7 +62,7 @@ const screenClass = computed(() => 'screen-' + cue.value.kind)
 function clearTimer() { if (timer) clearTimeout(timer); timer = undefined }
 function showCue(index: number, advance = isPlaying.value) {
   clearTimer(); cancelSpeech()
-  current.value = (index + cues.length) % cues.length
+  current.value = (index + cues.value.length) % cues.value.length
   hasStarted.value = true
   const active = cue.value
   audio.setVolumes({ music: props.musicVolume, narration: props.narrationVolume, effects: props.effectsVolume })
@@ -56,9 +72,18 @@ function showCue(index: number, advance = isPlaying.value) {
   announce(narration.value, { rate: .94, pitch: .66, volume: props.narrationVolume })
   if (advance) timer = setTimeout(() => showCue(current.value + 1, true), Math.max(active.duration ?? cueDuration.value, 400))
 }
-function play() { isPlaying.value = true; audio.wake(); showCue(!hasStarted.value || current.value === cues.length - 1 ? 0 : current.value + 1, true) }
+function play() {
+  audio.wake()
+  if (hasStarted.value && current.value === cues.value.length - 1) {
+    episodeSeed.value = newEpisodeSeed()
+    current.value = 0
+    hasStarted.value = false
+  }
+  isPlaying.value = true
+  showCue(hasStarted.value ? current.value : 0, true)
+}
 function pause() { isPlaying.value = false; clearTimer(); cancelSpeech(); audio.stopMusic() }
-function replay() { isPlaying.value = false; clearTimer(); hasStarted.value = false; play() }
+function replay() { isPlaying.value = false; clearTimer(); hasStarted.value = false; episodeSeed.value = newEpisodeSeed(); play() }
 function selectCue(index: number) { isPlaying.value = false; clearTimer(); audio.stopMusic(); showCue(index, false) }
 function next() { isPlaying.value ? showCue(current.value + 1, true) : selectCue(current.value + 1) }
 function previous() { selectCue(current.value - 1) }
@@ -72,10 +97,10 @@ onBeforeUnmount(() => { clearTimer(); cancelSpeech(); audio.stop() })
     <div class="screen" :class="screenClass" :key="current">
       <OpeningSequence v-if="cue.kind === 'opening'" mode="random" :music-volume="musicVolume" :narration-volume="narrationVolume" :effects-volume="effectsVolume" />
       <template v-else-if="cue.kind === 'players'"><p class="kicker">TONIGHT’S CONTESTANTS</p><h1 class="players"><span>RILEY</span><span>CASEY</span><span>JORDAN</span></h1></template>
-      <template v-else-if="cue.kind === 'question' || cue.kind === 'countdown' || cue.kind === 'correct'"><p class="kicker">{{ question.category }} · {{ question.difficulty.toUpperCase() }} · QUESTION {{ (cue.questionIndex ?? 0) + 1 }} / 10</p><h1>{{ cue.kind === 'question' ? question.prompt : cue.kind === 'countdown' ? 'LOCK IN YOUR ANSWER' : `THE ANSWER IS ${question.choices[question.correct]}!` }}</h1><p class="question-intro">{{ question.intro }}</p><div class="answers"><span v-for="(answer, i) in question.choices" :key="i" :class="{ answer: cue.kind === 'correct' && i === question.correct }">{{ String.fromCharCode(65 + i) }} · {{ answer }}</span></div><p v-if="cue.kind === 'correct'" class="explanation">{{ question.explanation }}</p><div v-if="cue.kind === 'countdown'" class="countdown"><i /></div></template>
+      <template v-else-if="cue.kind === 'question' || cue.kind === 'countdown' || cue.kind === 'correct' || cue.kind === 'mackback'"><p class="kicker">{{ cue.kind === 'mackback' ? 'MACKBACK' : question.category }} · {{ question.difficulty.toUpperCase() }} · {{ cue.kind === 'mackback' ? 'NOSTALGIA BONUS' : `QUESTION ${(cue.questionIndex ?? 0) + 1} / 10` }}</p><h1>{{ cue.kind === 'question' || cue.kind === 'mackback' ? question.prompt : cue.kind === 'countdown' ? 'LOCK IN YOUR ANSWER' : `THE ANSWER IS ${question.choices[question.correct]}!` }}</h1><p class="question-intro">{{ question.intro }}</p><div class="answers"><span v-for="(answer, i) in question.choices" :key="i" :class="{ answer: cue.kind === 'correct' && i === question.correct }">{{ String.fromCharCode(65 + i) }} · {{ answer }}</span></div><p v-if="cue.kind === 'correct'" class="explanation">{{ question.explanation }}</p><div v-if="cue.kind === 'countdown'" class="countdown"><i /></div></template>
       <template v-else-if="cue.kind === 'smack'"><MackHand class="big-hand" /><h1>S’MACK!</h1><b>CASEY → RILEY</b></template>
       <template v-else-if="cue.kind === 'retro'"><p class="kicker">⏪ MACKBACK ⏪</p><h1>BE KIND.<br />REWIND.</h1><MackHand class="retro-hand" /></template>
-      <template v-else-if="cue.kind === 'commercial'"><p class="kicker">A WORD FROM OUR FICTIONAL SPONSOR</p><div class="snack-drawer"><span>🍿</span><i /></div><h1>SELF-CLOSING<br />SNACK DRAWER</h1><b class="ad-badge">IT CLOSES EVENTUALLY™</b><p class="commercial-copy">For snacks that are technically stored, as long as nobody checks.</p></template>
+      <template v-else-if="cue.kind === 'commercial'"><p class="kicker">A WORD FROM OUR FICTIONAL SPONSOR</p><div class="snack-drawer"><span>🍿</span><i /></div><h1>{{ ad.brand }}</h1><b class="ad-badge">{{ ad.tagline }}</b><p class="commercial-copy">{{ ad.copy }}</p></template>
       <template v-else-if="cue.kind === 'score'"><p class="kicker">SCORE TRANSFER</p><h1 class="transfer">CASEY · 2,000　⇢　RILEY · +2,000</h1><MackHand class="score-hand" /></template>
       <template v-else-if="cue.kind === 'return'"><p class="return">RETURN OF THE…</p><MackHand class="return-hand" /></template>
       <template v-else-if="cue.kind === 'madness' || cue.kind === 'challenge'"><p class="return">{{ cue.kind === 'madness' ? 'RETURN OF THE…' : `MACK MADNESS · CHALLENGE ${(cue.challengeIndex ?? 0) + 1} / 5` }}</p><h1>{{ cue.kind === 'challenge' ? challenge.item : 'MACK MADNESS' }}</h1><div v-if="cue.kind === 'challenge'" class="madness-meter" aria-label="Finale challenge progress"><i v-for="n in 5" :key="n" :class="{ active: n <= (cue.challengeIndex ?? 0) + 1 }" /></div><div class="choices"><span>{{ challenge.trueLabel }}</span><b>OR</b><span>{{ challenge.falseLabel }}</span></div><p class="question-intro">{{ cue.kind === 'challenge' ? 'Call it now. Your first instinct is either brilliant or about to be very public.' : 'Five rapid-fire calls. Every second counts.' }}</p><MackHand class="madness-hand" /></template>

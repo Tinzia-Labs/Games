@@ -4,18 +4,13 @@ import type { GameComposition, StandardResults } from '@doot-games/sdk'
 import { announce, cancelSpeech, primeSpeech, warmUpSpeech } from '@doot-games/ui'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createMackAudio } from './audio'
-import { canAttack, createEpisode, parseMadnessEventKey, parseSmackEventKey, publicQuestion, resolveAttack, scoreFinaleAnswer, scoreTriviaAnswer } from './logic'
+import { canAttack, createEpisode, createMadnessOrder, parseMadnessEventKey, parseSmackEventKey, publicQuestion, resolveAttack, scoreFinaleAnswer, scoreTriviaAnswer } from './logic'
 import type { Difficulty, Question } from './logic'
 import { QUESTION_BANK, VERIFIED_MACK_MADNESS_BANK } from './questions'
+import { FICTIONAL_COMMERCIALS, RANDOMIZED_CORRECT_REACTIONS, RANDOMIZED_INCORRECT_REACTIONS, RANDOMIZED_MACK_LINES, pickRandom } from './productionContent'
 import type { MackShow, ShowQuestion } from './show'
 
 export type MackSettings = { questionCount: number; difficulty: Difficulty | 'mixed'; categories?: string[]; bonusFrequency: 'off' | 'normal' | 'often'; timerSeconds: number; charges: number; finaleDuration: 60 | 30 | 90; humor: 'mild' | 'sharp'; narration: boolean; scoring: 'standard' | 'generous' }
-
-const jokes = [
-  'And now, a commercial break from our fictional sponsor: Self-Closing Snack Drawer. It closes eventually.',
-  'Stay tuned. Mack has misplaced the remote and is negotiating with the television.',
-  'Our scoreboard has been audited by a calculator with very strong opinions.',
-]
 
 export function useSmackShow() {
   const room = injectDootRoom()
@@ -45,6 +40,15 @@ export function useSmackShow() {
   let answersTick = 0
   let activeQuestion: Question | null = null
   let activeQuestionStartedAt = 0
+  let episodeId = ''
+  let madnessOrder: number[] = []
+  const episodeStorageKey = () => `mack-episode-seed:${room.code.value || 'unassigned'}`
+  function readEpisodeId() {
+    try { return sessionStorage.getItem(episodeStorageKey()) ?? '' } catch { return '' }
+  }
+  function saveEpisodeId(value: string) {
+    try { sessionStorage.setItem(episodeStorageKey(), value) } catch { /* An in-memory seed still supports this round. */ }
+  }
   let recoveryTimer: ReturnType<typeof setInterval> | null = null
   let settings: MackSettings = { questionCount: 10, difficulty: 'mixed', bonusFrequency: 'normal', timerSeconds: 20, charges: 1, finaleDuration: 60, humor: 'mild', narration: true, scoring: 'standard' }
 
@@ -138,7 +142,7 @@ export function useSmackShow() {
         answerCommentary: (row.answerCommentary as Question['answerCommentary']) ?? source?.answerCommentary,
       }]
     })
-    return createEpisode(room.code.value || 'mack', { questionCount: settings.questionCount, bonusFrequency: settings.bonusFrequency, difficulty: settings.difficulty, categories: settings.categories, questions: configuredQuestions })
+    return createEpisode(episodeId || room.code.value || 'mack', { questionCount: settings.questionCount, bonusFrequency: settings.bonusFrequency, difficulty: settings.difficulty, categories: settings.categories, questions: configuredQuestions })
   }
 
   async function playRegular(episode: ReturnType<typeof createEpisode>, startAt = 0, bonusStart = 0) {
@@ -163,6 +167,8 @@ export function useSmackShow() {
     if (started.value || !room.isHost.value || !state?.settings || room.phase.value === 'lobby' || room.phase.value === 'results') return
     started.value = true
     settings = { ...settings, ...state.settings, categories: state.settings.categories ?? [] } as MackSettings
+    episodeId = readEpisodeId() || room.code.value || 'mack'
+    madnessOrder = createMadnessOrder(episodeId, VERIFIED_MACK_MADNESS_BANK.length)
     for (const row of state.scores) { names.set(row.id, row.name); scores.set(row.id, row.score) }
     for (const player of room.players.value) { names.set(player.id, player.name); if (!scores.has(player.id)) scores.set(player.id, 0) }
     for (const [id, count] of Object.entries(state.charges)) charges.set(id, count)
@@ -233,7 +239,9 @@ export function useSmackShow() {
       results.push({ id, choice: response.choice, pts })
     }
     const rightCount = results.filter((r) => r.choice === q.correct).length
-    const resultLine = rightCount ? `${rightCount} players got it right. Mack will be updating his résumé.` : 'Nobody got it. Mack says the question was ambiguous, despite writing it himself.'
+    const resultLine = rightCount
+      ? `${rightCount} players got it right. ${pickRandom(RANDOMIZED_CORRECT_REACTIONS)}`
+      : `Nobody got it. ${pickRandom(RANDOMIZED_INCORRECT_REACTIONS)}`
     audio.play(rightCount ? 'correct' : 'incorrect')
     publish({ ...baseShow('reveal', hostState, q.explanation), question: { ...question, deadline: Date.now() }, answer: q.correct, explanation: q.explanation, resultLine, locked: results.map((r) => r.id) })
     void say(q.explanation, q.audio?.explanation)
@@ -243,9 +251,11 @@ export function useSmackShow() {
 
   async function takeBreak() {
     audio.play('transition')
-    const breakLine = jokes[Math.floor(Math.random() * jokes.length)] ?? jokes[0]!
-    publish({ ...baseShow('commercial', 'classic', breakLine) })
-    say(breakLine)
+    const ad = pickRandom(FICTIONAL_COMMERCIALS)
+    const breakLine = `${pickRandom(RANDOMIZED_MACK_LINES)} And now, a word from ${ad.brand}: ${ad.tagline}`
+    audio.play(ad.jingle)
+    publish({ ...baseShow('commercial', 'classic', breakLine), commercial: { brand: ad.brand, tagline: ad.tagline, copy: ad.copy } })
+    say(`${ad.brand}. ${ad.copy}`)
     await delay(4800)
     publish({ ...baseShow('commercial', 'classic', 'The scoreboard is back. Please return to your seats and your previous confidence level.') })
     await delay(2400)
@@ -253,7 +263,8 @@ export function useSmackShow() {
 
   async function finalPrompt(index: number, start: number, deadline: number) {
     finalePicks.clear()
-    const source = VERIFIED_MACK_MADNESS_BANK[index % VERIFIED_MACK_MADNESS_BANK.length]!
+    const sourceIndex = madnessOrder[index % Math.max(1, madnessOrder.length)] ?? index % VERIFIED_MACK_MADNESS_BANK.length
+    const source = VERIFIED_MACK_MADNESS_BANK[sourceIndex]!
     const interval = Math.floor((Date.now() - start) / 15_000)
     const labels = interval % 2 === 0 ? [source.trueLabel, source.falseLabel] : [source.falseLabel, source.trueLabel]
     const correct = interval % 2 === 0 ? source.answer : 1 - source.answer
@@ -315,6 +326,11 @@ export function useSmackShow() {
   async function startGame(options?: Partial<MackSettings>) {
     if (started.value || !room.isHost.value || room.phase.value !== 'lobby' || room.players.value.length < 2) return
     settings = { ...settings, ...options }
+    episodeId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+    saveEpisodeId(episodeId)
+    madnessOrder = createMadnessOrder(episodeId, VERIFIED_MACK_MADNESS_BANK.length)
     started.value = true
     audio.wake()
     audio.setMuted(muted.value)
