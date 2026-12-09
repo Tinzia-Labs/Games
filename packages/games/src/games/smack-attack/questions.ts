@@ -202,6 +202,14 @@ const regularRows: Row[] = [
   ['TECHNOLOGY', 'medium', 'According to the Bluetooth SIG, what does the name “Bluetooth” stand for?', 'It is not an acronym; it is a king’s nickname', 'Blue Transmission Link', 'Best Link To Other Users’ Tech', 'The first engineer’s initials', 0, 'Bluetooth’s official history says the name is not an acronym; it comes from King Harald Bluetooth’s nickname. The acronym guesses are so plausible they should be made to wait in the lobby.'],
   ['GAMING', 'medium', 'What was Pac-Man called in Japan before the international name was used?', 'Puck Man', 'Pac Person', 'Maze Mouth', 'Dot Gobbler', 0, 'The Computer History Museum identifies Puck Man as the original Japanese name. The international edit avoided a title that invited arcade cabinet vandalism.'],
   ['POPULAR CULTURE', 'easy', 'The Bluetooth logo combines runic initials for which name?', 'Harald Bluetooth', 'King Arthur', 'Toru Iwatani', 'A very organized dentist', 0, 'Bluetooth’s official brand history says its mark combines runes for H and B, Harald Bluetooth’s initials. Even the logo has a stronger sense of identity than most people’s Wi-Fi names.'],
+  ['MOVIES', 'medium', 'Which 1995 release was the first feature-length film made entirely with computer animation?', 'Toy Story', 'The Iron Giant', 'Antz', 'A Bug’s Life', 0, 'Pixar identifies Toy Story as the world’s first computer-animated feature film, released in 1995. Woody and Buzz were the first toys to find out the camera was not actually watching them.'],
+  ['HISTORY', 'easy', 'Apollo 11’s lunar module landed on the Moon in which year?', '1959', '1969', '1979', '1989', 1, 'NASA records Apollo 11’s lunar landing on July 20, 1969. The crew traveled nearly a quarter-million miles and still had to park carefully.'],
+  ['GAMING', 'easy', 'Nintendo debuted the Switch system on which date?', 'March 3, 2017', 'March 3, 2007', 'September 13, 1985', 'November 22, 1995', 0, 'Nintendo’s company history dates the Switch debut to March 3, 2017. It was a console you could take outside, where the sun immediately made the screen harder to see.'],
+  ['POPULAR CULTURE', 'easy', 'The Olympic symbol’s five interlocking rings represent the union of how many continents?', '3', '4', '5', '7', 2, 'The IOC says the rings represent the union of the five continents and athletes from around the world. The design has five rings and approximately five billion sports opinions.'],
+  ['SPORTS', 'easy', 'How high is the top edge of an NBA basket ring above the floor?', '8 feet', '9 feet', '10 feet', '12 feet', 2, 'NBA rules put the basket ring 10 feet above the floor. That measurement has ruined many perfectly good backyard plans.'],
+  ['FOOD', 'medium', 'Caleb Bradham renamed his “Brad’s Drink” Pepsi-Cola in which year?', '1888', '1898', '1908', '1918', 1, 'PepsiCo’s history says Brad’s Drink was officially renamed Pepsi-Cola in 1898. “Brad’s Drink” sounds like a beverage made by a man who owns one glass.'],
+  ['MUSIC', 'medium', 'Which song was the first music video shown when MTV launched in 1981?', '“Video Killed the Radio Star”', '“Take On Me”', '“Thriller”', '“Money for Nothing”', 0, 'HISTORY records the Buggles’ “Video Killed the Radio Star” as MTV’s first aired video on August 1, 1981. The title arrived with a very confident prediction about radio.'],
+  ['POPULAR CULTURE', 'easy', 'In which year did LEGO launch the modern minifigure?', '1968', '1978', '1988', '1998', 1, 'The LEGO Group dates the minifigure’s launch to 1978. The little figure arrived with a movable smile and immediately got more vacation options than its builder.'],
 ]
 
 const mackRows: Row[] = [
@@ -538,6 +546,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-198': [{ url: 'https://www.bluetooth.com/about-us/Bluetooth-origin/', note: 'The Bluetooth SIG explicitly says the name is not an acronym and originates with King Harald Bluetooth.' }],
   'mack-199': [{ url: 'https://www.computerhistory.org/revolution/computer-games/16/192/796', note: 'The Computer History Museum’s Japanese flyer identifies Pac-Man by its original name, Puck Man.' }],
   'mack-200': [{ url: 'https://www.bluetooth.com/about-us/Bluetooth-origin/', note: 'The Bluetooth SIG says the logo merges runes corresponding to Harald Bluetooth’s initials.' }],
+  'mack-201': [{ url: 'https://www.pixar.com/our-story', note: 'Pixar dates Toy Story’s theatrical release to November 22, 1995 and identifies it as the first computer-animated feature film.' }],
+  'mack-202': [{ url: 'https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html', note: 'NASA records Apollo 11’s lunar landing on July 20, 1969.' }],
+  'mack-203': [{ url: 'https://press.nintendo.com/CompanyHistory', note: 'Nintendo dates the Switch system debut to March 3, 2017.' }],
+  'mack-204': [{ url: 'https://www.olympics.com/ioc/olympic-rings', note: 'The IOC states the Olympic symbol represents the union of the five continents and athletes from around the world.' }],
+  'mack-205': [{ url: 'https://official.nba.com/rule-no-1-court-dimensions-equipment/', note: 'NBA Rule 1 sets the upper edge of the basket ring ten feet above and parallel to the floor.' }],
+  'mack-206': [{ url: 'https://www.pepsico.com/newsroom/stories/2026/pepsi-history-brads-drink-iconic-american-brand', note: 'PepsiCo dates the official renaming of Brad’s Drink to Pepsi-Cola to August 28, 1898.' }],
+  'mack-207': [{ url: 'https://www.history.com/this-day-in-history/august-1/mtv-launches', note: 'HISTORY identifies “Video Killed the Radio Star” as the first music video to air when MTV launched August 1, 1981.' }],
+  'mack-208': [{ url: 'https://www.lego.com/cdn/cs/aboutus/assets/blt4ee78e0776fce92f/LEGO_Company_Profile.pdf#page=13', note: 'The LEGO Group’s company profile dates the launch of the minifigure to 1978.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -792,6 +808,14 @@ const madnessReferences: Record<string, string> = {
   'bluetooth-acronym': 'https://www.bluetooth.com/about-us/Bluetooth-origin/',
   'puck-man': 'https://www.computerhistory.org/revolution/computer-games/16/192/796',
   'bluetooth-mark': 'https://www.bluetooth.com/about-us/Bluetooth-origin/',
+  'toy-story-first': 'https://www.pixar.com/our-story',
+  'apollo-lunar-landing': 'https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html',
+  'switch-debut': 'https://press.nintendo.com/CompanyHistory',
+  'olympic-symbol': 'https://www.olympics.com/ioc/olympic-rings',
+  'nba-rim-height': 'https://official.nba.com/rule-no-1-court-dimensions-equipment/',
+  'pepsi-renaming': 'https://www.pepsico.com/newsroom/stories/2026/pepsi-history-brads-drink-iconic-american-brand',
+  'mtv-first-video': 'https://www.history.com/this-day-in-history/august-1/mtv-launches',
+  'lego-minifigures': 'https://www.lego.com/cdn/cs/aboutus/assets/blt4ee78e0776fce92f/LEGO_Company_Profile.pdf#page=13',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -885,6 +909,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['bluetooth-acronym', '“Bluetooth” expands to “Best Link To Other Users’ Tech.”', 'False: it is not an acronym', 'True: that is the official expansion', 0, 'The Bluetooth SIG says the word is a king’s nickname, not an acronym. A convincing backronym is still a backronym wearing a tie.', 'TECHNOLOGY'],
   ['puck-man', 'The Japanese name on Pac-Man’s original arcade flyer', 'Puck Man', 'Puck Boy', 0, 'The Computer History Museum preserves a Japanese flyer using Puck Man. The familiar name came with the international release.', 'GAMING'],
   ['bluetooth-mark', 'The runes in the Bluetooth logo represent…', 'The initials H and B', 'The numbers 2 and 4', 0, 'The Bluetooth SIG says the mark merges runes for Harald Bluetooth’s initials. The logo is a tiny history lesson pretending to be a wireless symbol.', 'POPULAR CULTURE'],
+  ['toy-story-first', 'Toy Story (1995)', 'The first computer-animated feature film', 'The first stop-motion feature film', 0, 'Pixar identifies Toy Story as the first computer-animated feature film. The toys became cinematic pioneers while still arguing over who was in charge.', 'MOVIES'],
+  ['apollo-lunar-landing', 'Apollo 11 landed the lunar module on the Moon in…', '1969', '1979', 0, 'NASA records the landing on July 20, 1969. The mission was a historic first; finding the right parking spot was still an issue.', 'HISTORY'],
+  ['switch-debut', 'The Nintendo Switch debuted in…', '2017', '2007', 0, 'Nintendo’s history dates the system launch to March 3, 2017. A portable console arrived just in time for people to play games while waiting for their other games to load.', 'GAMING'],
+  ['olympic-symbol', 'The five Olympic rings symbolize the union of…', 'Five continents', 'Five oceans only', 0, 'The IOC says the rings represent the union of five continents and athletes from around the world. The symbol has better team-building skills than most offices.', 'POPULAR CULTURE'],
+  ['nba-rim-height', 'The NBA basket ring sits above the floor at…', '10 feet', '12 feet', 0, 'The NBA rule book sets the basket ring ten feet above the floor. Dunking remains optional; dramatic complaining is not measured.', 'SPORTS'],
+  ['pepsi-renaming', '“Brad’s Drink” was renamed Pepsi-Cola in…', '1898', '1908', 0, 'PepsiCo’s history gives August 28, 1898. The new name was a slight upgrade from sounding like the beverage of a man who owns one cup.', 'FOOD'],
+  ['mtv-first-video', 'The first music video MTV aired was…', '“Video Killed the Radio Star”', '“Thriller”', 0, 'HISTORY records the Buggles song as the first video on MTV. Its title made the medium transition sound like an action movie.', 'MUSIC'],
+  ['lego-minifigures', 'LEGO launched the minifigure in…', '1978', '1988', 0, 'The LEGO Group’s history gives 1978. The figures can move their arms, but still cannot help clean up after a build.', 'POPULAR CULTURE'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
