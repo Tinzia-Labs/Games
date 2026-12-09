@@ -15,6 +15,7 @@ export default defineConfig({
       'apps/relay-gateway/src/**/*.{test,spec}.ts',
       'apps/web/app/composables/**/*.{test,spec}.ts',
       'apps/web/app/utils/**/*.{test,spec}.ts',
+      'scripts/**/*.{test,spec}.ts',
     ],
     exclude: ['**/node_modules/**', '**/dist/**', '**/.nuxt/**'],
     environment: 'node',

@@ -20,6 +20,8 @@ deploy_key=${GAMES_DEPLOY_KEY:-$HOME/.ssh/id_ed25519_pikeserv1_fleet}
 ssh -i "$deploy_key" -o BatchMode=yes "$deploy_host" "sh -s -- '$target'" <<'REMOTE'
 set -eu
 target=$1
+deploy_stage=application
+trap 'status=$?; if [ "$status" -ne 0 ]; then printf "DEPLOYMENT_STAGE=%s FAILED exit=%s\\n" "$deploy_stage" "$status" >&2; fi' 0
 cd /data/games/src
 test -z "$(git status --porcelain)" || {
   echo "Deployment checkout has local changes; refusing to overwrite them" >&2
@@ -80,10 +82,29 @@ if ! git diff --quiet "$previous" "$target" -- Caddyfile; then
 fi
 curl --fail --silent --show-error --retry 20 --retry-delay 3 \
   http://192.168.1.91/api/ready >/dev/null
-sudo -n install -m 0644 /data/games/src/docker/selfhost/games-disk-monitor.service /etc/systemd/system/games-disk-monitor.service
-sudo -n install -m 0644 /data/games/src/docker/selfhost/games-disk-monitor.timer /etc/systemd/system/games-disk-monitor.timer
-sudo -n systemctl daemon-reload
-sudo -n systemctl enable --now games-disk-monitor.timer
-sudo -n systemctl start games-disk-monitor.service
+echo "APPLICATION_DEPLOYMENT_STATUS=success commit=$target"
+deploy_stage=auxiliary-monitoring
+run_auxiliary_step() {
+  step=$1
+  shift
+  if "$@"; then
+    return 0
+  else
+    status=$?
+    echo "AUXILIARY_MONITORING_STEP_FAILED=$step exit=$status" >&2
+    return "$status"
+  fi
+}
+if run_auxiliary_step 'install service unit' sudo -n install -m 0644 /data/games/src/docker/selfhost/games-disk-monitor.service /etc/systemd/system/games-disk-monitor.service \
+  && run_auxiliary_step 'install timer unit' sudo -n install -m 0644 /data/games/src/docker/selfhost/games-disk-monitor.timer /etc/systemd/system/games-disk-monitor.timer \
+  && run_auxiliary_step 'reload systemd units' sudo -n systemctl daemon-reload \
+  && run_auxiliary_step 'enable monitor timer' sudo -n systemctl enable --now games-disk-monitor.timer \
+  && run_auxiliary_step 'run disk monitor' sudo -n systemctl start games-disk-monitor.service; then
+  echo "AUXILIARY_MONITORING_STATUS=success"
+else
+  echo "APPLICATION_DEPLOYMENT_STATUS=success commit=$target"
+  echo "AUXILIARY_MONITORING_STATUS=failed; application and gateway remain deployed and ready" >&2
+  exit 3
+fi
 echo "Games deployed and ready at $target"
 REMOTE
