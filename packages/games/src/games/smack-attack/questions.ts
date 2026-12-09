@@ -242,6 +242,14 @@ const regularRows: Row[] = [
   ['POPULAR CULTURE', 'hard', 'How many original emoji pictograms did Shigetaka Kurita design for early mobile communication?', '80', '120', '180', '280', 2, 'Guinness World Records says Kurita designed an original set of 180 emoji in 1998–99. Before that, text messages had to express feelings using the tragic technology of words.'],
   ['TECHNOLOGY', 'medium', 'At Carnegie Mellon, Scott Fahlman proposed which sequence to mark a joking message in 1982?', ':-)', ':-(', ';-)', '<3', 0, 'CMU preserves Scott Fahlman’s September 19, 1982 proposal to use :-) for jokes. It was a practical warning that the sentence might be kidding, unlike Mack’s score predictions.'],
   ['TECHNOLOGY', 'hard', 'The ENIAC was completed in 1946 to help produce which kind of tables?', 'Ballistics tables', 'Restaurant menus', 'Weather forecasts', 'Baseball standings', 0, 'The Computer History Museum says ENIAC was used to produce ballistics tables. It was a giant electronic calculator whose first gig was artillery math, not spreadsheets.'],
+  ['POPULAR CULTURE', 'easy', 'Ruth Handler named Barbie after which person?', 'Her daughter Barbara', 'Her business partner Harold', 'Her sister Barbara', 'A fashion editor named Babs', 0, 'The Smithsonian says Ruth Handler named Barbie after her daughter, Barbara. A doll’s name came from family; the marketing department got to keep the alliteration.'],
+  ['MOVIES', 'medium', 'What distinction did Disney’s Beauty and the Beast earn at the Academy Awards?', 'First animated film nominated for Best Picture', 'First animated film to win Best Picture', 'First computer-animated feature film', 'First musical to receive an Oscar', 0, 'Disney identifies Beauty and the Beast as the first animated film nominated for Best Picture. The nomination recognized animation as a serious contender, not merely a very expensive sing-along.'],
+  ['TELEVISION', 'medium', 'Who hosted the first episode of Saturday Night Live on October 11, 1975?', 'George Carlin', 'Chevy Chase', 'John Belushi', 'Lorne Michaels', 0, 'Peacock’s episode archive lists George Carlin as host of SNL’s first episode. The show began live, which is one way to make every sketch a deadline.'],
+  ['SPORTS', 'easy', 'How long does an NBA team get to attempt a shot under the 24-second clock?', '14 seconds', '20 seconds', '24 seconds', '30 seconds', 2, 'The NBA adopted a 24-second shot clock in 1954. It kept games moving and gave indecision a more visible countdown.'],
+  ['FOOD', 'easy', 'Cheetos have been making their signature cheesy crunch since which year?', '1938', '1948', '1958', '1968', 1, 'PepsiCo’s brand history dates Cheetos to 1948. That orange dust has spent decades appearing on fingers that were supposedly only holding the bag.'],
+  ['EVERYDAY ODDITIES', 'medium', 'Before it became a modeling compound, Play-Doh was developed to do what?', 'Clean wallpaper', 'Patch bicycle tires', 'Polish wooden toys', 'Keep doors from squeaking', 0, 'Hasbro says Play-Doh was originally developed as a wallpaper cleaner. It went from wiping walls to decorating every surface within reach.'],
+  ['SPORTS', 'medium', 'Which fruit has been a Wimbledon Championships tradition since the first tournament in 1877?', 'Strawberries', 'Peaches', 'Apples', 'Pineapples', 0, 'Wimbledon says strawberries have accompanied the Championships since 1877. It is the only sports tradition where the concession line also has a century-old backstory.'],
+  ['SPORTS', 'hard', 'Which Syracuse Nationals owner helped bring the NBA’s 24-second shot clock into the game?', 'Danny Biasone', 'Red Auerbach', 'Walter Brown', 'George Mikan', 0, 'The 76ers’ official history credits Syracuse owner Danny Biasone and general manager Leo Ferris with conceiving the shot clock. A team owner fixed slow games by putting time on the clock.'],
 ]
 
 const mackRows: Row[] = [
@@ -618,6 +626,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-238': [{ url: 'https://www.guinnessworldrecords.com/world-records/414989-first-emoji', note: 'Guinness World Records says Shigetaka Kurita’s original emoji set contained 180 pictograms.' }],
   'mack-239': [{ url: 'https://www.cs.cmu.edu/~sef/Orig-Smiley.htm', note: 'Carnegie Mellon archives Scott Fahlman’s original September 19, 1982 message proposing :-) as a joke marker.' }],
   'mack-240': [{ url: 'https://www.computerhistory.org/brochures/military-aerospace/', note: 'The Computer History Museum says ENIAC was completed in 1946 and used to produce ballistics tables.' }],
+  'mack-241': [{ url: 'https://www.smithsonianmag.com/arts-culture/cultural-history-barbie-180982115/', note: 'Smithsonian says Ruth Handler named Barbie after her daughter, Barbara.' }],
+  'mack-242': [{ url: 'https://thewaltdisneycompany.com/news/beauty-and-the-beast-35th-anniversary/', note: 'Disney identifies Beauty and the Beast as the first animated film nominated for Best Picture.' }],
+  'mack-243': [{ url: 'https://www.peacocktv.com/watch-online/tv/saturday-night-live/8885992813767211112/seasons/1/episodes/george-carlin-october-11-1975-episode-1/40c0fe8e-bb62-3e54-af22-31fd7ab5ab76', note: 'Peacock’s episode archive lists George Carlin as the host of SNL Season 1, Episode 1, dated October 11, 1975.' }],
+  'mack-244': [{ url: 'https://www.nba.com/watch/video/spotlight-advent-of-the-shot-clock?plsrc=nba', note: 'NBA history says Danny Biasone created the 24-second shot clock, adopted in 1954.' }],
+  'mack-245': [{ url: 'https://houseofpepsico.com/pages/cheetos', note: 'PepsiCo dates the Cheetos brand to 1948.' }],
+  'mack-246': [{ url: 'https://newsroom.hasbro.com/node/34691', note: 'Hasbro says Play-Doh was originally developed as a wallpaper cleaner.' }],
+  'mack-247': [{ url: 'https://www.wimbledon.com/pdf/EasyAccess_GuideWEB20162.pdf#page=14', note: 'Wimbledon’s guide says strawberries have been associated with the Championships since the first event in 1877.' }],
+  'mack-248': [{ url: 'https://www.nba.com/sixers/history/76ers-team-history', note: 'The 76ers’ official history credits Syracuse owner Danny Biasone and general manager Leo Ferris with conceiving the shot clock.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -912,6 +928,14 @@ const madnessReferences: Record<string, string> = {
   'kurita-180-emoji': 'https://www.guinnessworldrecords.com/world-records/414989-first-emoji',
   'fahlman-smiley': 'https://www.cs.cmu.edu/~sef/Orig-Smiley.htm',
   'eniac-ballistics': 'https://www.computerhistory.org/brochures/military-aerospace/',
+  'barbie-barbara': 'https://www.smithsonianmag.com/arts-culture/cultural-history-barbie-180982115/',
+  'beauty-beast-best-picture': 'https://thewaltdisneycompany.com/news/beauty-and-the-beast-35th-anniversary/',
+  'snl-carlin-premiere': 'https://www.peacocktv.com/watch-online/tv/saturday-night-live/8885992813767211112/seasons/1/episodes/george-carlin-october-11-1975-episode-1/40c0fe8e-bb62-3e54-af22-31fd7ab5ab76',
+  'nba-shot-clock-24': 'https://www.nba.com/watch/video/spotlight-advent-of-the-shot-clock?plsrc=nba',
+  'cheetos-since-1948': 'https://houseofpepsico.com/pages/cheetos',
+  'play-doh-cleaner': 'https://newsroom.hasbro.com/node/34691',
+  'wimbledon-strawberries': 'https://www.wimbledon.com/pdf/EasyAccess_GuideWEB20162.pdf#page=14',
+  'biasone-shot-clock': 'https://www.nba.com/sixers/history/76ers-team-history',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -1045,6 +1069,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['kurita-180-emoji', 'Count the original set: Kurita designed how many early emoji pictograms?', '180', '280', 0, 'Guinness World Records counts 180 original pictograms. That is a lot of tiny faces, and somehow none of them says “please reply to my email.”', 'TECHNOLOGY'],
   ['fahlman-smiley', 'Message-board punctuation match: Fahlman suggested which mark for jokes?', ':-)', ':-(', 0, 'Scott Fahlman’s original proposal used :-) to mark jokes. Context arrived as two punctuation marks and a parentheses doing its best.', 'TECHNOLOGY'],
   ['eniac-ballistics', 'Purpose match: ENIAC was used to calculate…', 'Ballistics tables', 'Box-office tables', 0, 'ENIAC helped calculate ballistics tables. A room-sized computer took aim at the numbers before anyone asked it to rank summer movies.', 'TECHNOLOGY'],
+  ['barbie-barbara', 'Name-origin match: Barbie was named after Ruth Handler’s…', 'Daughter Barbara', 'Business partner Harold', 0, 'Smithsonian says Barbie was named for Ruth Handler’s daughter, Barbara. That is a longer origin story than “Barbie: The Brand” suggests.', 'POPULAR CULTURE'],
+  ['beauty-beast-best-picture', 'Awards classification: Beauty and the Beast became the first animated film to be…', 'Nominated for Best Picture', 'Winner of Best Picture', 0, 'Disney’s account says the film was the first animated Best Picture nominee. The nomination was the breakthrough; the trophy itself went elsewhere.', 'MOVIES'],
+  ['snl-carlin-premiere', 'Premiere guest match: who hosted Saturday Night Live’s first episode?', 'George Carlin', 'Steve Martin', 0, 'SNL’s first episode featured George Carlin as host. He walked into Studio 8H before the show had decades of catchphrases to recycle.', 'TELEVISION'],
+  ['nba-shot-clock-24', 'Clock setting: the NBA’s original shot clock allowed…', '24 seconds', '30 seconds', 0, 'The NBA adopted the 24-second clock in 1954. The timer helped basketball leave the era of “we can just keep passing.”', 'SPORTS'],
+  ['cheetos-since-1948', 'Brand-era sort: Cheetos has existed since 1948. Place the launch.', '1940s', '1950s', 0, 'PepsiCo dates Cheetos to 1948. The 1940s gave us the snack; later generations gave us increasingly orange fingertips.', 'FOOD'],
+  ['play-doh-cleaner', 'Product-pivot check: Play-Doh began as…', 'Wallpaper cleaner', 'A children’s modeling compound', 0, 'Hasbro says the original purpose was cleaning wallpaper. The cleaner got a second career making lumpy sculptures of pets.', 'TOYS & GAMES'],
+  ['wimbledon-strawberries', 'Tradition match: which fruit has accompanied Wimbledon since 1877?', 'Strawberries', 'Peaches', 0, 'The Championships say strawberries have been part of Wimbledon since its first tournament. The snack has kept its seat longer than most spectators.', 'SPORTS'],
+  ['biasone-shot-clock', 'Inventor-to-team match: Danny Biasone owned which team when the NBA clock was conceived?', 'Syracuse Nationals', 'Boston Celtics', 0, 'The 76ers trace the clock idea to Syracuse Nationals owner Danny Biasone and GM Leo Ferris. The franchise later became the Philadelphia 76ers.', 'SPORTS'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
