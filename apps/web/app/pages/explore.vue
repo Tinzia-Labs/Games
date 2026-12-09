@@ -76,14 +76,14 @@ const featured = computed(
             <input v-model="search" type="search" placeholder="Search games or topics" aria-label="Search games" />
           </div>
           <div class="chips">
-            <div class="chip-row">
+            <div class="chip-row chip-row-type">
               <span id="filter-type-lbl" class="filter-lbl">Type</span>
               <div class="chip-scroll" role="group" aria-labelledby="filter-type-lbl">
                 <button class="chip" :class="{ on: typeFilter === 'all' }" :aria-pressed="typeFilter === 'all'" @click="typeFilter = 'all'">All</button>
                 <button v-for="t in types" :key="t.id" class="chip" :class="{ on: typeFilter === t.id }" :aria-pressed="typeFilter === t.id" @click="typeFilter = t.id">{{ t.name }}</button>
               </div>
             </div>
-            <div class="chip-row">
+            <div class="chip-row chip-row-theme">
               <span id="filter-theme-lbl" class="filter-lbl">Theme</span>
               <div class="chip-scroll" role="group" aria-labelledby="filter-theme-lbl">
                 <button class="chip" :class="{ on: themeFilter === 'all' }" :aria-pressed="themeFilter === 'all'" @click="themeFilter = 'all'">All</button>
@@ -202,7 +202,26 @@ const featured = computed(
   align-items: center;
   gap: 10px;
   min-width: 0;
+  position: relative;
 }
+.chip-row-type::after,
+.chip-row-theme::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 32px;
+  height: 100%;
+  place-items: center;
+  background: linear-gradient(90deg, transparent, #14171b 58%);
+  color: #19c2ae;
+  content: '›';
+  font-size: 22px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.chip-row-theme::after { display: none; }
 .chip-scroll {
   display: flex;
   gap: 9px;
@@ -243,6 +262,9 @@ const featured = computed(
   cursor: pointer;
   transition: all 0.12s;
   font-family: inherit;
+}
+@media (max-width: 760px) {
+  .chip-row-theme::after { display: grid; }
 }
 .chip:hover {
   border-color: var(--line);
