@@ -14,8 +14,8 @@ original Qwen VoiceDesign prompt. The default generator output is
 `apps/web/.data/mack-auditions/`, which is ignored by Git. Copy production
 auditions to VM191's `/data/games/app/mack-auditions/`; this directory is a
 private app data volume and is never served as a public static asset. Mack
-Studio and its audio API require an admin session in production and remain
-available only through the private LAN deployment. Never move these auditions
+Studio at `/dev/mack-studio` and its audio API require an admin session in production.
+The app remains available only through the private LAN deployment. Never move these auditions
 into `public/` or commit them.
 
 Audition playback is normalized to -18 LUFS integrated loudness with a -1 dBFS

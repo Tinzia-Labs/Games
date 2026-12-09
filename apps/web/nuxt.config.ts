@@ -6,19 +6,18 @@ export default defineNuxtConfig({
   future: { compatibilityVersion: 4 },
   devtools: { enabled: false },
 
-  // `/dev/*` are visual-QA showcases (the controller kit, the results gallery), not
-  // product surfaces. Drop their ROUTES from the production build so they neither
-  // publish a development showcase nor pull the whole game registry into a client chunk.
+  // `/dev/*` are visual-QA showcases, except the authenticated Mack Studio
+  // surface. Drop other routes from production so they neither publish showcases
+  // nor pull the whole game registry into a client chunk.
   // (`ignore` globs did not exclude them; removing the routes here does.) `nuxi build`
   // sets NODE_ENV=production itself before this runs, so it fires in CI/Docker even
-  // though the Dockerfile only sets NODE_ENV in its RUNTIME stage. Verifiable:
-  // `nuxi build` then grep .output/server for "/dev/" (must be empty), and `nuxi dev`
-  // must still serve /dev/results.
+  // though the Dockerfile only sets NODE_ENV in its RUNTIME stage. The production
+  // allowlist contains only `/dev/mack-studio`.
   hooks: {
     'pages:extend'(pages) {
       if (process.env.NODE_ENV !== 'production') return
       for (let i = pages.length - 1; i >= 0; i--) {
-        if (pages[i]?.path.startsWith('/dev')) pages.splice(i, 1)
+        if (pages[i]?.path.startsWith('/dev') && pages[i]?.path !== '/dev/mack-studio') pages.splice(i, 1)
       }
     },
   },
