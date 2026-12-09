@@ -25,6 +25,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('all-correct', 9, 'Every single answer was right. We are checking the building for a hidden tutor.'),
     line('all-correct', 10, 'You all got it. Mack’s prepared insult has been returned to the warehouse.'),
     line('all-correct', 11, 'Everybody nailed it. The answer key is asking who gave you the study guide.'),
+    line('all-correct', 12, 'Every answer was right. The question writer has requested a less competent audience next time.'),
   ],
   'all-incorrect': [
     line('all-incorrect', 1, 'Not one correct answer. The wrong choices have formed a support group.'),
@@ -63,6 +64,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('timeout', 9, 'The buzzer beat you. It has no trivia knowledge, just excellent timing.'),
     line('timeout', 10, 'Time expired. Your answer was apparently still in the rehearsal stage.'),
     line('timeout', 11, 'The clock hit zero. Your group chat can submit its alternate answer after the show.'),
+    line('timeout', 12, 'The buzzer went off while you were still negotiating with your instincts.'),
   ],
   'winning-streak': [
     line('winning-streak', 1, 'That makes three straight. Confidence is becoming a safety issue.'),
@@ -93,6 +95,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('lead-change', 6, 'The standings have flipped. At least one group chat is being drafted.'),
     line('lead-change', 7, 'New leader. The old leader is learning that “temporary” can hurt.'),
     line('lead-change', 8, 'We have a fresh name on top. The scoreboard loves a little workplace drama.'),
+    line('lead-change', 9, 'A new player leads. Somewhere, a victory speech just got edited.'),
   ],
   tie: [
     line('tie', 1, 'We have a tie. Nobody move; the scoreboard is deciding how dramatic to be.'),
@@ -106,6 +109,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('tie', 9, 'A tie at the top. Nobody gets bragging rights; everybody gets an acceptance speech.'),
     line('tie', 10, 'The scores are level. Please settle the tie with trivia, not a dramatic stare-down.'),
     line('tie', 11, 'Nobody is ahead. The trophy has started looking for a second job.'),
+    line('tie', 12, 'The top scores match. The tiebreaker is tension, and everyone is winning.'),
   ],
   comeback: [
     line('comeback', 1, 'That is a comeback. The scoreboard has asked for a moment alone.'),
@@ -118,6 +122,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('comeback', 8, 'That comeback has momentum. Mack is looking for the emergency brakes.'),
     line('comeback', 9, 'You were buried in the standings and now you are a problem. A delightful problem.'),
     line('comeback', 10, 'The deficit is gone. The leader has just discovered their chair has no armrests.'),
+    line('comeback', 11, 'That comeback just changed the plot. Mack is asking for the revised call sheet.'),
   ],
   'successful-sabotage': [
     line('successful-sabotage', 1, 'The target got it right. The giant hand has been politely returned to sender.'),
@@ -129,6 +134,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('successful-sabotage', 7, 'The target held on. The attacker has learned the hand is not a guarantee.'),
     line('successful-sabotage', 8, 'They survived the slap and kept the points. That is a very specific skill.'),
     line('successful-sabotage', 9, 'The target stayed right. The hand has been asked to review its aim.'),
+    line('successful-sabotage', 10, 'The hand made a dramatic entrance and accomplished absolutely nothing. Relatable.'),
   ],
   'failed-sabotage': [
     line('failed-sabotage', 1, 'The target missed. The hand has completed its paperwork.'),
@@ -142,6 +148,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('failed-sabotage', 9, 'That wrong answer cost points and trust. The hand accepts neither as a tip.'),
     line('failed-sabotage', 10, 'The hand landed, the answer did not. The attacker is now sponsoring the target’s comeback.'),
     line('failed-sabotage', 11, 'Sabotage secured the points. The friendship survey will be conducted later.'),
+    line('failed-sabotage', 12, 'The target missed, the points changed owners, and the group chat went quiet.'),
   ],
   'close-finish': [
     line('close-finish', 1, 'That final score is close enough to need a photo finish.'),
@@ -152,6 +159,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('close-finish', 6, 'The finish was absurdly close. Mack had to zoom in on the numbers.'),
     line('close-finish', 7, 'That margin is tiny enough to need its own agent.'),
     line('close-finish', 8, 'One question separated you. The replay crew is measuring it with a ruler.'),
+    line('close-finish', 9, 'The margin is so close the scoreboard has started whispering.'),
   ],
 }
 
