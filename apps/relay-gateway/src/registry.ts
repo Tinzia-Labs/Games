@@ -45,7 +45,7 @@ export const DEFAULT_REGISTRY_OPTIONS: RegistryOptions = {
   unusedSubjectTtlMs: 5 * 60_000,
   maxRooms: 2000,
   maxSubjectsPerRoom: 600,
-  maxViewersPerRoom: 300,
+  maxViewersPerRoom: 200,
 }
 
 interface Subject {

@@ -125,9 +125,12 @@ that names itself, so it cannot inject a forged WebRTC answer into another viewe
 | New room codes claimed per client address | burst 5, then 60/hour | `NEW_ROOMS_PER_HOUR` |
 | New WebSockets per client address | burst 40, then 2/s | `CONNECT_BURST`, `CONNECT_RATE` |
 | Open WebSockets per client address | 64 | `MAX_CONN_PER_IP` |
-| Open WebSockets overall | 450 (each opens one relay session; stays below the relay's 500 so the gateway, not the relay, refuses first) | `MAX_CONN` |
-| Open WebSockets per room | 300 | `MAX_CONN_PER_ROOM` |
-| Audience + display identities per room | 300 | `MAX_VIEWERS_PER_ROOM` |
+| Sockets that have not yet presented a token | 100 overall, closed after 3 s | gateway |
+| Authenticated WebSockets overall | 420, plus 40 only hosts may use (each opens one relay session; 460 stays below the relay's 500 so the gateway refuses first and a host is never locked out) | `MAX_CONN` |
+| Non-host WebSockets per room | 300 (the host is never counted) | `MAX_CONN_PER_ROOM` |
+| Audience + display WebSockets per room | 120, so spectators can never fill a room against its players | `MAX_VIEWER_CONN_PER_ROOM` |
+| WebSockets per identity | 3 (one token cannot be replayed into many sockets) | gateway |
+| Audience + display identities per room | 200 | `MAX_VIEWERS_PER_ROOM` |
 | Messages per connection | burst 240, then 60/s (host ×5); refused frames answered with `ERROR 429`, socket closed after 50 refusals | gateway |
 | Frame size | 65,547 bytes, the largest well-formed CLASP frame (larger values go through the ephemeral blob store, threshold 58 KB); at most 256 KB queued while a relay session opens | gateway |
 | Token request body | 8 KB at Caddy, 4 KB at the gateway | |
@@ -136,11 +139,12 @@ that names itself, so it cannot inject a forged WebRTC answer into another viewe
 Client addresses come from `X-Forwarded-For` as set by Caddy (`TRUST_PROXY=1`).
 IPv6 clients are counted per /64. On the private LAN every phone has its own address;
 behind one shared NAT (a venue network on a future public deployment) raise the
-per-address limits, or a large crowd will be refused.
+per-address limits, or a large crowd will be refused. Several hosts behind one address
+share the new-room budget (5, then one a minute); a host that is rate-limited retries.
 
 ## 6. Verification
 
-- `apps/relay-gateway/src/gateway.test.ts` (31 tests): real sockets through the gateway
+- `apps/relay-gateway/src/gateway.test.ts` (33 tests): real sockets through the gateway
   to an in-process relay that, like v4.3.1, sends its whole state on connect. Covers
   missing/forged/expired tokens, session lifetime, room claims, impersonation and
   takeover, cross-room snapshot leak, cross-room subscribe/get/set, forged
@@ -148,7 +152,8 @@ per-address limits, or a large crowd will be refused.
   audience/display vote rules, other players' answers and the host secret never
   delivered, revocation and room close, token/message/connection rate limits, and the
   stock `@clasp-to/core` client with and without a token; plus the review hardening:
-  new-room claim limit, overall and per-room connection caps, spectator-id cap,
+  new-room claim limit, unauthenticated-socket cap and hello timeout, overall cap with
+  host reserve, per-room / per-spectator / per-identity connection caps, spectator-id cap,
   expiry of unused rooms and identities, IPv6 /64 grouping, and refusal of frames
   with trailing bytes or msgpack payloads.
 - `packages/engine/src/room.test.ts`: a profile under another player's name is ignored.

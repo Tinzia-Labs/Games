@@ -500,27 +500,59 @@ describe('resource exhaustion (review hardening)', () => {
     expect((await claim('ABCD')).status).toBe(200)
   })
 
-  it('caps connections overall (below the relay session limit) and per room', async () => {
+  it('caps sockets that have not authenticated, without counting them against rooms', async () => {
     await gw.close()
     await relay.close()
-    await boot({ maxConnections: 2 })
+    await boot({ maxUnauthenticated: 2, maxConnections: 2 })
     clients.push(await rawClient(wsUrl, undefined, false))
     clients.push(await rawClient(wsUrl, undefined, false))
     await expect(rawClient(wsUrl, undefined, false)).rejects.toThrow(/429/)
-
+    // Tokenless sockets are dropped quickly, freeing the slots.
     await gw.close()
     await relay.close()
-    await boot({ maxConnectionsPerRoom: 2 })
-    const h = await welcomed(await hostToken())
-    const p1 = await welcomed((await tokenFor({ room: A, role: 'player', name: 'One' })).token)
+    await boot({ helloTimeoutMs: 50 })
+    const idle = await rawClient(wsUrl, undefined, false)
+    clients.push(idle)
+    expect((await idle.closed).code).toBe(CLOSE.unauthorized)
+  })
+
+  it('caps authenticated connections overall, keeping a reserve for hosts', async () => {
+    await gw.close()
+    await relay.close()
+    await boot({ maxConnections: 2, hostReserve: 1 })
+    await hostToken()
+    await welcomed((await tokenFor({ room: A, role: 'player', name: 'One' })).token)
+    await welcomed((await tokenFor({ room: A, role: 'player', name: 'Two' })).token)
+    const p3 = await connect((await tokenFor({ room: A, role: 'player', name: 'Three' })).token)
+    expect((await p3.closed).code).toBe(CLOSE.rate)
+    await welcomed(await hostToken())
+  })
+
+  it('a room cannot be filled against its host or players', async () => {
+    await gw.close()
+    await relay.close()
+    await boot({ maxConnectionsPerRoom: 3, maxViewerConnectionsPerRoom: 2, maxConnectionsPerSubject: 2 })
+    await hostToken()
+    // One spectator identity cannot open more than its per-identity share...
+    const aud = await tokenFor({ room: A, role: 'audience', id: `aud_${A}_flood1` })
+    await welcomed(aud.token)
+    await welcomed(aud.token)
+    const third = await connect(aud.token)
+    expect((await third.closed).code).toBe(CLOSE.rate)
+    // ...and spectators together cannot take more than the viewer share.
+    const aud2 = await tokenFor({ room: A, role: 'audience', id: `aud_${A}_flood2` })
+    const x = await connect(aud2.token)
+    expect((await x.closed).code).toBe(CLOSE.rate)
+    // Players still get in, and the host is never counted against the room.
+    const one = await welcomed((await tokenFor({ room: A, role: 'player', name: 'One' })).token)
     const two = await tokenFor({ room: A, role: 'player', name: 'Two' })
     const p2 = await connect(two.token)
-    expect((await p2.closed).code).toBe(CLOSE.rate)
-    // Another room is unaffected.
+    expect((await p2.closed).code).toBe(CLOSE.rate) // room now full (2 viewers + 1 player)
+    const h = await welcomed(await hostToken())
+    // Another room is unaffected; a slot frees up when someone leaves.
     await welcomed(await hostToken(B, HOST_SECRET_B))
-    // A slot frees up when someone leaves.
-    p1.close()
-    await p1.closed
+    one.close()
+    await one.closed
     await wait(20)
     await welcomed((await tokenFor({ room: A, role: 'player', name: 'Two', key: two.key })).token)
     h.close()

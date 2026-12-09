@@ -16,13 +16,15 @@
  *   TRUST_PROXY           1 = take the client address from X-Forwarded-For (default 0)
  *   ALLOWED_ORIGINS       comma-separated browser origins (default: any)
  *   MAX_CONN_PER_IP       open WebSockets per client address (default 64)
- *   MAX_CONN              open WebSockets in total; keep below the relay's --max-sessions
- *                         (default 450)
- *   MAX_CONN_PER_ROOM     open WebSockets per room (default 300)
+ *   MAX_CONN              authenticated WebSockets in total (hosts get 40 more); keep
+ *                         MAX_CONN + 40 below the relay's --max-sessions
+ *                         (default 420)
+ *   MAX_CONN_PER_ROOM     non-host WebSockets per room (default 300)
+ *   MAX_VIEWER_CONN_PER_ROOM  audience + display WebSockets per room (default 120)
  *   TOKEN_RATE / TOKEN_BURST     token requests per client address (default 1/s, 30)
  *   CONNECT_RATE / CONNECT_BURST WebSocket upgrades per client address (default 2/s, 40)
  *   NEW_ROOMS_PER_HOUR    new room codes one client address may claim (default 60, burst 5)
- *   MAX_VIEWERS_PER_ROOM  audience + display identities per room (default 300)
+ *   MAX_VIEWERS_PER_ROOM  audience + display identities per room (default 200)
  */
 import { randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -69,8 +71,9 @@ const gateway = createGateway({
     .map((s) => s.trim())
     .filter(Boolean),
   maxConnectionsPerIp: num(env.MAX_CONN_PER_IP, 64),
-  maxConnections: num(env.MAX_CONN, 450),
+  maxConnections: num(env.MAX_CONN, 420),
   maxConnectionsPerRoom: num(env.MAX_CONN_PER_ROOM, 300),
+  maxViewerConnectionsPerRoom: num(env.MAX_VIEWER_CONN_PER_ROOM, 120),
   issueRate: num(env.TOKEN_RATE, 1),
   issueBurst: num(env.TOKEN_BURST, 30),
   connectRate: num(env.CONNECT_RATE, 2),
@@ -78,7 +81,7 @@ const gateway = createGateway({
   newRoomRate: num(env.NEW_ROOMS_PER_HOUR, 60) / 3600,
   registry: {
     reclaimIdleMs: num(env.RECLAIM_IDLE_SEC, 300) * 1000,
-    maxViewersPerRoom: num(env.MAX_VIEWERS_PER_ROOM, 300),
+    maxViewersPerRoom: num(env.MAX_VIEWERS_PER_ROOM, 200),
   },
   log,
 })

@@ -215,6 +215,10 @@ describe('RoomRuntime profile authenticity', () => {
     const pid = playerId('ABCD', 'x')
     hub.set(addr.playerProfile('ABCD', pid), { name: 'Alice', joinedAtIndex: 0 })
     expect(host.recentPlayers().map((p) => p.name)).not.toContain('Alice')
+    // A non-string name cannot slip past the check (or into the name filter).
+    hub.set(addr.playerProfile('ABCD', pid), { name: { evil: 1 }, joinedAtIndex: 0 } as never)
+    hub.set(addr.playerProfile('ABCD', pid), { name: 123, joinedAtIndex: 0 } as never)
+    expect(host.recentPlayers().every((p) => typeof p.name === 'string')).toBe(true)
     // Display casing is fine: the id is derived from the trimmed, lower-cased name.
     hub.set(addr.playerProfile('ABCD', pid), { name: 'X', joinedAtIndex: 0 })
     expect(host.recentPlayers().map((p) => p.name)).toContain('X')
