@@ -340,6 +340,18 @@ export const QUESTION_BANK: Question[] = build(regularRows, 'mack').map((questio
   : question)
 export const VERIFIED_STARTER_BANK = QUESTION_BANK.filter((question) => question.verificationStatus === 'verified')
 const verifiedMackBackSources: Record<string, NonNullable<Question['provenance']>> = {
+  'mackback-004': [{ url: 'https://www.backtothefuture.com/movies/backtothefuture1/', note: 'The official Back to the Future site describes the DeLorean as Doc Brown’s time machine.' }],
+  'mackback-012': [{ url: 'https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1917.html', note: 'Cisco’s dial-up troubleshooting guide describes modem data calls proceeding to PPP negotiation after connection.' }],
+  'mackback-020': [{ url: 'https://www.nintendo.com/en-gb/Wii/Accessories/Accessories-Wii-Nintendo-UK-626430.html', note: 'Nintendo describes the Wii Remote Plus as a motion-sensing Wii controller.' }],
+  'mackback-027': [{ url: 'https://blog.x.com/official/en_us/a/2013/vine-a-new-way-to-share-video.html', note: 'Twitter’s launch post describes Vine as a service for short looping videos.' }],
+  'mackback-028': [{ url: 'https://press.pokemon.com/en/GET-UP-AND-GO-POKEMON-GO-AVAILABLE-TODAY-ON-IPHONE-AND-ANDROID-DEVICES', note: 'The Pokémon Company and Niantic announced Pokémon GO’s mobile launch on July 6, 2016.' }],
+  'mackback-029': [{ url: 'https://about.netflix.com/en/news/netflix-announces-the-world-premiere-of-stranger-things-the-first-shadow-a-new-story-live-on-stage-coming-in-2023', note: 'Netflix identifies Stranger Things as debuting on its service on July 15, 2016.' }],
+  'mackback-031': [{ url: 'https://press.nintendo.com/CompanyHistory', note: 'Nintendo dates Switch’s debut to March 2017 and describes it as a home console with portable play.' }],
+  'mackback-033': [{ url: 'https://www.computerhistory.org/storageengine/floppy-disk-loads-mainframe-computer-data/', note: 'Computer History Museum documents floppy disks as removable computer data-storage media.' }],
+  'mackback-036': [{ url: 'https://www.ibm.com/history/personal-computer', note: 'IBM dates its Personal Computer 5150 line to August 1981.' }],
+  'mackback-037': [{ url: 'https://www.archives.gov/preservation/formats/audio-identify-formats.html', note: 'The National Archives audio-format guide identifies the compact cassette as an audio magnetic-tape format.' }],
+  'mackback-038': [{ url: 'https://instructions.hasbro.com/en-ca/instruction/guess-who-game', note: 'Hasbro’s official instructions describe Guess Who? as a yes-or-no character-guessing game.' }],
+  'mackback-045': [{ url: 'https://thewaltdisneycompany.com/app/uploads/Finding-Dory-Ed-Guide.pdf#page=5', note: 'Disney/Pixar’s educator guide identifies Nemo as a clownfish character in Finding Nemo and Finding Dory.' }],
   'mackback-003': [{ url: 'https://rubiks.com/solve-guide', note: 'Rubik’s official solve guide confirms the standard cube’s white and yellow centers are opposite.' }],
   'mackback-005': [{ url: 'https://www.pacman.com/en/history/', note: 'PAC-MAN’s official history documents the character and arcade release history beginning in 1980.' }],
   'mackback-006': [{ url: 'https://www.computerhistory.org/storageengine/optical-laser-disc-player-is-demonstrated/', note: 'Computer History Museum documents LaserDisc as optical video disc technology that competed with VHS and Betamax.' }],
