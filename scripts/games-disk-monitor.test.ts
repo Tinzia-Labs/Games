@@ -70,7 +70,7 @@ describe('Games disk monitor', () => {
 
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toContain('73% used, 23437 MiB available')
-    expect(readFileSync(dfArgsPathWindows, 'utf8').trim()).toBe('-Pk --output=avail,pcent /')
+    expect(readFileSync(dfArgsPathWindows, 'utf8').trim()).toBe('-k --output=avail,pcent /')
     expect(readFileSync(loggerArgsPathWindows, 'utf8')).toContain('user.info')
   })
 

@@ -3,7 +3,7 @@ set -euo pipefail
 
 df_bin=${GAMES_DF_BIN:-df}
 logger_bin=${GAMES_LOGGER_BIN:-logger}
-df_output=$("$df_bin" -Pk --output=avail,pcent /) || {
+df_output=$("$df_bin" -k --output=avail,pcent /) || {
   echo "Invalid disk usage data (df-output): df could not read /" >&2
   exit 2
 }
