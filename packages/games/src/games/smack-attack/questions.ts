@@ -258,6 +258,14 @@ const regularRows: Row[] = [
   ['MUSIC', 'medium', 'About how long is Michael Jackson’s “Thriller” music video?', '3 minutes', '7 minutes', '13 minutes', '30 minutes', 2, 'The Library of Congress describes the 1983 Thriller video as 13 minutes long. It is less a music video than a short film with excellent dance-floor consequences.'],
   ['SCIENCE', 'medium', 'Which NASA rover recorded the first sounds from the surface of Mars?', 'Perseverance', 'Curiosity', 'Opportunity', 'Sojourner', 0, 'NASA says Perseverance’s SuperCam microphone recorded the first audio from Mars in February 2021. The planet’s debut recording included a little wind and a very long commute.'],
   ['POPULAR CULTURE', 'easy', 'Bloomsbury first published Harry Potter and the Philosopher’s Stone in which year?', '1987', '1997', '2007', '2017', 1, 'Bloomsbury records the first publication on June 26, 1997. The first print run was only 500 copies, so apparently the publisher did not initially expect a wizard-sized queue.'],
+  ['FOOD', 'easy', 'M&M’S Plain Chocolate Candies first appeared in which year?', '1931', '1941', '1951', '1961', 1, 'M&M’S dates the original Plain Chocolate Candies to 1941. The candy coating was ready for a long career protecting chocolate from the public.'],
+  ['MOVIES', 'easy', 'Mickey Mouse made his screen debut in which 1928 short?', 'Steamboat Willie', 'Plane Crazy', 'The Gallopin’ Gaucho', 'The Band Concert', 0, 'Disney identifies Steamboat Willie as Mickey’s 1928 debut. It gave the mouse a boat, a whistle and a surprisingly durable booking agent.'],
+  ['TECHNOLOGY', 'medium', 'The first website, published at CERN in 1991, explained what?', 'The World Wide Web project', 'Online shopping', 'Email etiquette', 'A video game leaderboard', 0, 'The first site at info.cern.ch described the World Wide Web project and how to use it. The original web page had no shopping cart, autoplay video or pop-up asking about cookies.'],
+  ['SPORTS', 'medium', 'Who scored the first goal in NHL history, in the league’s opening games in 1917?', 'Dave Ritchie', 'Howie Morenz', 'Frank Boucher', 'Newsy Lalonde', 0, 'The NHL records Wanderers defenseman Dave Ritchie as the first goal scorer, one minute into the league’s first game. Hockey history began before anyone had time to finish tying their skates.'],
+  ['MOVIES', 'medium', 'In L. Frank Baum’s original Oz book, Dorothy’s famous shoes were what color before the movie changed them?', 'Silver', 'Ruby red', 'Emerald green', 'Sapphire blue', 0, 'The Library of Congress notes the book’s shoes were silver; MGM changed them to ruby to show off color photography. A wardrobe choice with a very expensive camera department behind it.'],
+  ['TOYS & GAMES', 'easy', 'The familiar LEGO minifigure with movable limbs launched in which year?', '1968', '1978', '1988', '1998', 1, 'LEGO dates the minifigure’s launch to 1978. Its neutral smile has stayed composed through a lot of barefoot household encounters.'],
+  ['GAMING', 'medium', 'Where was the first coin-operated Pong machine installed in 1972?', 'Andy Capp’s Tavern in Sunnyvale', 'A bowling alley in Chicago', 'A subway station in New York', 'Atari’s factory lobby', 0, 'Guinness records the first coin-operated Pong machine at Andy Capp’s Tavern in Sunnyvale. Its prototype filled with coins so quickly that the bar got an unscheduled service call.'],
+  ['EVERYDAY ODDITIES', 'medium', 'What snack did engineer Percy Spencer notice had melted while he tested a magnetron in 1945?', 'A chocolate bar', 'A stick of gum', 'A bag of popcorn', 'A cheese sandwich', 0, 'HISTORY recounts that a candy bar melted in Spencer’s pocket; popcorn kernels he tested nearby popped. A snack mishap helped spark the microwave oven, though pockets were not added to the appliance.'],
 ]
 
 const mackRows: Row[] = [
@@ -650,6 +658,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-254': [{ url: 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/descriptions-and-essays/', note: 'The Library of Congress describes Michael Jackson’s Thriller as a 13-minute music video.' }],
   'mack-255': [{ url: 'https://science.nasa.gov/resource/first-audio-recording-of-sounds-on-mars/', note: 'NASA says Perseverance’s SuperCam instrument recorded the first audio from Mars on February 19, 2021.' }],
   'mack-256': [{ url: 'https://media.bloomsbury.com/rep/files/harry-potter-activity-pack.pdf#page=2', note: 'Bloomsbury dates first publication of Harry Potter and the Philosopher’s Stone to June 26, 1997.' }],
+  'mack-257': [{ url: 'https://www.mms.com/en-de/explore/about-us', note: 'M&M’S company history says its Plain Chocolate Candies were introduced in 1941.' }],
+  'mack-258': [{ url: 'https://news.disney.com/facts-mickey-mouse-decades', note: 'Disney’s timeline says Mickey Mouse made his debut in Steamboat Willie in 1928.' }],
+  'mack-259': [{ url: 'https://www.history.com/articles/the-worlds-first-web-site', note: 'HISTORY’s account says the first website, published at CERN in 1991, described the World Wide Web project and its use.' }],
+  'mack-260': [{ url: 'https://www.nhl.com/news/montreal-ottawa-play-first-nhl-game-100-years-ago-294137970', note: 'NHL history identifies Wanderers defenseman Dave Ritchie as the first goal scorer, one minute into the first NHL game on December 19, 1917.' }],
+  'mack-261': [{ url: 'https://www.loc.gov/exhibits/oz/ozsect2.html', note: 'The Library of Congress says Baum’s original shoes were silver and MGM changed them to ruby for color photography.' }],
+  'mack-262': [{ url: 'https://www.lego.com/cdn/cs/aboutus/assets/blt4ee78e0776fce92f/LEGO_Company_Profile.pdf#page=13', note: 'The LEGO Group’s company profile dates the minifigure launch to 1978.' }],
+  'mack-263': [{ url: 'https://www.guinnessworldrecords.com/world-records/118341-first-coin-operated-pong-machine', note: 'Guinness World Records dates the first coin-operated Pong machine to August 1972 at Andy Capp’s Tavern in Sunnyvale, California.' }],
+  'mack-264': [{ url: 'https://www.history.com/articles/microwave-oven-invention', note: 'HISTORY says Percy Spencer noticed a candy bar melt while testing an active magnetron in 1945.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -960,6 +976,14 @@ const madnessReferences: Record<string, string> = {
   'thriller-13-minutes': 'https://www.loc.gov/programs/national-film-preservation-board/film-registry/descriptions-and-essays/',
   'perseverance-first-mars-audio': 'https://science.nasa.gov/resource/first-audio-recording-of-sounds-on-mars/',
   'philosophers-stone-1997': 'https://media.bloomsbury.com/rep/files/harry-potter-activity-pack.pdf#page=2',
+  'horseshoe-crab-kin': 'https://oceanservice.noaa.gov/facts/horseshoe-crab.html',
+  'rugby-sevens-squad': 'https://resources.world.rugby/worldrugby/document/2023/01/20/9f77a933-29a2-4b04-80c0-892111d8a85f/WorldRugby_Laws_2023_en.pdf#page=129',
+  'epee-target': 'https://www.olympics.com/ioc/news/differences-disciplines-fencing-foil-epee-sabre',
+  'chess-knight-hop': 'https://www.chess.com/terms/chess',
+  'london-underground-1863': 'https://blogs.loc.gov/picturethis/2026/01/subterranean-travel-subway-systems-in-pictures/',
+  'theremin-no-touch': 'https://www.metmuseum.org/art/collection/search/739621',
+  'tomato-botanical-fruit': 'https://yardandgarden.extension.iastate.edu/faq/tomato-fruit-or-vegetable',
+  'cat-in-hat-1957': 'https://www.seussville.com/app/uploads/2023/02/DrSeuss_EducatorsGuide2023.pdf#page=2',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -1109,6 +1133,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['thriller-13-minutes', 'Runtime call: the Library of Congress describes the Thriller video as about…', '13 minutes', '3 minutes', 0, 'The Thriller video runs about 13 minutes. That is enough time for a song, a plot twist, and an entire neighborhood to reconsider its nighttime walking route.', 'MUSIC'],
   ['perseverance-first-mars-audio', 'Mission match: which rover carried the microphone that first recorded Mars?', 'Perseverance', 'Opportunity', 0, 'Perseverance recorded the first Mars audio with its SuperCam instrument. It sent back a few seconds of wind after traveling millions of miles to say, essentially, “it’s breezy.”', 'SCIENCE'],
   ['philosophers-stone-1997', 'Publication-era sort: the first Harry Potter book arrived in 1997. Place the year.', '1990s', '2000s', 0, 'Bloomsbury published the first book in 1997. The initial print run was 500 copies, a number that eventually needed a sequel with several more zeroes.', 'POPULAR CULTURE'],
+  ['horseshoe-crab-kin', 'New rule: classify the horseshoe crab by its closest living relatives, not its name.', 'Arachnid-relative arthropod', 'True crustacean', 0, 'NOAA says horseshoe crabs are more closely related to spiders and scorpions than to true crabs. The name is a confident little piece of misinformation.', 'NATURE'],
+  ['rugby-sevens-squad', 'Squad check: under rugby sevens rules, how many players from each team may be on the field?', 'Seven', 'Fifteen', 0, 'World Rugby’s sevens variation caps each side at seven players on the field. Fifteen-a-side is the other format; this one has fewer bodies and much more open grass.', 'SPORTS'],
+  ['epee-target', 'Fencing target rule: an épée touch can score on…', 'Any part of the opponent’s body', 'Only the torso', 0, 'The IOC says épée’s target is the entire body; foil is limited to the torso. A rule that makes “I was aiming for the sleeve” an especially weak defense.', 'SPORTS'],
+  ['chess-knight-hop', 'Movement rule: which chess piece can jump over intervening pieces?', 'Knight', 'Bishop', 0, 'The knight is the only piece that routinely jumps over others. Its L-shaped route is less a commute than a decision to ignore traffic.', 'GAMING'],
+  ['london-underground-1863', 'Timeline lane: London’s first underground rail line opened in…', '1863', '1963', 0, 'The Library of Congress dates the London Underground’s opening to 1863. The first passengers rode behind steam locomotives, so the original commute came with extra atmosphere.', 'HISTORY'],
+  ['theremin-no-touch', 'Instrument rule: a theremin is played by…', 'Moving hands near its antennas without touching it', 'Pressing keys on a keyboard', 0, 'The Met says the player does not touch the theremin. It is the rare instrument where practicing scales also looks like politely conducting invisible bees.', 'MUSIC'],
+  ['tomato-botanical-fruit', 'Botany call: classify a tomato by plant science, not by the dinner menu.', 'Fruit', 'Root vegetable', 0, 'Iowa State Extension explains that a tomato develops from a flower and contains seeds, making it a fruit botanically. The salad can keep calling it a vegetable; the botanist has left the table.', 'FOOD'],
+  ['cat-in-hat-1957', 'Publication decade sort: The Cat in the Hat first appeared in 1957. Choose its decade.', '1950s', '1960s', 0, 'Seussville dates The Cat in the Hat to 1957. It arrived in the 1950s with a tall hat, a fish with concerns and no visible permission slip.', 'POPULAR CULTURE'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,

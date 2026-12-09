@@ -98,6 +98,9 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('lead-change', 7, 'New leader. The old leader is learning that “temporary” can hurt.'),
     line('lead-change', 8, 'We have a fresh name on top. The scoreboard loves a little workplace drama.'),
     line('lead-change', 9, 'A new player leads. Somewhere, a victory speech just got edited.'),
+    line('lead-change', 10, 'The lead just changed. The scoreboard has ordered a dramatic zoom and a smaller font.'),
+    line('lead-change', 11, 'New leader! The previous champion is practicing the phrase “it is still early.”'),
+    line('lead-change', 12, 'A fresh name at number one. The trophy has started learning the pronunciation.'),
   ],
   tie: [
     line('tie', 1, 'We have a tie. Nobody move; the scoreboard is deciding how dramatic to be.'),
@@ -113,6 +116,8 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('tie', 11, 'Nobody is ahead. The trophy has started looking for a second job.'),
     line('tie', 12, 'The top scores match. The tiebreaker is tension, and everyone is winning.'),
     line('tie', 13, 'The leaders are tied. Mack has split the trophy down the middle; accounting is furious.'),
+    line('tie', 14, 'The scores are level. Mack is making two winner cards and one very nervous envelope.'),
+    line('tie', 15, 'Dead even. The trophy is staring at both leaders and refusing to pick a favorite.'),
   ],
   comeback: [
     line('comeback', 1, 'That is a comeback. The scoreboard has asked for a moment alone.'),
