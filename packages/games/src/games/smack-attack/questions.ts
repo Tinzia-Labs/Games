@@ -159,6 +159,9 @@ const regularRows: Row[] = [
   ['SPORTS', 'medium', 'Under association football’s Laws of the Game, what is the maximum number of players each team may have on the field?', '9', '10', '11', '12', 2, 'IFAB Law 3 sets a maximum of eleven players per team, including the goalkeeper. The twelfth player is usually the person shouting advice from the couch.'],
   ['TECHNOLOGY', 'easy', 'The letters Q and R in QR code stand for what?', 'Quick Response', 'Questionable Receipt', 'Quiet Radio', 'Queue Reader', 0, 'DENSO WAVE says Q and R come from Quick Response, for the code’s fast readability. The official name is QR Code, not “Quick Response Code.”'],
   ['GAMING', 'easy', 'What is the name of Link’s legendary sword in The Legend of Zelda?', 'Master Sword', 'Moonlight Blade', 'Hylian Saber', 'Ganon’s Letter Opener', 0, 'Nintendo’s guide calls the Master Sword Link’s weapon of choice. It has saved Hyrule repeatedly and still has not earned a vacation.'],
+  ['GAMING', 'medium', 'The Tetris name combines “tetra” with the creator’s favorite sport. Which sport?', 'Tennis', 'Hockey', 'Basketball', 'Competitive furniture moving', 0, 'The Tetris Company says Alexey Pajitnov combined tetra, meaning four, with tennis, his favorite sport. At last, tennis has a connection to falling blocks.'],
+  ['TELEVISION', 'easy', 'Sesame Workshop lists Big Bird as how old?', '6½ years old', '16½ years old', '106½ years old', 'Old enough to rent a car', 0, 'Sesame Workshop lists Big Bird as six and a half. He is also 8 feet 2 inches tall, making every school photo a logistical project.'],
+  ['SPORTS', 'medium', 'How many stitches hold together a regulation baseball, according to MLB.com?', '88', '108', '128', 'A frankly excessive number', 1, 'MLB.com says a regulation baseball has 108 stitches. That is 108 chances for the umpire to inspect the ball instead of the call.'],
 ]
 
 const mackRows: Row[] = [
@@ -452,6 +455,9 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-155': [{ url: 'https://www.theifab.com/laws/latest/the-players/', note: 'IFAB Law 3 sets a maximum of eleven players per team in association football.' }],
   'mack-156': [{ url: 'https://www.qrcode.com/en/faq.html/about/howto/cell.html', note: 'DENSO WAVE says Q and R mean Quick Response and cautions that the official name is QR Code, not “Quick Response Code.”' }],
   'mack-157': [{ url: 'https://zelda.nintendo.com/breath-of-the-wild/assets/pdfs/ExplorersGuide.pdf#page=46', note: 'Nintendo’s Breath of the Wild Explorer’s Guide identifies the Master Sword as Link’s weapon of choice.' }],
+  'mack-158': [{ url: 'https://tetris.com/about', note: 'The Tetris Company says the name combines tetra, Greek for four, with tennis, Pajitnov’s favorite sport.' }],
+  'mack-159': [{ url: 'https://sesameworkshop.org/our-work/shows/sesame-street/sesame-street-characters/big-bird/', note: 'Sesame Workshop’s official character bio lists Big Bird as six and a half years old and 8 feet 2 inches tall.' }],
+  'mack-160': [{ url: 'https://www.mlb.com/news/actress-erin-cahill-joins-express-written-consent/c-93049472', note: 'MLB.com states a regulation baseball has 108 stitches.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -657,6 +663,8 @@ const madnessReferences: Record<string, string> = {
   'post-it-adhesive': 'https://www.3m.com/3M/en_US/consumer-us/stories/full-story/?storyid=e9f444d3-a5c5-46f1-a34b-082ff275aa7d',
   'instant-noodles': 'https://www.nissin.com/en_jp/brands/',
   'first-nba-game': 'https://www.nba.com/news/history-this-date-in-nba-nov',
+  'abba-name': 'https://abbasite.com/today/today-2/',
+  'mms-name': 'https://www.moma.org/collection/works/90110',
   'ikea-name': 'https://www.ikea.com/us/en/this-is-ikea/about-us/our-heritage-pubde78e100/',
   'spongebob-creator': 'https://www.youtube.com/watch?v=QRPep55zMCE',
   'mintonette': 'https://www.fivb.com/volleyball/the-game/history/',
@@ -706,6 +714,8 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['post-it-adhesive', 'The adhesive behind Post-it Notes was first developed as a strong, permanent glue.', 'True', 'False', 1, 'False: 3M says Spencer Silver developed an adhesive that was not strong, but let surfaces pull apart easily. Eventually, that “almost” stuck.', 'EVERYDAY LIFE'],
   ['instant-noodles', 'Nissin says Momofuku Ando invented the world’s first instant noodles in 1958.', 'True', 'False', 0, 'True: Nissin identifies founder Momofuku Ando’s Chicken Ramen as the world’s first instant noodles, invented in 1958. The office pantry has a founding father.', 'FOOD'],
   ['first-nba-game', 'NBA.com recognizes Toronto as the site of the first game in league history.', 'True', 'False', 0, 'True: NBA.com records the Knicks–Huskies game in Toronto on November 1, 1946, as the league’s first game. The league was then called the Basketball Association of America; the NBA name came later.', 'SPORTS'],
+  ['abba-name', 'ABBA is named for the first initials of its four members’ first names.', 'True', 'False', 0, 'True: ABBA’s official site gives the initials as Agnetha, Benny, Björn and Anni-Frid. The band name is effectively a very successful group project.', 'MUSIC'],
+  ['mms-name', 'In MoMA’s history of M&M’s, the two M’s refer to Forrest Mars and William F. R. Murrie.', 'True', 'False', 0, 'True: MoMA identifies Mars as the first M and Murrie as the second. A candy partnership whose branding meeting lasted exactly two letters.', 'FOOD'],
   ['ikea-name', 'The IKEA name combines its founder’s initials with the farm and village where he grew up.', 'True', 'False', 0, 'True: IKEA expands to Ingvar Kamprad, Elmtaryd and Agunnaryd. The flat-pack furniture came later.', 'POPULAR CULTURE'],
   ['spongebob-creator', 'SpongeBob creator Stephen Hillenburg studied marine biology before making the show.', 'True', 'False', 0, 'True: Nickelodeon’s creator feature connects Hillenburg’s marine-biology background with SpongeBob.', 'TELEVISION'],
   ['mintonette', 'Volleyball was originally called Mintonette.', 'True', 'False', 0, 'True: The FIVB says William G. Morgan originally named the game Mintonette.', 'SPORTS'],
