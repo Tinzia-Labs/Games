@@ -195,7 +195,7 @@ onBeforeUnmount(() => { if (pollTimer) clearTimeout(pollTimer); if (heartbeatTim
         <section v-if="ttd && ['playing','paused','results'].includes(snapshot.status)" class="panel gameplay" :class="[`phase-${ttd.phase}`, `kind-${ttd.kind ?? 'done'}`]">
           <header class="game-hud"><span>TRIVIA TAKEDOWN</span><b v-if="snapshot.status === 'paused'" class="paused-label">PAUSED</b><b v-else-if="snapshot.status === 'playing' && ttd.phase === 'question'" class="clock">{{ remaining }}</b><span v-if="ttd.phase === 'opening'">TONIGHT’S SHOW</span><span v-else-if="ttd.kind === 'classic'">QUESTION {{ ttd.index }}</span><span v-else-if="ttd.kind === 'mackback'">MACKBACK</span><span v-else-if="ttd.kind === 'madness'">MACK MADNESS</span><span v-else>FINAL SCORES</span></header>
           <div v-if="snapshot.status === 'results' || ttd.phase === 'finished'" class="finale"><span class="eyebrow">THE WINNER</span><div class="winner-name">{{ winner?.name ?? 'Everybody wins' }}</div><p>Against all reasonable expectations, the scores are in.</p></div>
-          <footer v-if="ttd.phase === 'finished'" class="scoreboard final-scoreboard"><div v-for="(player, index) in orderedPlayers" :key="player.id" :class="{ leading: index === 0 }"><b>{{ player.name }}</b><span>{{ player.score.toLocaleString() }}</span></div></footer>
+          <TransitionGroup v-if="ttd.phase === 'finished'" name="score-transfer" tag="footer" class="scoreboard final-scoreboard"><div v-for="(player, index) in orderedPlayers" :key="`${player.id}-${player.score}`" :class="{ leading: index === 0 }"><b>{{ player.name }}</b><span>{{ player.score.toLocaleString() }}</span></div></TransitionGroup>
           <section v-if="ttd.phase === 'finished' && ttd.review?.length" class="episode-review" aria-label="Trivia Takedown episode review">
             <header class="review-heading"><span class="eyebrow">EPISODE REPLAY</span><h2>Every question. Every answer.</h2><p>{{ ttd.review.length }} rounds from the show, with the room’s picks and Mack’s verdict.</p></header>
             <details v-for="round in ttd.review" :key="round.round" class="review-round">
@@ -222,17 +222,17 @@ onBeforeUnmount(() => { if (pollTimer) clearTimeout(pollTimer); if (heartbeatTim
               </div>
             </details>
           </section>
-          <div v-else-if="ttd.phase === 'opening'" class="opening-sequence"><span class="opening-kicker">GAMES BY TINZIA-LABS PRESENTS</span><h2>TRIVIA <b>TAKEDOWN</b></h2><div class="opening-rule"><i/><i/><i/></div><p>Mack hosts from off-camera. He says the camera gets nervous around him.</p><span class="opening-note">{{ ttd.total }} rounds · one scoreboard · no alibis</span></div>
+          <div v-else-if="ttd.phase === 'opening'" class="opening-sequence"><div class="opening-hand"><MackHand /></div><span class="opening-kicker">GAMES BY TINZIA-LABS PRESENTS</span><h2>TRIVIA <b>TAKEDOWN</b></h2><div class="opening-rule"><i/><i/><i/></div><p>Mack hosts from off-camera. He says the camera gets nervous around him.</p><span class="opening-note">{{ ttd.total }} rounds · one scoreboard · no alibis</span></div>
           <div v-else class="question-view">
-            <span class="category">{{ ttd.category }}</span><span v-if="ttd.item" class="madness-item">{{ ttd.item }}</span><h2>{{ ttd.prompt }}</h2>
-            <div class="answers-grid"><template v-for="(choice, index) in ttd.choices ?? []" :key="`${ttd.index}-${index}`"><button v-if="snapshot.status === 'playing' && snapshot.viewer.role === 'player' && ttd.eligible && ttd.phase === 'question' && !ttd.submitted" class="answer-choice" @click="answer(index)"><kbd>{{ String.fromCharCode(65 + index) }}</kbd>{{ choice }}</button><div v-else class="answer-choice" :class="{ correct: ttd.phase === 'reveal' && ttd.correct === index, chosen: ttd.answers?.[snapshot.viewer.id]?.choice === index }"><kbd>{{ String.fromCharCode(65 + index) }}</kbd>{{ choice }}<b v-if="ttd.phase === 'reveal' && ttd.correct === index">✓</b></div></template></div>
+            <span class="category">{{ ttd.category }}</span><span v-if="ttd.item" class="madness-item">{{ ttd.item }}</span><h2 :key="`${ttd.index}-${ttd.phase}`" class="question-prompt" :class="`question-in-${Math.min(ttd.index, 10)}`">{{ ttd.prompt }}</h2>
+            <div class="answers-grid"><template v-for="(choice, index) in ttd.choices ?? []" :key="`${ttd.index}-${index}`"><button v-if="snapshot.status === 'playing' && snapshot.viewer.role === 'player' && ttd.eligible && ttd.phase === 'question' && !ttd.submitted" class="answer-choice" @click="answer(index)"><kbd>{{ String.fromCharCode(65 + index) }}</kbd>{{ choice }}</button><div v-else class="answer-choice" :class="{ correct: ttd.phase === 'reveal' && ttd.correct === index, wrong: ttd.phase === 'reveal' && ttd.answers?.[snapshot.viewer.id]?.choice === index && ttd.correct !== index, chosen: ttd.answers?.[snapshot.viewer.id]?.choice === index }"><kbd>{{ String.fromCharCode(65 + index) }}</kbd>{{ choice }}<b v-if="ttd.phase === 'reveal' && ttd.correct === index">✓</b><b v-else-if="ttd.phase === 'reveal' && ttd.answers?.[snapshot.viewer.id]?.choice === index">×</b></div></template></div>
             <p v-if="ttd.phase === 'question' && ttd.submitted" class="locked">Answer locked. Mack is judging the rest of the room.</p><p v-if="ttd.phase === 'question' && snapshot.viewer.role === 'display'" class="locked">Players, lock in your answers on your phones.</p>
             <p v-if="ttd.phase === 'question' && snapshot.viewer.role === 'player' && !ttd.eligible" class="locked">You’re in the room. Catch the next game to play.</p>
             <div v-if="ttd.phase === 'reveal'" class="explanation"><p>{{ ttd.explanation }}</p><ul><li v-for="player in orderedPlayers" :key="player.id">{{ player.name }} <b>{{ ttd.answers?.[player.id]?.points ?? 0 }} pts</b></li></ul></div>
             <div v-if="ttd.phase === 'question' && snapshot.viewer.role === 'player' && ttd.eligible && !ttd.smacked?.includes(snapshot.viewer.id)" class="sabotage"><span>Lay the S’Mack once this game</span><button v-for="player in snapshot.players.filter(p => p.role === 'player' && p.id !== snapshot!.viewer.id && ttd!.eligible)" :key="player.id" @click="laySmack(player.id)">🖐 {{ player.name }}</button></div>
             <div v-if="ttd.effect && ttd.phase === 'question'" :key="ttd.effect.id" class="impact-hand"><MackHand /></div>
           </div>
-          <footer v-if="ttd.phase !== 'finished'" class="scoreboard"><div v-for="(player, index) in orderedPlayers" :key="player.id" :class="{ leading: index === 0 }"><b>{{ player.name }}</b><span>{{ player.score.toLocaleString() }}</span></div></footer>
+          <TransitionGroup v-if="ttd.phase !== 'finished'" name="score-transfer" tag="footer" class="scoreboard"><div v-for="(player, index) in orderedPlayers" :key="`${player.id}-${player.score}`" :class="{ leading: index === 0 }"><b>{{ player.name }}</b><span>{{ player.score.toLocaleString() }}</span></div></TransitionGroup>
           <div v-if="snapshot.viewer.isLeader && !display" class="game-controls"><button v-if="snapshot.status === 'playing'" @click="command('pause')">Pause</button><button v-if="snapshot.status === 'paused'" @click="command('resume')">Resume</button><button v-if="snapshot.status === 'playing' || snapshot.status === 'paused'" @click="command('end')">End game</button><button v-if="snapshot.status === 'results'" class="primary" @click="command('return-to-lobby')">Return to Game Night</button></div>
         </section>
         <GameNightVoteBox v-else-if="voteBox && ['playing','paused','results'].includes(snapshot.status)" :state="voteBox" :status="snapshot.status" :players="orderedPlayers" :viewer-id="snapshot.viewer.id" :viewer-role="snapshot.viewer.role" :is-leader="snapshot.viewer.isLeader" :busy="busy" :remaining="remaining" @command="command" />
@@ -294,4 +294,59 @@ onBeforeUnmount(() => { if (pollTimer) clearTimeout(pollTimer); if (heartbeatTim
 .review-player-answers>div.review-player-wrong>strong{color:#ffae98}
 .review-player-answers>div>span.review-no-answer{color:#89999a;font-style:italic}
 @media(max-width:760px){.review-round summary{grid-template-columns:30px auto minmax(0,1fr);gap:7px;padding:9px}.review-round-result{grid-column:3;grid-row:2}.review-detail{padding:0 9px 10px}.review-choices,.review-player-answers{grid-template-columns:1fr}.review-player-answers>div{grid-template-columns:minmax(0,1fr) auto}}
+/* TV show polish: dramatic light, larger type, and a clear score-transfer beat. */
+.display-playing .room-layout{max-width:1760px;margin:1.2vh auto}
+.display-playing .columns.in-game{max-width:1760px}
+.display-playing .gameplay{min-height:clamp(560px,calc(100vh - 155px),980px);padding:clamp(24px,3.2vw,52px);border-color:#456366;background:radial-gradient(ellipse at 50% 0%,#1b514e 0,#18282c 40%,#11191d 78%);box-shadow:0 24px 80px #0008,inset 0 1px #ffffff14}
+.display-playing .gameplay:before,.display-playing .gameplay:after{position:absolute;z-index:0;pointer-events:none;content:""}
+.display-playing .gameplay:before{inset:0;background:radial-gradient(ellipse at 50% 24%,#20d6cd15,transparent 44%),linear-gradient(115deg,transparent 34%,#c1fff00b 49%,transparent 62%);animation:tv-light-sweep 8s ease-in-out infinite alternate}
+.display-playing .gameplay:after{inset:12px;border:1px solid #ffffff13;border-radius:11px;box-shadow:inset 0 0 90px #0003}
+.display-playing .game-hud,.display-playing .question-view,.display-playing .opening-sequence,.display-playing .scoreboard,.display-playing .finale,.display-playing .episode-review{position:relative;z-index:1}
+.game-hud{padding-bottom:17px;font-size:12px}.game-hud span:first-child{color:#ffbf4e;text-shadow:0 0 18px #ffbf4e66}
+.clock{box-shadow:0 0 20px #ffb83d25,inset 0 0 10px #ffb83d14}
+.question-view{gap:clamp(13px,2vw,23px)}
+.question-view h2.question-prompt{max-width:30ch;font-size:clamp(30px,4.2vw,62px);line-height:1.05;letter-spacing:-.045em;text-wrap:balance;text-shadow:0 3px 18px #0007}
+.question-in-1{animation:question-drop .55s cubic-bezier(.2,.8,.25,1) both}.question-in-2{animation:question-pop .52s cubic-bezier(.15,.85,.25,1) both}.question-in-3{animation:question-flip .55s cubic-bezier(.2,.7,.2,1) both}.question-in-4{animation:question-left .48s cubic-bezier(.2,.8,.2,1) both}.question-in-5{animation:question-right .48s cubic-bezier(.2,.8,.2,1) both}.question-in-6{animation:question-focus .62s ease-out both}.question-in-7{animation:question-rise .55s cubic-bezier(.2,.8,.2,1) both}.question-in-8{animation:question-stretch .55s cubic-bezier(.2,.8,.2,1) both}.question-in-9{animation:question-tilt .5s cubic-bezier(.2,.8,.2,1) both}.question-in-10{animation:question-finale .65s cubic-bezier(.15,.9,.2,1) both}
+.answers-grid{width:min(1060px,100%);gap:12px;margin-top:18px}
+.answer-choice{position:relative;min-height:76px;padding:17px;border-radius:13px;background:linear-gradient(145deg,#172427,#11191c);box-shadow:0 5px 0 #081012,inset 0 1px #ffffff0c;font-size:clamp(16px,1.7vw,22px);transition:transform .2s,border-color .2s,background .2s,box-shadow .2s}
+.answer-choice kbd{width:34px;height:34px;background:#19383a;color:#44e0d0;font-size:14px;box-shadow:inset 0 0 0 1px #20d6cd45}
+.answer-choice.correct{border-color:#54d99b;background:linear-gradient(140deg,#174b3d,#12362e);box-shadow:0 0 30px #43d99029,inset 0 0 0 1px #69e9a44a;animation:answer-correct .5s ease-out both}
+.answer-choice.correct kbd{background:#42d893;color:#10241c}
+.answer-choice.wrong{border-color:#e47768;background:linear-gradient(140deg,#4b2825,#2b1c1d);animation:answer-wrong .36s ease-out both}
+.answer-choice.wrong kbd{background:#e47768;color:#2d1716}
+.gameplay.phase-reveal .explanation{width:min(820px,100%);padding:14px 18px;border:1px solid #ffffff20;border-radius:12px;background:#0c1416d9;box-shadow:0 14px 38px #0005;font-size:clamp(14px,1.3vw,18px)}
+.gameplay.phase-reveal .explanation>p{color:#fff4d8}
+.scoreboard{gap:9px;padding-top:15px}.scoreboard div{min-width:120px;padding:9px 12px;border-radius:10px;background:linear-gradient(145deg,#182427,#10181a);box-shadow:0 4px 0 #090f10}
+.scoreboard b{font-size:12px}.scoreboard span{font-size:17px;color:#f4eee0}
+.scoreboard .leading{border-color:#ffb83d;box-shadow:0 4px 0 #322817,0 0 16px #ffb83d23}.scoreboard .leading b{color:#ffcf79}
+.score-transfer-enter-active,.score-transfer-leave-active,.score-transfer-move{transition:transform .48s cubic-bezier(.2,.8,.2,1),opacity .35s ease}
+.score-transfer-enter-from{opacity:0;transform:translateY(18px) scale(.9)}.score-transfer-leave-to{opacity:0;transform:translateY(-10px) scale(.94)}.score-transfer-enter-active span{animation:score-transfer-pulse .65s ease-out}
+.opening-sequence{isolation:isolate;border:1px solid #ffffff18;border-radius:16px;box-shadow:0 22px 55px #0007,inset 0 1px #ffffff12}
+.opening-sequence h2{font-size:clamp(54px,10vw,132px);text-shadow:0 5px 0 #091011,0 0 36px #20d6cd33}
+.opening-hand{position:absolute;right:8%;top:6%;z-index:-1;opacity:.75;animation:intro-hand 1.1s cubic-bezier(.15,.8,.25,1) both}
+.opening-hand :deep(.mack-hand){width:min(260px,28vw);transform:rotate(20deg);filter:drop-shadow(0 15px 0 #061515) drop-shadow(0 0 30px #20d6cd44)}
+.finale{isolation:isolate;overflow:hidden;min-height:250px;border:1px solid #ffffff1b;border-radius:18px;background:radial-gradient(ellipse at 50% 50%,#24514c,#142226 68%);box-shadow:0 22px 60px #0006}
+.finale:after{position:absolute;inset:-70%;z-index:-1;background:conic-gradient(from 20deg,transparent,#ffb83f16,transparent,#20d6cd12,transparent);content:"";animation:finale-rays 12s linear infinite}
+.finale .winner-name{color:#ffca66;text-shadow:0 4px #503b17,0 0 30px #ffb83f55;animation:winner-arrive .8s cubic-bezier(.15,.85,.2,1) both}
+.final-scoreboard{justify-content:center;flex-wrap:wrap;margin-top:18px;padding:16px;border:1px solid #ffffff16;border-radius:14px;background:#101719bb}.final-scoreboard div{min-width:140px}
+.impact-hand{top:12%;left:calc(50% - 135px);filter:drop-shadow(0 16px 0 #051312);animation:hand-smack .95s cubic-bezier(.2,.8,.2,1) both}
+.impact-hand :deep(.mack-hand){width:min(280px,40vw);filter:drop-shadow(0 15px 0 #071514) drop-shadow(0 0 25px #20d6cd66)}
+.scoreboard~.game-controls{position:relative;z-index:2}
+@keyframes tv-light-sweep{to{transform:translateX(2%);filter:brightness(1.14)}}
+@keyframes question-drop{from{opacity:0;transform:translateY(-38px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes question-pop{from{opacity:0;transform:scale(1.22)}to{opacity:1;transform:none}}
+@keyframes question-flip{from{opacity:0;transform:rotateX(65deg)}to{opacity:1;transform:none}}
+@keyframes question-left{from{opacity:0;transform:translateX(-60px) skew(-6deg)}to{opacity:1;transform:none}}
+@keyframes question-right{from{opacity:0;transform:translateX(60px) skew(6deg)}to{opacity:1;transform:none}}
+@keyframes question-focus{from{opacity:0;filter:blur(12px);transform:scale(.92)}to{opacity:1;filter:none;transform:none}}
+@keyframes question-rise{from{opacity:0;transform:translateY(42px) rotate(2deg)}to{opacity:1;transform:none}}
+@keyframes question-stretch{from{opacity:0;transform:scaleX(1.3)}to{opacity:1;transform:none}}
+@keyframes question-tilt{from{opacity:0;transform:translateY(-20px) rotate(-4deg)}to{opacity:1;transform:none}}
+@keyframes question-finale{from{opacity:0;transform:scale(.65) rotate(5deg)}to{opacity:1;transform:none}}
+@keyframes answer-correct{50%{transform:scale(1.025)}}@keyframes answer-wrong{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes score-transfer-pulse{50%{transform:scale(1.14);color:#ffca66}}
+@keyframes intro-hand{from{opacity:0;transform:translate(80px,-150px) rotate(-22deg)}to{opacity:.75;transform:translate(0) rotate(0)}}
+@keyframes finale-rays{to{transform:rotate(360deg)}}@keyframes winner-arrive{from{opacity:0;transform:translateY(20px) scale(.88)}to{opacity:1;transform:none}}
+@media(max-width:760px){.display-playing .gameplay{min-height:570px;padding:16px}.question-view h2.question-prompt{font-size:clamp(25px,6vw,38px)}.answer-choice{min-height:59px;padding:12px;font-size:15px}.answer-choice kbd{width:29px;height:29px}.scoreboard div{min-width:85px}.opening-hand :deep(.mack-hand){width:100px}.final-scoreboard div{min-width:100px}}
+@media(prefers-reduced-motion:reduce){.display-playing .gameplay:before,.opening-hand,.finale:after{animation:none!important}.impact-hand{display:none}}
 </style>

@@ -29,9 +29,15 @@ const artworkTitle = computed(() => artworkTitles[props.gameId] ?? props.gameId.
       <template v-if="gameId === 'smack-attack'">
         <path d="M60 0 212 0 105 226H0L60 0Zm376 0h104L640 234H520L436 0Z" fill="#20D6CD" fill-opacity=".14"/>
         <path d="M0 262h640M82 252h476" stroke="#FFB83D" stroke-opacity=".7" stroke-width="2"/>
-        <circle cx="322" cy="106" r="48" fill="#FFB83D" fill-opacity=".13" stroke="#FFB83D" stroke-opacity=".65" stroke-width="3"/><path d="m310 84 34 22-34 22V84Z" fill="#FFB83D"/>
+        <rect x="178" y="28" width="284" height="132" rx="15" fill="#111B1F" stroke="#FFB83D" stroke-width="3"/>
+        <rect x="191" y="41" width="258" height="95" rx="9" fill="#163437" stroke="#20D6CD" stroke-opacity=".55" stroke-width="2"/>
+        <path d="M207 56h226M207 119h226" stroke="#72EEE5" stroke-opacity=".22" stroke-width="2"/>
+        <text x="320" y="73" text-anchor="middle" fill="#FFCF72" font-size="12" font-weight="800" letter-spacing="3">QUESTION 01</text>
+        <circle cx="320" cy="101" r="18" fill="#20D6CD" fill-opacity=".2" stroke="#20D6CD" stroke-width="2"/><path d="m316 91 15 10-15 10V91Z" fill="#F5F7F8"/>
         <path d="M136 221h116v49H136zM388 221h116v49H388z" fill="#17242A" stroke="#20D6CD" stroke-width="3"/><path d="M150 221v-43h89v43m161 0v-61h89v61" fill="#15242A" stroke="#20D6CD" stroke-width="3"/>
-        <path d="m302 166 7-26 10 11 12-24 6 29 21 4-20 8-3 25h-26l-3-18-17 6 13-15Z" fill="#F5F7F8" stroke="#20D6CD" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M290 184v-51c0-9 13-10 13 0v28-43c0-10 14-10 14 0v43-36c0-10 14-10 14 0v39-20c0-10 15-10 14 1l-7 36c-2 12-11 20-23 20h-10c-9 0-15-7-15-17Z" fill="#F5F7F8" stroke="#20D6CD" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M301 177h24m-21 11h16" stroke="#95A7A5" stroke-width="3" stroke-linecap="round"/>
+        <path d="m280 197-12 11m92-11 12 11m-53 2v13m-28-4-9 9m66-9 9 9" stroke="#FFB83D" stroke-width="4" stroke-linecap="round"/>
         <path d="M110 70h18m-9-9v18m402 38h18m-9-9v18" stroke="#FFB83D" stroke-width="4" stroke-linecap="round"/>
       </template>
       <template v-else-if="gameId === 'votebox'">
@@ -67,5 +73,5 @@ const artworkTitle = computed(() => artworkTitles[props.gameId] ?? props.gameId.
 
 <style scoped>
 .art{position:relative;aspect-ratio:16/9;overflow:hidden;background:#182027}.art svg{display:block;width:100%;height:100%;transition:transform .4s cubic-bezier(.2,.75,.2,1)}.art-trivia,.art-smack-attack{background:#0e2229}.art-votebox{background:#123a39}.art-bingo{background:#422126}.art-retro-arcade{background:#172336}.art-circuit-cypher{background:#20272b}.art-quiz-or-die{background:#321e23}.art-quip-clash{background:#1c352e}
-.title-lockup{pointer-events:none}.art-title{fill:#f5f7f8;font:900 31px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:1px}
+.title-lockup{pointer-events:none}.art-title{fill:#f5f7f8;font:950 38px Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:1.2px}
 </style>

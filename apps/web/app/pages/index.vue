@@ -232,4 +232,57 @@ onBeforeUnmount(() => {
 @media(max-width:760px){.home{padding:0 18px 28px}.home-top{height:66px}.brand{width:135px}.top-actions{gap:8px}.room-pill{min-width:0;padding:8px 10px}.room-copy small{display:none}.room-copy strong{font-size:10px}.room-arrow{display:none}.round-button{width:36px;height:36px}.hero{padding-top:31px}.hero-title{margin-bottom:21px}.actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.action-card{height:clamp(180px,43vw,245px)}.action-label strong{font-size:16px}.action-label span{font-size:11px}.action-arrow{right:11px;bottom:12px}.featured{margin-top:28px}.game-rail{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 11px}.game-name{font-size:13px}.section-heading{margin-bottom:10px}}
 @media(max-height:760px) and (min-width:761px){.home{padding-bottom:12px}.hero{padding-top:14px}.hero-title{margin-bottom:17px}.featured{margin-top:18px}}@media(max-width:420px){.home{padding:0 13px 24px}.brand{width:115px}.room-pill{padding:7px 8px;gap:7px}.room-copy strong{font-size:9px}.hero-title h1{font-size:46px}.actions{gap:8px}.action-card{height:176px;border-radius:13px}.action-label{padding:0 10px 11px}.action-label strong{font-size:14px}.action-label span{max-width:85%;font-size:10px}.game-rail{gap:13px 8px}}
 @media(prefers-reduced-motion:reduce){.action-card,.action-arrow,.game-card :deep(.art),.fade-enter-active,.fade-leave-active,.menu-enter-active,.menu-leave-active{transition:none!important}.action-card:hover,.game-card:hover :deep(.art){transform:none}}
-</style>
+
+/* Large-screen composition: keep the launch surface readable from the couch. */
+.home{--ink:#f5f7f5;--muted:#a1aeb6;min-height:100svh;padding:0 2.45vw 30px;overflow-x:hidden;overflow-y:auto;background:radial-gradient(ellipse at 8% 7%,#0c878044,transparent 31%),radial-gradient(ellipse at 94% 4%,#a46a2b2e,transparent 29%),radial-gradient(ellipse at 54% 48%,#1a30351c,transparent 45%),#101518;color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.home-top{height:clamp(70px,7.1vh,88px)}
+.brand{width:205px}.brand :deep(.games-brand){gap:10px}.brand :deep(.brand-mark){width:42px;height:34px}.brand :deep(.brand-copy strong){font-size:25px;letter-spacing:-.035em}
+.room-pill{gap:11px;padding:9px 15px 9px 12px;border-color:#45585a;background:linear-gradient(130deg,#1a292d,#151d21);min-width:250px;box-shadow:0 6px 22px #0002}.room-pill:hover{border-color:#718786}.live-dot{flex:none}.round-button{width:42px;height:42px;border-color:#405055;background:linear-gradient(145deg,#1d292e,#141c20);transition:border-color .18s,background .18s}.round-button:hover{border-color:#798986;background:#222d31}
+.hero{padding-top:clamp(24px,4vh,48px)}
+.hero-glow{width:46vw;height:42vw;max-height:520px;top:-85px;filter:blur(82px);opacity:.17}.hero-glow.teal{left:-18vw}.hero-glow.amber{right:-20vw}
+.hero-title{margin-bottom:clamp(23px,3.1vh,36px)}
+.eyebrow{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.hero-title h1{margin:10px 0 7px;font:720 clamp(52px,5.5vw,88px)/.96 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.065em}
+.hero-title p{color:#c2cccb;font:500 clamp(15px,1.35vw,20px)/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.actions{gap:clamp(12px,1.25vw,24px)}
+.action-card{align-items:center;height:clamp(205px,28vh,322px);padding:clamp(10px,1.2vw,20px) 0 0;border-color:#35454a;border-radius:clamp(17px,1.4vw,25px);text-align:center;background:linear-gradient(147deg,#263238 0%,#20292e 48%,#1a2226 100%);box-shadow:0 18px 44px #0003,inset 0 1px #ffffff08;transition:transform .2s,border-color .2s,box-shadow .2s,background .2s}
+.action-card::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0,#b7d4d00a,transparent 58%);pointer-events:none}
+.action-card:hover{border-color:#637579;box-shadow:0 24px 52px #0005,inset 0 1px #ffffff12}
+.action-primary{border-color:#35454a;background:linear-gradient(147deg,#263238 0%,#20292e 48%,#1a2226 100%)}.action-primary:hover{border-color:#617477}
+.action-card:focus-visible,.game-card:focus-visible,.browse-link:focus-visible,.room-pill:focus-visible,.round-button:focus-visible{outline:3px solid #20d6cd;outline-offset:3px;box-shadow:0 0 0 6px #20d6cd20,0 0 32px #20d6cd28}
+.action-card :deep(.action-art){position:relative;display:block;width:min(76%,clamp(132px,13vw,218px));max-height:66%;height:auto;flex:none;margin:0 auto;filter:drop-shadow(0 16px 20px #0005)}
+.action-label{width:100%;margin-top:auto;padding:0 clamp(12px,1.4vw,24px) clamp(19px,2.1vh,26px);text-align:center}
+.action-label strong{font:700 clamp(17px,1.45vw,23px)/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.035em}
+.action-label span{margin:7px auto 0;max-width:28ch;color:#b1bdbf;font:450 clamp(12px,.92vw,15px)/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.action-arrow{right:16px;bottom:14px;color:#93a9a7;font-size:18px;transition:color .15s,transform .15s}.action-card:hover .action-arrow,.action-card:focus-visible .action-arrow{color:#20d6cd;transform:translate(2px,-2px)}
+.featured{margin:clamp(31px,3.6vh,44px) auto 0}
+.section-heading{margin-bottom:15px}.section-heading h2{margin:5px 0 0;font:690 clamp(24px,2vw,32px)/1.1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.045em}
+.browse-link{padding:8px 2px;font:500 13px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.browse-link span{font-size:19px}
+.game-rail{display:flex;gap:clamp(12px,1.1vw,20px);overflow-x:auto;overflow-y:hidden;padding:2px 4px 14px;scroll-snap-type:x mandatory;scroll-padding-inline:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.game-rail::-webkit-scrollbar{display:none}
+.game-card{display:block;flex:0 0 clamp(190px,18vw,320px);scroll-snap-align:start}
+.game-card :deep(.art){border-radius:14px;box-shadow:0 11px 28px #0004;transition:transform .22s,border-color .22s,box-shadow .22s}.game-card:hover :deep(.art){transform:translateY(-4px) scale(1.012);border-color:#68817e;box-shadow:0 17px 36px #0006}.game-card:focus-visible :deep(.art){border-color:#20d6cd;box-shadow:0 0 0 2px #20d6cd66,0 0 24px #20d6cd26}
+.game-name{margin-top:9px;color:#e3e9e8;font:600 clamp(13px,.95vw,16px)/1.25 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+@media(min-width:1600px){.home-top{height:88px}.hero{padding-top:48px}.featured{margin-top:43px}}
+@media(max-width:1100px){.actions{gap:10px}.action-card{height:clamp(205px,28vw,285px);border-radius:18px}.action-label{padding-bottom:17px}.game-rail{gap:12px}.featured{margin-top:29px}}
+@media(max-width:760px){.home{padding:0 18px 28px}.home-top{height:66px}.brand{width:135px}.top-actions{gap:8px}.room-pill{min-width:0;padding:8px 10px}.room-copy small{display:none}.room-copy strong{font-size:10px}.room-arrow{display:none}.round-button{width:36px;height:36px}.hero{padding-top:29px}.hero-title{margin-bottom:23px}.actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.action-card{height:clamp(180px,43vw,245px);padding-top:8px;border-radius:16px}.action-card :deep(.action-art){width:min(78%,clamp(126px,28vw,190px));max-height:65%}.action-label{padding:0 10px 17px}.action-label strong{font-size:clamp(15px,3vw,18px)}.action-label span{font-size:clamp(10px,2.3vw,13px)}.action-arrow{right:11px;bottom:10px}.featured{margin-top:30px}.game-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;overflow:visible;padding:0}.game-card{flex:auto}.game-name{font-size:13px}.section-heading{margin-bottom:12px}}
+@media(max-height:760px) and (min-width:761px){.home{padding-bottom:18px}.hero{padding-top:clamp(12px,2.6vh,24px)}.hero-title{margin-bottom:clamp(17px,2.2vh,24px)}.featured{margin-top:clamp(20px,3vh,28px)}}
+@media(max-width:420px){.home{padding:0 13px 24px}.brand{width:115px}.room-pill{padding:7px 8px;gap:7px}.room-copy strong{font-size:9px}.hero-title h1{font-size:46px}.actions{gap:9px}.action-card{height:176px;border-radius:14px}.action-label{padding:0 8px 15px}.action-label strong{font-size:14px}.action-label span{max-width:26ch;font-size:10px}.game-rail{gap:14px 9px}}
+@media(prefers-reduced-motion:reduce){.action-card,.action-arrow,.game-card :deep(.art),.fade-enter-active,.fade-leave-active,.menu-enter-active,.menu-leave-active{transition:none!important;scroll-behavior:auto!important}.action-card:hover,.game-card:hover :deep(.art){transform:none}}
+@media(max-height:760px) and (min-width:761px){
+  .home{padding-bottom:12px}
+  .home-top{height:58px}
+  .hero{padding-top:8px}
+  .hero-title{margin-bottom:16px}
+  .hero-title h1{font-size:clamp(50px,5vw,64px);margin:6px 0 3px}
+  .hero-title p{font-size:15px}
+  .action-card{height:178px;padding-top:8px}
+  .action-card :deep(.action-art){width:min(70%,168px);max-height:63%}
+  .action-label{padding-bottom:12px}
+  .action-label span{margin-top:4px;font-size:11px}
+  .featured{margin-top:18px}
+  .section-heading{margin-bottom:8px}
+  .game-name{margin-top:6px;font-size:12px}
+}
+.game-rail{scroll-behavior:smooth}
+.game-card{flex-basis:clamp(210px,20vw,340px)}
+@media(prefers-reduced-motion:reduce){.game-rail{scroll-behavior:auto}}</style>
