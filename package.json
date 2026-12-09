@@ -17,7 +17,8 @@
     "typecheck": "pnpm -r run typecheck",
     "lint": "biome lint .",
     "format": "biome format --write .",
-    "check": "biome check ."
+    "check": "biome check .",
+    "smoke:game-night": "node scripts/game-night-journey-smoke.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
