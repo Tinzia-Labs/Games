@@ -129,7 +129,9 @@ that names itself, so it cannot inject a forged WebRTC answer into another viewe
 | Authenticated WebSockets overall | 420, plus 40 only hosts may use (each opens one relay session; 460 stays below the relay's 500 so the gateway refuses first and a host is never locked out) | `MAX_CONN` |
 | Non-host WebSockets per room | 300 (the host is never counted) | `MAX_CONN_PER_ROOM` |
 | Audience + display WebSockets per room | 120, so spectators can never fill a room against its players | `MAX_VIEWER_CONN_PER_ROOM` |
-| WebSockets per identity | 3 (one token cannot be replayed into many sockets) | gateway |
+| WebSockets per identity | 2 (a reload's overlap; one token cannot be replayed into many sockets) | gateway |
+| WebSockets per client address in one room | 16 (names are free, so this is what makes stuffing a room with made-up players take many addresses) | `MAX_CONN_PER_IP_PER_ROOM` |
+| Host WebSockets per client address | 4 across all rooms (made-up rooms cannot use up the host reserve) | gateway |
 | Audience + display identities per room | 200 | `MAX_VIEWERS_PER_ROOM` |
 | Messages per connection | burst 240, then 60/s (host ×5); refused frames answered with `ERROR 429`, socket closed after 50 refusals | gateway |
 | Frame size | 65,547 bytes, the largest well-formed CLASP frame (larger values go through the ephemeral blob store, threshold 58 KB); at most 256 KB queued while a relay session opens | gateway |
@@ -141,10 +143,16 @@ IPv6 clients are counted per /64. On the private LAN every phone has its own add
 behind one shared NAT (a venue network on a future public deployment) raise the
 per-address limits, or a large crowd will be refused. Several hosts behind one address
 share the new-room budget (5, then one a minute); a host that is rate-limited retries.
+Load tests that drive many players from one machine (`scripts/load-test.mjs`) need
+`MAX_CONN_PER_IP_PER_ROOM` and `MAX_CONN_PER_IP` raised for the test run.
+
+A room code is the only thing needed to join, by design (QR joining without accounts).
+Someone with the code and many addresses can still fill a room with made-up players;
+the host removes them with kick, which revokes them at the gateway.
 
 ## 6. Verification
 
-- `apps/relay-gateway/src/gateway.test.ts` (33 tests): real sockets through the gateway
+- `apps/relay-gateway/src/gateway.test.ts` (34 tests): real sockets through the gateway
   to an in-process relay that, like v4.3.1, sends its whole state on connect. Covers
   missing/forged/expired tokens, session lifetime, room claims, impersonation and
   takeover, cross-room snapshot leak, cross-room subscribe/get/set, forged
@@ -153,7 +161,8 @@ share the new-room budget (5, then one a minute); a host that is rate-limited re
   delivered, revocation and room close, token/message/connection rate limits, and the
   stock `@clasp-to/core` client with and without a token; plus the review hardening:
   new-room claim limit, unauthenticated-socket cap and hello timeout, overall cap with
-  host reserve, per-room / per-spectator / per-identity connection caps, spectator-id cap,
+  host reserve, per-room / per-spectator / per-identity / per-address-in-room and
+  per-address host connection caps, spectator-id cap,
   expiry of unused rooms and identities, IPv6 /64 grouping, and refusal of frames
   with trailing bytes or msgpack payloads.
 - `packages/engine/src/room.test.ts`: a profile under another player's name is ignored.
