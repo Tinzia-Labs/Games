@@ -561,19 +561,23 @@ describe('resource exhaustion (review hardening)', () => {
   it('one address cannot fill a room with made-up players or hoard host slots', async () => {
     await gw.close()
     await relay.close()
-    await boot({ maxConnectionsPerIpPerRoom: 3, maxHostConnectionsPerIp: 2 })
+    await boot({ maxConnectionsPerIpPerRoom: 2, maxHostConnectionsPerIp: 2 })
     const h = await welcomed(await hostToken())
     await welcomed((await tokenFor({ room: A, role: 'player', name: 'Fake1' })).token)
     await welcomed((await tokenFor({ room: A, role: 'player', name: 'Fake2' })).token)
     const fourth = await connect((await tokenFor({ room: A, role: 'player', name: 'Fake3' })).token)
     expect((await fourth.closed).code).toBe(CLOSE.rate)
+    // ...but the host on that same address is never locked out of its room.
+    await welcomed(await hostToken())
     // Host connections across made-up rooms are capped per address too.
+    h.close()
+    await h.closed
+    await wait(20)
     await welcomed(await hostToken(B, HOST_SECRET_B))
     const third = await connect(
       (await tokenFor({ room: 'QRST', role: 'host', secret: 'secret-for-QRST-000' })).token,
     )
     expect((await third.closed).code).toBe(CLOSE.rate)
-    h.close()
   })
 
   it('caps spectator identities per room, leaving room for players', async () => {

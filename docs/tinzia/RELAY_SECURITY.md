@@ -130,7 +130,7 @@ that names itself, so it cannot inject a forged WebRTC answer into another viewe
 | Non-host WebSockets per room | 300 (the host is never counted) | `MAX_CONN_PER_ROOM` |
 | Audience + display WebSockets per room | 120, so spectators can never fill a room against its players | `MAX_VIEWER_CONN_PER_ROOM` |
 | WebSockets per identity | 2 (a reload's overlap; one token cannot be replayed into many sockets) | gateway |
-| WebSockets per client address in one room | 16 (names are free, so this is what makes stuffing a room with made-up players take many addresses) | `MAX_CONN_PER_IP_PER_ROOM` |
+| WebSockets per client address in one room | 16, host not counted (names are free, so this is what makes stuffing a room with made-up players take many addresses) | `MAX_CONN_PER_IP_PER_ROOM` |
 | Host WebSockets per client address | 4 across all rooms (made-up rooms cannot use up the host reserve) | gateway |
 | Audience + display identities per room | 200 | `MAX_VIEWERS_PER_ROOM` |
 | Messages per connection | burst 240, then 60/s (host ×5); refused frames answered with `ERROR 429`, socket closed after 50 refusals | gateway |
@@ -179,7 +179,10 @@ the host removes them with kick, which revokes them at the gateway.
 
 - **Not reviewed for internet exposure.** Before any public hostname: TLS at the
   Homelab ingress (`wss://`), a second review of the gateway, and load testing at the
-  rate limits above. Keep `GAMES_ALLOW_FROM` for LAN-only access meanwhile.
+  rate limits above. Caddy must list that ingress in `trusted_proxies`, or every
+  client shares the ingress's address and the per-address limits cap whole rooms; and
+  because a venue's phones usually share one public address,
+  `MAX_CONN_PER_IP_PER_ROOM` / `MAX_CONN_PER_IP` must be raised for a public deployment. Keep `GAMES_ALLOW_FROM` for LAN-only access meanwhile.
 - **Room codes are still 4 characters.** Anyone who knows (or guesses) a live code can
   join as a player, spectator or display, exactly like the QR flow intends. They cannot
   act as anyone else in it, read another room, or change host-owned state.
