@@ -116,7 +116,7 @@ const dialogue = [
   'Survey says: you were expecting a different show. Excellent instincts.',
   'Please wait while Mack locates the start button he just pressed.',
 ]
-const sounds: MackSound[] = ['theme', 'transition', 'countdown', 'correct', 'incorrect', 'smack', 'slap-room', 'slap-studio', 'slap-soft', 'rewind', 'finale', 'winner']
+const sounds: MackSound[] = ['theme', 'transition', 'countdown', 'correct', 'incorrect', 'smack', 'slap-room', 'slap-studio', 'slap-soft', 'rewind', 'commercial', 'finale', 'winner']
 const animations = ['Opening credits', 'Player introductions', 'Question number', 'Answer countdown', 'Correct answer', 'Incorrect answer', 'Lay the S’Mack', 'MackBack rewind', 'Score transfer', 'Fictional commercial', 'Return of the Mack', 'Mack Madness', 'Winner celebration', 'Closing credits']
 let timer: ReturnType<typeof setTimeout> | undefined
 let voicePlaybackToken = 0

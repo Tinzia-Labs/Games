@@ -5,40 +5,43 @@ import MackHand from './MackHand.vue'
 import OpeningSequence from './OpeningSequence.vue'
 import { createMackAudio, type MackSound } from './audio'
 import { VERIFIED_MACK_MADNESS_BANK, VERIFIED_STARTER_BANK } from './questions'
-type Cue = { title: string; caption: string; kind: string; sound: MackSound; duration?: number }
+type Cue = { title: string; caption: string; kind: string; sound: MackSound; questionIndex?: number; challengeIndex?: number; duration?: number }
 const props = withDefaults(defineProps<{ musicVolume?: number; narrationVolume?: number; effectsVolume?: number }>(), { musicVolume: .42, narrationVolume: 1, effectsVolume: .7 })
+const questionCues = VERIFIED_STARTER_BANK.slice(0, 10).flatMap((question, index): Cue[] => {
+  const number = index + 1
+  const cues: Cue[] = [
+    { title: `Question ${number}`, caption: question.intro, kind: 'question', sound: 'transition', questionIndex: index },
+    { title: `Question ${number} · lock in`, caption: 'The clock is running. Confidence is not a substitute for reading.', kind: 'countdown', sound: 'countdown', questionIndex: index, duration: 4200 },
+    { title: `Question ${number} · answer reveal`, caption: 'And the correct answer is…', kind: 'correct', sound: 'correct', questionIndex: index },
+  ]
+  if (number === 4) cues.push({ title: 'Lay the S’Mack', caption: 'Casey lays the S’Mack on Riley. The hand has entered the chat.', kind: 'smack', sound: 'slap-room' })
+  if (number === 5) cues.push({ title: 'MackBack rewind', caption: 'Rewind the tape. The decade called; it wants its hair back.', kind: 'retro', sound: 'rewind' })
+  if (number === 6) cues.push({ title: 'Scoreboard transfer', caption: 'Two thousand points change hands. The scoreboard has requested a witness.', kind: 'score', sound: 'correct' })
+  if (number === 8) cues.push({ title: 'Fictional commercial', caption: 'A word from our sponsor: Self-Closing Snack Drawer. It closes eventually.', kind: 'commercial', sound: 'commercial' })
+  return cues
+})
 const cues: Cue[] = [
   { title: 'Cold open', caption: 'The trivia is loading. The host is not. That part is intentional.', kind: 'opening', sound: 'theme', duration: 7000 },
   { title: 'Player introductions', caption: 'A warm welcome to our contestants, who have not yet seen the scoreboard.', kind: 'players', sound: 'transition' },
-  { title: 'Question 1', caption: 'What gas do plants take in during photosynthesis?', kind: 'question', sound: 'transition' },
-  { title: 'Answer countdown', caption: 'Twenty seconds. Your confidence may be deducted from your score.', kind: 'countdown', sound: 'countdown' },
-  { title: 'Correct answer reaction', caption: 'A correct answer. Mack is checking whether the machine is working.', kind: 'correct', sound: 'correct' },
-  { title: 'Lay the S’Mack', caption: 'Casey lays the S’Mack on Riley. The hand has entered the chat.', kind: 'smack', sound: 'slap-room' },
-  { title: 'MackBack rewind', caption: 'Rewind the tape. The decade called; it wants its hair back.', kind: 'retro', sound: 'rewind' },
-  { title: 'Fictional commercial', caption: 'A word from our sponsor: Self-Closing Snack Drawer. It closes eventually.', kind: 'commercial', sound: 'transition' },
-  { title: 'Scoreboard transfer', caption: 'Two thousand points change hands. The scoreboard has requested a witness.', kind: 'score', sound: 'correct' },
-  { title: 'Question 10 transition', caption: 'Question ten. The stakes are up, and Mack’s confidence remains unregulated.', kind: 'question', sound: 'transition' },
-  { title: 'Return of the…', caption: 'Return of the…', kind: 'return', sound: 'finale' },
-  { title: 'Mack Madness', caption: 'Two choices, one fact, no time to develop a thesis.', kind: 'madness', sound: 'finale' },
-  { title: 'Final challenge', caption: 'Choose quickly and explain yourself later.', kind: 'challenge', sound: 'countdown' },
-  { title: 'Winner celebration', caption: 'Riley takes the win. Mack is graciously requesting a recount.', kind: 'winner', sound: 'winner' },
-  { title: 'Closing credits', caption: 'Thanks for playing. Return all borrowed confidence to the lobby.', kind: 'credits', sound: 'theme' },
+  ...questionCues,
+  { title: 'Return of the…', caption: 'The regular game is over. Mack has found another way to make this worse.', kind: 'return', sound: 'finale' },
+  { title: 'Mack Madness · grand finale', caption: 'Fast calls, rising stakes, one last chance to change the board.', kind: 'madness', sound: 'finale', duration: 5200 },
+  ...VERIFIED_MACK_MADNESS_BANK.slice(0, 5).map((_, index): Cue => ({ title: `Mack Madness · challenge ${index + 1}`, caption: 'Two choices. One fact. Almost no time to reconsider.', kind: 'challenge', sound: 'countdown', challengeIndex: index, duration: 2800 })),
+  { title: 'Winner celebration', caption: 'Riley takes the win. Mack is graciously requesting a recount.', kind: 'winner', sound: 'winner', duration: 5200 },
+  { title: 'Closing credits', caption: 'Thanks for playing. Return all borrowed confidence to the lobby.', kind: 'credits', sound: 'theme', duration: 5200 },
 ]
 const current = ref(0), isPlaying = ref(false), hasStarted = ref(false), cueDuration = ref(3600)
 const audio = createMackAudio()
 let timer: ReturnType<typeof setTimeout> | undefined
 const cue = computed(() => cues[current.value]!)
-const question = computed(() => {
-  const index = current.value === 9 ? 8 : Math.max(0, current.value - 2)
-  return VERIFIED_STARTER_BANK[index % VERIFIED_STARTER_BANK.length]!
-})
+const question = computed(() => VERIFIED_STARTER_BANK[cue.value.questionIndex ?? 0]!)
 const narration = computed(() => {
-  if (current.value === 2 || current.value === 9) return `${question.value.intro} ${question.value.prompt}`
-  if (current.value === 3) return `${question.value.prompt} Lock in your answer. Twenty seconds.`
-  if (current.value === 4) return `The answer is ${question.value.choices[question.value.correct]}. ${question.value.explanation}`
+  if (cue.value.kind === 'question') return `${question.value.intro} ${question.value.prompt}`
+  if (cue.value.kind === 'countdown' && cue.value.questionIndex != null) return `${question.value.prompt} Lock in your answer. Twenty seconds.`
+  if (cue.value.kind === 'correct' && cue.value.questionIndex != null) return `The answer is ${question.value.choices[question.value.correct]}. ${question.value.explanation}`
   return cue.value.caption
 })
-const challenge = computed(() => VERIFIED_MACK_MADNESS_BANK[current.value % VERIFIED_MACK_MADNESS_BANK.length]!)
+const challenge = computed(() => VERIFIED_MACK_MADNESS_BANK[cue.value.challengeIndex ?? 0]!)
 const screenClass = computed(() => 'screen-' + cue.value.kind)
 function clearTimer() { if (timer) clearTimeout(timer); timer = undefined }
 function showCue(index: number, advance = isPlaying.value) {
@@ -48,7 +51,7 @@ function showCue(index: number, advance = isPlaying.value) {
   const active = cue.value
   audio.setVolumes({ music: props.musicVolume, narration: props.narrationVolume, effects: props.effectsVolume })
   audio.play(active.sound)
-  if (active.kind === 'return' || active.kind === 'madness') audio.startMusic('finale')
+  if (active.kind === 'return' || active.kind === 'madness' || active.kind === 'challenge') audio.startMusic('finale')
   else if (active.kind === 'opening') audio.startMusic('theme')
   announce(narration.value, { rate: .94, pitch: .66, volume: props.narrationVolume })
   if (advance) timer = setTimeout(() => showCue(current.value + 1, true), Math.max(active.duration ?? cueDuration.value, 400))
@@ -69,13 +72,13 @@ onBeforeUnmount(() => { clearTimer(); cancelSpeech(); audio.stop() })
     <div class="screen" :class="screenClass" :key="current">
       <OpeningSequence v-if="cue.kind === 'opening'" mode="random" :music-volume="musicVolume" :narration-volume="narrationVolume" :effects-volume="effectsVolume" />
       <template v-else-if="cue.kind === 'players'"><p class="kicker">TONIGHT’S CONTESTANTS</p><h1 class="players"><span>RILEY</span><span>CASEY</span><span>JORDAN</span></h1></template>
-      <template v-else-if="cue.kind === 'question' || cue.kind === 'countdown' || cue.kind === 'correct'"><p class="kicker">{{ cue.title === 'Question 10 transition' ? 'QUESTION 10 / 10' : 'SCIENCE · EASY' }}</p><h1>{{ cue.kind === 'question' ? (cue.title === 'Question 10 transition' ? 'Which force keeps us on the ground?' : question.prompt) : cue.kind === 'countdown' ? 'LOCK IN YOUR ANSWER' : 'THE ANSWER IS…' }}</h1><div class="answers"><span v-for="(answer, i) in question.choices" :key="i" :class="{ answer: cue.kind === 'correct' && i === question.correct }">{{ String.fromCharCode(65 + i) }} · {{ answer }}</span></div><div v-if="cue.kind === 'countdown'" class="countdown"><i /></div></template>
+      <template v-else-if="cue.kind === 'question' || cue.kind === 'countdown' || cue.kind === 'correct'"><p class="kicker">{{ question.category }} · {{ question.difficulty.toUpperCase() }} · QUESTION {{ (cue.questionIndex ?? 0) + 1 }} / 10</p><h1>{{ cue.kind === 'question' ? question.prompt : cue.kind === 'countdown' ? 'LOCK IN YOUR ANSWER' : `THE ANSWER IS ${question.choices[question.correct]}!` }}</h1><p class="question-intro">{{ question.intro }}</p><div class="answers"><span v-for="(answer, i) in question.choices" :key="i" :class="{ answer: cue.kind === 'correct' && i === question.correct }">{{ String.fromCharCode(65 + i) }} · {{ answer }}</span></div><p v-if="cue.kind === 'correct'" class="explanation">{{ question.explanation }}</p><div v-if="cue.kind === 'countdown'" class="countdown"><i /></div></template>
       <template v-else-if="cue.kind === 'smack'"><MackHand class="big-hand" /><h1>S’MACK!</h1><b>CASEY → RILEY</b></template>
       <template v-else-if="cue.kind === 'retro'"><p class="kicker">⏪ MACKBACK ⏪</p><h1>BE KIND.<br />REWIND.</h1><MackHand class="retro-hand" /></template>
-      <template v-else-if="cue.kind === 'commercial'"><p class="kicker">A WORD FROM OUR FICTIONAL SPONSOR</p><h1>SELF-CLOSING<br />SNACK DRAWER</h1><b class="ad-badge">IT CLOSES EVENTUALLY™</b></template>
+      <template v-else-if="cue.kind === 'commercial'"><p class="kicker">A WORD FROM OUR FICTIONAL SPONSOR</p><div class="snack-drawer"><span>🍿</span><i /></div><h1>SELF-CLOSING<br />SNACK DRAWER</h1><b class="ad-badge">IT CLOSES EVENTUALLY™</b><p class="commercial-copy">For snacks that are technically stored, as long as nobody checks.</p></template>
       <template v-else-if="cue.kind === 'score'"><p class="kicker">SCORE TRANSFER</p><h1 class="transfer">CASEY · 2,000　⇢　RILEY · +2,000</h1><MackHand class="score-hand" /></template>
       <template v-else-if="cue.kind === 'return'"><p class="return">RETURN OF THE…</p><MackHand class="return-hand" /></template>
-      <template v-else-if="cue.kind === 'madness' || cue.kind === 'challenge'"><p class="return">MACK MADNESS</p><h1>{{ cue.kind === 'challenge' ? challenge.item : 'RAPID FIRE' }}</h1><div class="choices"><span>{{ challenge.trueLabel }}</span><b>OR</b><span>{{ challenge.falseLabel }}</span></div><MackHand class="madness-hand" /></template>
+      <template v-else-if="cue.kind === 'madness' || cue.kind === 'challenge'"><p class="return">{{ cue.kind === 'madness' ? 'RETURN OF THE…' : `MACK MADNESS · CHALLENGE ${(cue.challengeIndex ?? 0) + 1} / 5` }}</p><h1>{{ cue.kind === 'challenge' ? challenge.item : 'MACK MADNESS' }}</h1><div v-if="cue.kind === 'challenge'" class="madness-meter" aria-label="Finale challenge progress"><i v-for="n in 5" :key="n" :class="{ active: n <= (cue.challengeIndex ?? 0) + 1 }" /></div><div class="choices"><span>{{ challenge.trueLabel }}</span><b>OR</b><span>{{ challenge.falseLabel }}</span></div><p class="question-intro">{{ cue.kind === 'challenge' ? 'Call it now. Your first instinct is either brilliant or about to be very public.' : 'Five rapid-fire calls. Every second counts.' }}</p><MackHand class="madness-hand" /></template>
       <template v-else-if="cue.kind === 'winner'"><p class="kicker">THE CHAMPION</p><h1 class="champion">RILEY</h1><b>6,450 POINTS</b><MackHand class="winner-hand" /><strong class="confetti">✦ ✧ ✦ ✧ ✦</strong></template>
       <template v-else><p class="credits-title">TRIVIA TAKEDOWN</p><h1>THANKS FOR PLAYING</h1><p>Hosted by Mack · Questions by Tinzia · Music by the tiny synth orchestra</p></template>
     </div>
@@ -87,4 +90,5 @@ onBeforeUnmount(() => { clearTimer(); cancelSpeech(); audio.stop() })
 
 <style scoped>
 .episode{display:grid;gap:9px;width:100%;color:white;text-align:left}.episode>header{display:flex;justify-content:space-between;color:#FFB83D;font-size:10px;font-weight:900;letter-spacing:.14em}.screen{position:relative;isolation:isolate;display:grid;place-content:center;justify-items:center;gap:12px;min-height:330px;overflow:hidden;padding:18px;border:8px solid #202A30;border-radius:25px;background:radial-gradient(ellipse at 50% 25%,#26343B,#101518 75%);text-align:center;animation:screen-in .4s both}.screen:before{content:'';position:absolute;inset:0;z-index:-1;opacity:.14;background:repeating-linear-gradient(0deg,transparent 0 3px,#000 4px 5px)}.screen h1{max-width:24ch;margin:0;color:#FFB83D;font-size:clamp(24px,5vw,48px);line-height:1.02;text-shadow:0 4px #5E4924}.kicker,.return{margin:0;color:#FFB83D;font-size:11px;font-weight:1000;letter-spacing:.17em}.players{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.players span{padding:9px 13px;border:2px solid #FFB83D;border-radius:8px;background:#ffffff13;animation:player-in .45s both}.players span:nth-child(2){animation-delay:.15s}.players span:nth-child(3){animation-delay:.3s}.answers{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:min(600px,95%)}.answers span{padding:9px;border-radius:8px;background:#fff2;font-size:13px;font-weight:800}.answers .answer{outline:2px solid #36C98F;background:#145e45}.countdown{width:min(550px,90%);height:8px;border-radius:8px;background:#fff4}.countdown i{display:block;width:75%;height:100%;border-radius:8px;background:#FFB83D;animation:timer 3s linear infinite alternate}.big-hand{width:min(250px,48vw);animation:slam .5s both}.screen-smack h1{margin-top:-55px;color:#ffcf60;font-size:clamp(42px,8vw,78px)}.screen-retro{background:repeating-linear-gradient(0deg,#172126 0 3px,#27343B 4px 7px);filter:saturate(1.5)}.screen-retro h1{color:#20D6CD}.retro-hand{width:120px;rotate:180deg}.screen-commercial{background:radial-gradient(ellipse,#3B3929,#181F24 75%)}.ad-badge{padding:10px;border:3px dashed #FFB83D;border-radius:50%;transform:rotate(8deg)}.transfer{font-size:clamp(18px,4vw,38px)!important}.score-hand{position:absolute;right:0;bottom:-8px;width:95px;rotate:22deg}.return{font-size:clamp(22px,5vw,46px)}.return-hand{width:160px;rotate:10deg;animation:slam .5s both}.choices{display:flex;align-items:center;gap:12px}.choices span{padding:10px 13px;border-radius:8px;background:white;color:#222;font-weight:1000}.choices b{color:#FFB83D}.madness-hand{position:absolute;right:0;top:8px;width:95px;rotate:15deg;opacity:.45}.champion{font-size:clamp(52px,10vw,100px)!important}.winner-hand{width:145px;animation:cheer .6s infinite alternate}.confetti{position:absolute;top:12px;left:10px;color:#FFB83D;font-size:26px;letter-spacing:.5em}.credits-title{margin:0;color:#FFB83D;font-size:22px;font-weight:1000;letter-spacing:.12em}.caption{display:grid;gap:2px;font-size:12px}.caption b{color:#FFB83D}.transport{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.transport button,.cue-list button{padding:7px 9px;border:1px solid #fff3;border-radius:7px;background:#222B32;color:#fff;font:700 11px system-ui;cursor:pointer}.transport label{display:flex;align-items:center;gap:7px;margin-left:auto;font-size:11px}.transport input{width:100px;accent-color:#FFB83D}.transport small{color:#ddd}.cue-list{display:flex;gap:5px;overflow:auto;padding:2px 0 6px}.cue-list button{flex:none;font-weight:600}.cue-list button.active{border-color:#FFB83D;color:#FFB83D;background:#FFB83D1a}.screen-opening{min-height:360px;padding:4px}.screen-opening :deep(.opening){width:100%;min-height:350px}.screen-opening :deep(.opening-loading){min-height:350px}@keyframes player-in{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}@keyframes timer{to{width:8%}}@keyframes slam{from{transform:translateY(-65vh) rotate(-30deg)}to{transform:translateY(18px) rotate(0)}}@keyframes cheer{to{transform:rotate(15deg) translateY(-10px)}}@keyframes screen-in{from{opacity:.45;scale:.97}to{opacity:1;scale:1}}@media(max-width:600px){.screen{min-height:270px;padding:10px;border-width:5px;border-radius:16px}.answers{grid-template-columns:1fr}.transport label{width:100%;margin:0}.players{gap:4px}.players span{padding:6px}.cue-list button{font-size:10px}}
+.snack-drawer{position:relative;display:grid;place-items:center;width:112px;height:62px;border:4px solid #ffb83d;border-radius:10px;background:linear-gradient(#e8b064,#9c582d);box-shadow:inset 0 7px #ffd89555,0 8px #0008;animation:drawer-bump .9s ease-in-out infinite alternate}.snack-drawer span{font-size:34px;animation:snack-pop .9s ease-in-out infinite alternate}.snack-drawer i{position:absolute;right:-9px;top:24px;width:13px;height:9px;border-radius:4px;background:#ffb83d}.commercial-copy,.question-intro{max-width:50ch;margin:0;color:#d8e0e2;font-size:13px;line-height:1.35}.madness-meter{display:flex;gap:5px}.madness-meter i{width:40px;height:6px;border-radius:9px;background:#ffffff2a}.madness-meter i.active{background:#ffb83d;box-shadow:0 0 12px #ffb83d88;animation:meter-pop .35s both}@keyframes drawer-bump{to{transform:translateY(-5px) rotate(-2deg)}}@keyframes snack-pop{to{transform:translateY(-7px) rotate(8deg)}}@keyframes meter-pop{from{transform:scaleX(.3)}to{transform:scaleX(1)}}@media(prefers-reduced-motion:reduce){.screen,.players span,.countdown i,.big-hand,.return-hand,.winner-hand,.snack-drawer,.snack-drawer span,.madness-meter i{animation:none!important}}
 </style>

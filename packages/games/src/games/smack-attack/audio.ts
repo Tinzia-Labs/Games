@@ -1,4 +1,4 @@
-export type MackSound = 'theme' | 'transition' | 'countdown' | 'correct' | 'incorrect' | 'smack' | 'slap-room' | 'slap-studio' | 'slap-soft' | 'rewind' | 'finale' | 'winner'
+export type MackSound = 'theme' | 'transition' | 'countdown' | 'correct' | 'incorrect' | 'smack' | 'slap-room' | 'slap-studio' | 'slap-soft' | 'rewind' | 'commercial' | 'finale' | 'winner'
 
 /** Small original synth cues, created locally with Web Audio and played on the host only. */
 export function createMackAudio() {
@@ -42,7 +42,10 @@ export function createMackAudio() {
     amp.gain.exponentialRampToValueAtTime(.0001, at + style.duration)
     source.connect(filter).connect(amp).connect(context.destination)
     source.start(at)
-    note(event === 'slap-studio' ? 68 : 92, at, style.duration * .8, 'sine', .13 * volume)
+    // A dry transient gives the slap its sharp edge; the low note supplies the
+    // oversized cartoon impact. The filtered tail keeps it punchy on TV speakers.
+    note(event === 'slap-studio' ? 58 : 74, at, style.duration * .8, 'sine', .17 * volume)
+    note(1450, at, .035, 'square', .018 * volume)
   }
   function play(event: MackSound) {
     wake()
@@ -56,10 +59,10 @@ export function createMackAudio() {
       theme: [392, 523, 659, 784], transition: [330, 440, 554], countdown: [880],
       correct: [659, 784, 988], incorrect: [220, 185], smack: [120, 65],
       'slap-room': [], 'slap-studio': [], 'slap-soft': [],
-      rewind: [740, 540, 360, 230], finale: [196, 392, 587, 784], winner: [523, 659, 784, 1046],
+      rewind: [740, 540, 360, 230], commercial: [523, 659, 784, 659, 523], finale: [196, 392, 587, 784], winner: [523, 659, 784, 1046],
     }
     const notes = cues[event]
-    notes.forEach((freq, i) => note(freq, now + i * (event === 'smack' ? 0.045 : 0.11), event === 'smack' ? 0.16 : 0.22, event === 'smack' ? 'sawtooth' : 'triangle', (event === 'smack' ? 0.09 : 0.045) * volume))
+    notes.forEach((freq, i) => note(freq, now + i * (event === 'smack' ? 0.045 : event === 'commercial' ? .085 : 0.11), event === 'smack' ? 0.16 : event === 'commercial' ? .14 : 0.22, event === 'smack' ? 'sawtooth' : 'triangle', (event === 'smack' ? 0.09 : event === 'commercial' ? .036 : 0.045) * volume))
     if (event === 'rewind') {
       notes.forEach((freq, i) => note(freq * 2, now + 0.05 + i * 0.04, 0.09, 'square', 0.025 * volume))
     }
