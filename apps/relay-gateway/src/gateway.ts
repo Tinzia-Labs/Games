@@ -519,8 +519,9 @@ export function createGateway(
     const keys = [
       'total',
       `sub:${room}|${sub}`,
-      `ipr:${c.ip}|${room}`,
-      ...(isHost ? [`iph:${c.ip}`] : []),
+      // The host is capped by its own per-address key, never by the room's: phones
+      // sharing the host's network must not be able to lock it out.
+      ...(isHost ? [`iph:${c.ip}`] : [`ipr:${c.ip}|${room}`]),
       ...(isHost ? [] : [`room:${room}`]),
       ...(isViewer ? [`view:${room}`] : []),
     ]
@@ -529,14 +530,17 @@ export function createGateway(
         ? 'gateway-full'
         : count(`sub:${room}|${sub}`) >= cfg.maxConnectionsPerSubject
           ? 'identity-busy'
-          : count(`ipr:${c.ip}|${room}`) >= cfg.maxConnectionsPerIpPerRoom ||
-              (isHost && count(`iph:${c.ip}`) >= cfg.maxHostConnectionsPerIp)
+          : (
+                isHost
+                  ? count(`iph:${c.ip}`) >= cfg.maxHostConnectionsPerIp
+                  : count(`ipr:${c.ip}|${room}`) >= cfg.maxConnectionsPerIpPerRoom
+              )
             ? 'address-busy'
             : !isHost && count(`room:${room}`) >= cfg.maxConnectionsPerRoom
-            ? 'room-full'
-            : isViewer && count(`view:${room}`) >= cfg.maxViewerConnectionsPerRoom
-              ? 'spectators-full'
-              : null
+              ? 'room-full'
+              : isViewer && count(`view:${room}`) >= cfg.maxViewerConnectionsPerRoom
+                ? 'spectators-full'
+                : null
     if (full) {
       sendFrame(c.ws, { type: 'ERROR', code: 503, message: 'Room is full' })
       log('hello.rejected', { ip: c.ip, reason: full, room, role })
