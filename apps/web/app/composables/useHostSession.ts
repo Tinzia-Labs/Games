@@ -53,11 +53,9 @@ interface Entry {
  *  plain-HTTP LAN origins, where `randomUUID` (secure contexts only) is missing. */
 function newToken(): string {
   const c = globalThis.crypto
-  if (c?.getRandomValues) {
-    const b = c.getRandomValues(new Uint8Array(18))
-    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`
+  if (!c?.getRandomValues) throw new Error('Secure randomness is unavailable')
+  const b = c.getRandomValues(new Uint8Array(18))
+  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
 }
 
 function readStore(): Record<string, Entry> {

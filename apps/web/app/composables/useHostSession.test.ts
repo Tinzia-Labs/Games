@@ -109,4 +109,10 @@ describe('useHostSession', () => {
     now += 30_000
     expect(useHostSession({ context: 'g:1' }).room).toBe('ZZZZ') // the regenerated code is resumed
   })
+
+  it('does not mint a host claim secret without a cryptographic random source', () => {
+    vi.stubGlobal('crypto', undefined)
+
+    expect(() => useHostSession()).toThrow('Secure randomness is unavailable')
+  })
 })
