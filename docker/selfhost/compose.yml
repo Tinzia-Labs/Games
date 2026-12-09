@@ -1,9 +1,11 @@
 # Games by Tinzia-Labs - self-hosted stack (single Docker host, LAN-first).
 #
 #   app     Doot Nuxt/Nitro server (libSQL/SQLite file on the data disk)
-#   relay   self-hosted CLASP relay (replaces public wss://relay.clasp.to)
+#   relay   self-hosted CLASP relay (replaces public wss://relay.clasp.to); private
+#   relay-gateway  authorization gateway in front of the relay: room-scoped session
+#           tokens + per-frame access control (apps/relay-gateway)
 #   garage  S3-compatible object storage (uploads, ephemeral blobs, DB backups)
-#   caddy   single HTTP origin: / -> app, /clasp -> relay, /doot/* -> Garage
+#   caddy   single HTTP origin: / -> app, /clasp -> relay-gateway, /doot/* -> Garage
 #
 # No PostgreSQL: the application uses libSQL/SQLite. No analytics service.
 # Non-secret settings come from ./.env (see .env.example). Credentials are NOT
@@ -35,6 +37,8 @@ services:
       # it at runtime. Without these the browser would use the public relay.
       NUXT_PUBLIC_RELAY_URL: ${CLASP_RELAY_URL:?set CLASP_RELAY_URL in .env}
       NUXT_PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL in .env}
+      # Browsers fetch a session token from the gateway before every relay connect.
+      NUXT_PUBLIC_RELAY_AUTH: '1'
       NUXT_PUBLIC_GOATCOUNTER_URL: ''
       # The server's own S3 calls (DB backups, ephemeral blobs) stay on the private
       # container network, so they work even while Caddy is not reachable.
@@ -46,7 +50,7 @@ services:
     expose:
       - '3000'
     depends_on:
-      relay:
+      relay-gateway:
         condition: service_healthy
       garage:
         condition: service_started
@@ -69,6 +73,30 @@ services:
     logging: *logging
     expose:
       - '7330'
+
+  relay-gateway:
+    build:
+      context: ../..
+      dockerfile: docker/relay-gateway/Dockerfile
+    image: games-relay-gateway:${GAMES_APP_TAG:-local}
+    restart: unless-stopped
+    environment:
+      RELAY_URL: ws://relay:7330
+      # Behind Caddy: the client address comes from X-Forwarded-For (Caddy sets it).
+      TRUST_PROXY: '1'
+      ALLOWED_ORIGINS: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL in .env}
+      TOKEN_TTL_SEC: '120'
+      SESSION_MAX_HOURS: '12'
+    mem_limit: 256m
+    logging: *logging
+    # Token key (generated on first start, mode 0600) and the claim registry snapshot.
+    volumes:
+      - ${GAMES_DATA_DIR:-/data/games}/relay-gateway:/var/lib/relay-gateway
+    expose:
+      - '7331'
+    depends_on:
+      relay:
+        condition: service_healthy
 
   garage:
     image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013

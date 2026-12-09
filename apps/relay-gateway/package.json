@@ -1,0 +1,24 @@
+{
+  "name": "@doot-games/relay-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Authorization gateway in front of the CLASP relay: room-scoped session tokens and per-frame access control.",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/main.mjs --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
+    "start": "node dist/main.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@clasp-to/core": "4.3.2",
+    "@doot-games/engine": "workspace:*",
+    "ws": "8.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "25.9.1",
+    "@types/ws": "8.18.1",
+    "esbuild": "0.28.0",
+    "typescript": "^5.7.3"
+  }
+}

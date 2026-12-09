@@ -43,8 +43,28 @@ const themeId = themeState.value
 // picker uses a stable context so it resumes on refresh.
 const sessionContext = props.gameIds?.length ? `pl:${props.gameIds.join(',')}` : 'session'
 const { room: roomCode, token: hostToken } = useHostSession({ context: sessionContext })
-const relay = createClaspRelay(runtime.public.relayUrl as string, { name: 'doot-session-host' }, { assets: createEphemeralAssets(roomCode) })
-const room = useDootRoom({ relay, room: roomCode, role: 'host', hostToken, nameFilter: playerNameFilter })
+// On a gated relay the host's token is issued for the room code this tab claims with
+// its per-instance secret; kicks are enforced server-side by revoking the identity.
+const gate = useRelayGate()
+const hostAuth = gate.enabled ? createHostAuth({ base: gate.base, room: roomCode, secret: hostToken }) : null
+const relay = createClaspRelay(
+  runtime.public.relayUrl as string,
+  { name: 'doot-session-host' },
+  { assets: createEphemeralAssets(roomCode), token: hostAuth ? () => hostAuth.token() : undefined },
+)
+const room = useDootRoom({
+  relay,
+  room: roomCode,
+  role: 'host',
+  hostToken,
+  nameFilter: playerNameFilter,
+  claimedRoomCode: hostAuth ? () => hostAuth.claimedRoom() : undefined,
+  onPlayerRemoved: hostAuth
+    ? (pid, removed) => {
+        hostAuth.setRemoved(pid, removed).catch((e) => console.warn('[doot] could not update the relay gateway:', e))
+      }
+    : undefined,
+})
 // Close the socket (and stop the reconnect supervisor) when this host unmounts.
 onScopeDispose(() => relay.close())
 provideDootRoom(room)

@@ -13,7 +13,13 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 const props = defineProps<{ room: string; name: string }>()
 const runtime = useRuntimeConfig()
 
-const relay = createClaspRelay(runtime.public.relayUrl as string, { name: `doot-player:${props.name}` }, { assets: createEphemeralAssets(props.room) })
+const gate = useRelayGate()
+const auth = gate.enabled ? createSubjectAuth({ base: gate.base, room: props.room, role: 'player', name: props.name }) : null
+const relay = createClaspRelay(
+  runtime.public.relayUrl as string,
+  { name: `doot-player:${props.name}` },
+  { assets: createEphemeralAssets(props.room), token: auth ? () => auth.token() : undefined },
+)
 const room = useDootRoom({ relay, room: props.room, role: 'player', name: props.name, nameFilter: playerNameFilter })
 provideDootRoom(room)
 

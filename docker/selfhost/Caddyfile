@@ -50,9 +50,14 @@
 		file_server
 	}
 
-	# Self-hosted CLASP relay (WebSocket). Browser URL: ws://<host>/clasp
-	handle_path /clasp* {
-		reverse_proxy relay:7330
+	# CLASP relay, ONLY through the authorization gateway: ws://<host>/clasp (the
+	# token-checked WebSocket) and /clasp/auth/* (session tokens). The relay itself
+	# (relay:7330) is never routed. Requests per client are also limited by the gateway.
+	handle /clasp* {
+		request_body {
+			max_size 8KB
+		}
+		reverse_proxy relay-gateway:7331
 	}
 
 	# Cover images: anonymous GET/HEAD of doot/uploads/* only, served from

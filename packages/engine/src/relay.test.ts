@@ -207,3 +207,76 @@ describe('createClaspRelay reconnection supervisor', () => {
     relay.close()
   })
 })
+
+describe('createClaspRelay session tokens (gated relay)', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  function gated(token: () => Promise<string | undefined>) {
+    const hub = new FakeHub()
+    const all: FakeClasp[] = []
+    const tokens: (string | undefined)[] = []
+    const relay = createClaspRelay('wss://test', { name: 'x' }, {
+      makeClient: (_u, o) => {
+        tokens.push(o.token)
+        return new FakeClasp(hub, all)
+      },
+      reconnectBaseMs: 100,
+      jitter: () => 0,
+      token,
+    })
+    return { all, relay, tokens }
+  }
+
+  it('fetches a fresh token for every connect and reconnect', async () => {
+    let n = 0
+    const { all, relay, tokens } = gated(async () => `t${++n}`)
+    const seen: unknown[] = []
+    relay.on('doot/R/phase', (v) => seen.push(v)) // registered before connect
+    await relay.connect()
+    all[all.length - 1].set('doot/R/phase', 'lobby')
+    all[all.length - 1].drop()
+    await vi.runOnlyPendingTimersAsync()
+    expect(relay.connected).toBe(true)
+    // The placeholder carries no token; each real socket got its own.
+    expect(tokens).toEqual([undefined, 't1', 't2'])
+    expect(seen).toContain('lobby')
+    relay.close()
+  })
+
+  it('a fatal token error stops reconnecting and is surfaced', async () => {
+    let fail = false
+    const { all, relay } = gated(async () => {
+      if (fail) throw Object.assign(new Error('revoked'), { fatal: true })
+      return 'ok'
+    })
+    const errors: unknown[] = []
+    relay.onError((e) => errors.push(e))
+    await relay.connect()
+    fail = true
+    all[all.length - 1].drop()
+    await vi.runOnlyPendingTimersAsync()
+    await vi.runOnlyPendingTimersAsync()
+    expect(relay.connected).toBe(false)
+    expect(errors.map((e) => (e as Error).message)).toEqual(['revoked'])
+    const built = all.length
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(all.length).toBe(built)
+  })
+
+  it('a transient token error is retried with backoff', async () => {
+    let calls = 0
+    const { all, relay } = gated(async () => {
+      calls++
+      if (calls === 2) throw new Error('network')
+      return `t${calls}`
+    })
+    await relay.connect()
+    all[all.length - 1].drop()
+    await vi.runOnlyPendingTimersAsync() // token fetch fails
+    expect(relay.connected).toBe(false)
+    await vi.runOnlyPendingTimersAsync() // retried
+    expect(relay.connected).toBe(true)
+    relay.close()
+  })
+})

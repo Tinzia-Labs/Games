@@ -15,8 +15,17 @@ const code = props.room
 const runtime = useRuntimeConfig()
 
 const supported = webrtcSupported()
-const relay = createClaspRelay(runtime.public.relayUrl as string, { name: `doot-watch:${props.room}` }, { assets: createEphemeralAssets(props.room) })
-const room = useDootRoom({ relay, room: props.room, role: 'audience', name: 'spectator', nameFilter: playerNameFilter })
+// A watch screen is a read-only DISPLAY on a gated relay: it may heartbeat and take
+// part in the stream handshake, but never vote or write game state.
+const gate = useRelayGate()
+const audienceId = newAudienceId(props.room)
+const auth = gate.enabled ? createSubjectAuth({ base: gate.base, room: props.room, role: 'display', id: audienceId }) : null
+const relay = createClaspRelay(
+  runtime.public.relayUrl as string,
+  { name: `doot-watch:${props.room}` },
+  { assets: createEphemeralAssets(props.room), token: auth ? () => auth.token() : undefined },
+)
+const room = useDootRoom({ relay, room: props.room, role: 'audience', name: 'spectator', audienceId, nameFilter: playerNameFilter })
 provideDootRoom(room)
 
 // Adopt the host's theme once meta arrives.

@@ -12,6 +12,7 @@ export default defineConfig({
     include: [
       'packages/**/*.{test,spec}.ts',
       'apps/web/server/**/*.{test,spec}.ts',
+      'apps/relay-gateway/src/**/*.{test,spec}.ts',
       'apps/web/app/composables/**/*.{test,spec}.ts',
       'apps/web/app/utils/**/*.{test,spec}.ts',
     ],

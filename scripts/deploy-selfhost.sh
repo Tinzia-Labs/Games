@@ -47,14 +47,23 @@ git merge-base --is-ancestor "$target" origin/main || {
   echo "Target is no longer on origin/main" >&2
   exit 1
 }
+previous=$(git rev-parse HEAD)
 git checkout --detach "$target"
 short=$(git rev-parse --short "$target")
 cd docker/selfhost
 docker compose --env-file .env exec -T -u node -e SNAPSHOT_LABEL="$short" app \
   node --input-type=module < ../predeploy-snapshot.mjs
-GAMES_APP_TAG="$short" docker compose --env-file .env build app
+# The relay is reachable only through the authorization gateway: build both images and
+# roll the gateway before the app that depends on it.
+GAMES_APP_TAG="$short" docker compose --env-file .env build app relay-gateway
+GAMES_APP_TAG="$short" docker compose --env-file .env up -d --no-deps relay-gateway
 GAMES_APP_TAG="$short" docker compose --env-file .env up -d --no-deps app
 test "$(docker inspect games-app-1 --format '{{.Config.Image}}')" = "games-app:$short"
+test "$(docker inspect games-relay-gateway-1 --format '{{.Config.Image}}')" = "games-relay-gateway:$short"
+# Caddy reads its config only at start (admin API off): recreate it when it changed.
+if ! git diff --quiet "$previous" "$target" -- Caddyfile; then
+  docker compose --env-file .env up -d --no-deps --force-recreate caddy
+fi
 curl --fail --silent --show-error --retry 20 --retry-delay 3 \
   http://192.168.1.91/api/ready >/dev/null
 echo "Games deployed and ready at $target"

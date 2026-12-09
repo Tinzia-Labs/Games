@@ -13,9 +13,11 @@ const props = withDefaults(
      * whether this name is already live in the room (identity is derived from room
      * + name, so two people under one name would collide onto one identity), and
      * whether the room is at its host-set player cap. Must fail open (a flaky relay
-     * should never block a join). Returns `{ present, full }`.
+     * should never block a join). Returns `{ present, full }`. `locked` means the
+     * name is held by another device and the app refuses it (an authorization
+     * gateway enforces identity); `message` explains why.
      */
-    probe?: (code: string, name: string) => Promise<{ present: boolean; full?: boolean }>
+    probe?: (code: string, name: string) => Promise<{ present: boolean; full?: boolean; locked?: boolean; message?: string }>
   }>(),
   { initialCode: '', initialName: '', probe: undefined },
 )
@@ -34,6 +36,9 @@ const checking = ref(false)
 const nameTaken = ref(false)
 // The room is at the host's player cap (a reconnecting name still gets in).
 const roomFull = ref(false)
+/** The name is held by another device (gated relay): refused, no reconnect bypass. */
+const nameLocked = ref(false)
+const lockedMsg = ref('')
 
 // Land the cursor where the player actually needs to type: if they arrived via a
 // QR scan / deep link the code is already filled, so jump straight to the name;
@@ -72,15 +77,22 @@ async function submit() {
   checking.value = true
   let present = false
   let full = false
+  let locked = false
   try {
     const res = await props.probe(v.code, v.name)
     present = res.present
     full = !!res.full
+    locked = !!res.locked
+    lockedMsg.value = res.message ?? ''
   } catch {
     present = false // fail open: a relay hiccup must never stop someone joining
     full = false
   }
   checking.value = false
+  if (locked) {
+    nameLocked.value = true
+    return
+  }
   if (full) {
     roomFull.value = true
     return
@@ -119,6 +131,7 @@ function reconnect() {
 /** "Pick a different name": clear the warning and let them retype. */
 function pickAnother() {
   nameTaken.value = false
+  nameLocked.value = false
   nameInput.value?.focus()
   nameInput.value?.select()
 }
@@ -126,6 +139,7 @@ function pickAnother() {
 /** Editing the name invalidates a prior "taken" warning; re-check on next submit. */
 function onNameInput() {
   if (nameTaken.value) nameTaken.value = false
+  if (nameLocked.value) nameLocked.value = false
   if (roomFull.value) roomFull.value = false
 }
 </script>
@@ -162,7 +176,7 @@ function onNameInput() {
         @keyup.enter="submit"
       />
     </label>
-    <template v-if="!nameTaken && !roomFull">
+    <template v-if="!nameTaken && !roomFull && !nameLocked">
       <DButton variant="primary" type="submit" block :disabled="checking">
         {{ checking ? 'Checking…' : 'Join game' }}
       </DButton>
@@ -179,6 +193,10 @@ function onNameInput() {
       <p class="taken-msg">That name is already in this room. Reconnect if it's you, or pick another.</p>
       <DButton variant="primary" type="button" block @click="reconnect">It's me, reconnect</DButton>
       <button type="button" class="link-btn" @click="pickAnother">Pick a different name</button>
+    </div>
+    <div v-if="nameLocked" class="taken" role="alert">
+      <p class="taken-msg">{{ lockedMsg || 'That name is in use on another device in this room.' }} Pick a different name.</p>
+      <DButton variant="primary" type="button" block @click="pickAnother">Pick a different name</DButton>
     </div>
     <p v-if="error" class="err" role="alert">{{ error }}</p>
   </form>

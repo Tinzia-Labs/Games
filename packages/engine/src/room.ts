@@ -197,6 +197,17 @@ export interface RoomRuntimeOptions {
    *  profanity mask) so the engine stays content-policy-agnostic. The raw name is kept
    *  for identity (`pid = hash(room+name)`), so reconnect-by-name is unaffected. */
   nameFilter?: (name: string) => string
+  /** Audience only: use this id instead of generating one. A gated relay binds the
+   *  connection's token to the id, so the app must know it before connecting. */
+  audienceId?: string
+  /** Host only, gated relay: the authorization gateway owns room-code allocation. It
+   *  returns the code this host's token was issued for (it may have moved off a
+   *  colliding code while fetching the token), read right after connecting; the
+   *  relay-side ownership probe is skipped because the gateway already enforced it. */
+  claimedRoomCode?: () => string | undefined
+  /** Host only, gated relay: called when the host kicks (`removed: true`) or restores
+   *  a player, so the gateway can revoke or restore that identity server-side. */
+  onPlayerRemoved?: (pid: string, removed: boolean) => void
 }
 
 /**
@@ -255,6 +266,10 @@ export class RoomRuntime {
   private ttlUs: number
   /** Host only: this host instance's token (see RoomRuntimeOptions.hostToken). */
   private hostToken: string | null
+  /** Gated relay: the gateway-claimed room code (see RoomRuntimeOptions). */
+  private claimedRoomCode: (() => string | undefined) | null
+  /** Gated relay: revoke/restore hook for kicks (see RoomRuntimeOptions). */
+  private onPlayerRemoved: ((pid: string, removed: boolean) => void) | null
   /** Optional display-name transform (see RoomRuntimeOptions.nameFilter). */
   private nameFilter: ((name: string) => string) | null
 
@@ -356,6 +371,8 @@ export class RoomRuntime {
     this.ttlUs = opts.ttlUs ?? DEFAULT_TTL_US
     this.hostToken = opts.hostToken ?? null
     this.nameFilter = opts.nameFilter ?? null
+    this.claimedRoomCode = opts.claimedRoomCode ?? null
+    this.onPlayerRemoved = opts.onPlayerRemoved ?? null
     const name = opts.name ?? ''
     this.me = {
       role: opts.role,
@@ -368,7 +385,7 @@ export class RoomRuntime {
         opts.role === 'player'
           ? playerId(opts.room, name)
           : opts.role === 'audience'
-            ? `aud_${opts.room}_${Math.random().toString(36).slice(2, 10)}`
+            ? (opts.audienceId ?? `aud_${opts.room}_${Math.random().toString(36).slice(2, 10)}`)
             : `${opts.role}_${opts.room}`,
     }
   }
@@ -485,7 +502,9 @@ export class RoomRuntime {
     // host heartbeat), regenerate before subscribing/publishing so we never hijack
     // someone else's room. Players/audience keep the exact code they were given.
     if (this.me.role === 'host') {
-      await this.ensureFreeRoomCode()
+      const claimed = this.claimedRoomCode?.()
+      if (claimed) this.room = claimed
+      else await this.ensureFreeRoomCode()
       // The claim itself is written after tryResumeMidGame below, which has to read
       // the PREVIOUS instance's claim before we overwrite it.
     }
@@ -1441,6 +1460,9 @@ export class RoomRuntime {
     // If we kicked the delegated driver (co-host/MC), revoke their driving too, else a
     // kicked-but-still-connected client could keep sending drive commands.
     if (pid === this.driverPid) this.setDriver(null)
+    // On a gated relay the kick is also enforced server-side: the player's identity is
+    // revoked and its connection closed, so it can no longer write anything.
+    this.onPlayerRemoved?.(pid, true)
     this.emit()
   }
 
@@ -1448,6 +1470,7 @@ export class RoomRuntime {
   unkickPlayer(pid: string): void {
     this.assertHost()
     if (this.ignoredPids.delete(pid)) {
+      this.onPlayerRemoved?.(pid, false)
       this.inputsVersion++
       this.emit()
     }
