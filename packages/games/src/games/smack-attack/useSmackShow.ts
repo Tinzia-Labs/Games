@@ -5,11 +5,18 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createMackAudio } from './audio'
 import { canAttack, createEpisode, createMadnessOrder, parseMadnessEventKey, parseSmackEventKey, publicQuestion, resolveAttack, scoreFinaleAnswer, scoreTriviaAnswer } from './logic'
 import type { Difficulty, Question } from './logic'
-import { QUESTION_BANK, VERIFIED_MACK_MADNESS_BANK } from './questions'
+import { MACKBACK_BANK, MACK_MADNESS_BANK, QUESTION_BANK, VERIFIED_MACK_MADNESS_BANK } from './questions'
 import { FICTIONAL_COMMERCIALS, RANDOMIZED_CORRECT_REACTIONS, RANDOMIZED_INCORRECT_REACTIONS, pickRandom } from './productionContent'
-import { nextContextualDialogue, type GameplaySituation } from './contextualDialogue'
+import { CONTEXTUAL_DIALOGUE, nextContextualDialogue, type GameplaySituation } from './contextualDialogue'
 import { pickFresh, pickOpening, readEpisodeMemory, readReplayMemory, rememberEpisode, saveEpisodeMemory, type ReplayMemory } from './replayMemory'
 import type { MackShow, ShowQuestion } from './show'
+
+type PublishedReview = {
+  questionOverrides: Record<string, Record<string, unknown>>
+  disabledQuestions: string[]
+  dialogueOverrides: Record<string, string>
+  disabledDialogue: string[]
+}
 
 export type MackSettings = { questionCount: number; difficulty: Difficulty | 'mixed'; categories?: string[]; bonusFrequency: 'off' | 'normal' | 'often'; timerSeconds: number; charges: number; finaleDuration: 60 | 30 | 90; humor: 'mild' | 'sharp'; narration: boolean; scoring: 'standard' | 'generous' }
 
@@ -47,12 +54,38 @@ export function useSmackShow() {
   let openingMode: 'loading' | 'survey' = 'loading'
   let episodeCommercial = FICTIONAL_COMMERCIALS[0]!
   let usedDialogueIds = new Set<string>()
+  let publishedReview: PublishedReview = { questionOverrides: {}, disabledQuestions: [], dialogueOverrides: {}, disabledDialogue: [] }
+  let activeMadness = VERIFIED_MACK_MADNESS_BANK
+  let activeDialogue = CONTEXTUAL_DIALOGUE
+  async function loadPublishedReview() {
+    try {
+      const response = await fetch('/api/smack-attack/content-review', { cache: 'no-store' })
+      if (!response.ok) return
+      publishedReview = await response.json() as PublishedReview
+      activeMadness = MACK_MADNESS_BANK
+        .filter((question) => question.verificationStatus === 'verified' || publishedReview.questionOverrides['madness:' + question.id]?.verificationStatus === 'verified')
+        .filter((question) => !publishedReview.disabledQuestions.includes('madness:' + question.id))
+        .map((question) => {
+          const patch = publishedReview.questionOverrides['madness:' + question.id] ?? {}
+          return { ...question, ...patch, answer: typeof patch.answer === 'boolean' ? Number(patch.answer) : Number(patch.answer ?? question.answer) } as typeof question
+        })
+      activeDialogue = Object.fromEntries(Object.entries(CONTEXTUAL_DIALOGUE).map(([situation, lines]) => [situation,
+        lines.filter((line) => !publishedReview.disabledDialogue.includes(line.id)).map((line) => ({ ...line, text: publishedReview.dialogueOverrides[line.id] ?? line.text })),
+      ])) as typeof CONTEXTUAL_DIALOGUE
+    } catch { /* The committed verified bank remains playable if review data is unavailable. */ }
+  }
+  function applyReviewQuestion(question: Question): Question {
+    const kind = MACKBACK_BANK.some((item) => item.id === question.id) ? 'mackback' : 'classic'
+    const key = kind + ':' + question.id
+    if (publishedReview.disabledQuestions.includes(key)) return question
+    return { ...question, ...(publishedReview.questionOverrides[key] as Partial<Question> | undefined) }
+  }
   function replayScope() { return `game-night:${room.code.value || 'unassigned'}` }
   function restoreDialogueHistory() {
     try { usedDialogueIds = new Set(JSON.parse(sessionStorage.getItem(`mack-dialogue-used:${replayScope()}:${episodeId}`) ?? '[]') as string[]) } catch { usedDialogueIds = new Set() }
   }
   function selectDialogue(situation: GameplaySituation) {
-    const selected = nextContextualDialogue(situation, usedDialogueIds)
+    const selected = nextContextualDialogue(situation, usedDialogueIds, activeDialogue)
     try { sessionStorage.setItem(`mack-dialogue-used:${replayScope()}:${episodeId}`, JSON.stringify([...usedDialogueIds])) } catch { /* The current episode still avoids repeats in memory. */ }
     return selected
   }
@@ -149,7 +182,7 @@ export function useSmackShow() {
       const category = String(row.category ?? row.cat ?? 'CREATOR DECK')
       const source = QUESTION_BANK.find((q) => q.prompt === prompt && q.category === category && q.choices.join('\u0000') === choices.join('\u0000') && q.correct === correct)
       return [{
-        id: String(row.id ?? `configured-${i + 1}`), category,
+        id: String(row.id ?? source?.id ?? `configured-${i + 1}`), category,
         difficulty: (diff === 'easy' || diff === 'hard' ? diff : 'medium') as Difficulty,
         intro: String(row.intro ?? 'Mack borrowed this one from a creator deck. He promises to return it.'),
         prompt, choices: choices as Question['choices'], correct,
@@ -163,9 +196,18 @@ export function useSmackShow() {
         answerCommentary: (row.answerCommentary as Question['answerCommentary']) ?? source?.answerCommentary,
       }]
     })
+    const sourceBackedConfig = configuredQuestions.length > 0 && configuredQuestions.every((question) => QUESTION_BANK.some((source) => source.id === question.id || (source.prompt === question.prompt && source.category === question.category)))
+    const questionPool = sourceBackedConfig
+      ? QUESTION_BANK.filter((question) => question.verificationStatus === 'verified' || publishedReview.questionOverrides['classic:' + question.id]?.verificationStatus === 'verified')
+      : configuredQuestions
+    const mackBackPool = MACKBACK_BANK
+      .filter((question) => question.verificationStatus === 'verified' || publishedReview.questionOverrides['mackback:' + question.id]?.verificationStatus === 'verified')
+      .filter((question) => !publishedReview.disabledQuestions.includes('mackback:' + question.id))
+      .map(applyReviewQuestion)
     return createEpisode(episodeId || room.code.value || 'mack', {
       questionCount: settings.questionCount, bonusFrequency: settings.bonusFrequency, difficulty: settings.difficulty,
-      categories: settings.categories, questions: configuredQuestions,
+      categories: settings.categories, questions: questionPool.map(applyReviewQuestion).filter((question) => !publishedReview.disabledQuestions.includes((MACKBACK_BANK.some((item) => item.id === question.id) ? 'mackback:' : 'classic:') + question.id)),
+      mackBackQuestions: mackBackPool,
       recentQuestionIds: memory.questions, recentMackBackIds: memory.mackBacks,
     })
   }
@@ -196,7 +238,8 @@ export function useSmackShow() {
     episodeMemory = readEpisodeMemory(replayScope(), episodeId) ?? readReplayMemory(replayScope())
     openingMode = state.openingMode ?? pickOpening(episodeMemory.openings)
     restoreDialogueHistory()
-    madnessOrder = createMadnessOrder(episodeId, VERIFIED_MACK_MADNESS_BANK.length)
+    await loadPublishedReview()
+    madnessOrder = createMadnessOrder(episodeId, activeMadness.length)
     for (const row of state.scores) { names.set(row.id, row.name); scores.set(row.id, row.score) }
     for (const player of room.players.value) { names.set(player.id, player.name); if (!scores.has(player.id)) scores.set(player.id, 0) }
     for (const [id, count] of Object.entries(state.charges)) charges.set(id, count)
@@ -328,8 +371,8 @@ export function useSmackShow() {
 
   async function finalPrompt(index: number, start: number, deadline: number) {
     finalePicks.clear()
-    const sourceIndex = madnessOrder[index % Math.max(1, madnessOrder.length)] ?? index % VERIFIED_MACK_MADNESS_BANK.length
-    const source = VERIFIED_MACK_MADNESS_BANK[sourceIndex]!
+    const sourceIndex = madnessOrder[index % Math.max(1, madnessOrder.length)] ?? index % Math.max(1, activeMadness.length)
+    const source = activeMadness[sourceIndex] ?? VERIFIED_MACK_MADNESS_BANK[0]!
     const interval = Math.floor((Date.now() - start) / 15_000)
     const labels = interval % 2 === 0 ? [source.trueLabel, source.falseLabel] : [source.falseLabel, source.trueLabel]
     const correct = interval % 2 === 0 ? source.answer : 1 - source.answer
@@ -409,7 +452,8 @@ export function useSmackShow() {
     episodeCommercial = pickFresh(FICTIONAL_COMMERCIALS, episodeMemory.commercials)
     usedDialogueIds = new Set()
     try { sessionStorage.removeItem(`mack-dialogue-used:${replayScope()}:${episodeId}`) } catch { /* Fresh episodes start with an empty in-memory dialogue history. */ }
-    madnessOrder = createMadnessOrder(episodeId, VERIFIED_MACK_MADNESS_BANK.length)
+    await loadPublishedReview()
+    madnessOrder = createMadnessOrder(episodeId, activeMadness.length)
     started.value = true
     audio.wake()
     audio.setMuted(muted.value)

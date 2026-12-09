@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MackCharacter from './MackCharacter.vue'
+import MackContentReview from './MackContentReview.vue'
 import MackHand from './MackHand.vue'
 import OpeningSequence, { type OpeningMode } from './OpeningSequence.vue'
 import ScriptedEpisode from './ScriptedEpisode.vue'
@@ -123,7 +124,7 @@ type VoiceReview = { shortlisted: boolean; favorite: boolean; rating: number | n
 const voiceReviews = ref<Record<string, VoiceReview>>({})
 const compareVoiceIds = ref<string[]>([])
 const comparedVoices = computed(() => voiceGroups.value.filter((voice) => compareVoiceIds.value.includes(voice.id)))
-const sounds: MackSound[] = ['theme', 'transition', 'countdown', 'correct', 'incorrect', 'smack', 'slap-room', 'slap-studio', 'slap-soft', 'rewind', 'commercial', 'jingle-drawer', 'jingle-pickle', 'jingle-socks', 'jingle-crumbs', 'jingle-seltzer', 'jingle-drops', 'jingle-remote', 'jingle-lid', 'finale', 'winner']
+const sounds: MackSound[] = ['theme', 'transition', 'countdown', 'correct', 'incorrect', 'smack', 'slap-room', 'slap-studio', 'slap-soft', 'rewind', 'commercial', 'jingle-drawer', 'jingle-pickle', 'jingle-socks', 'jingle-crumbs', 'jingle-seltzer', 'jingle-drops', 'jingle-remote', 'jingle-lid', 'jingle-cables', 'jingle-excuse', 'finale', 'winner']
 const animations = ['Opening credits', 'Player introductions', 'Question number', 'Answer countdown', 'Correct answer', 'Incorrect answer', 'Lay the S’Mack', 'MackBack rewind', 'Score transfer', 'Fictional commercial', 'Return of the Mack', 'Mack Madness', 'Winner celebration', 'Closing credits']
 let timer: ReturnType<typeof setTimeout> | undefined
 let voicePlaybackToken = 0
@@ -322,6 +323,7 @@ watch(auditionVolume, (volume) => {
       <fieldset><legend>Music and sound effects</legend><div class="grid"> <button v-for="sound in sounds" :key="sound" @click="audio.play(sound)">{{ sound }}</button></div><label>Music <input v-model.number="audioMusic" type="range" min="0" max="1" step=".05" /></label><label>Narration <input v-model.number="audioNarration" type="range" min="0" max="1" step=".05" /></label><label>Effects <input v-model.number="audioEffects" type="range" min="0" max="1" step=".05" /></label></fieldset>
       <fieldset class="inventory"><legend>Complete content inventory · {{ inventoryTotals.total }} / {{ inventoryTotals.target }} target</legend><div class="inventory-header"><b>Category</b><b>Verified</b><b>Unverified</b><b>Reviewed</b><b>Current / Target</b></div><div v-for="[category, count] in inventoryRows" :key="category" class="inventory-row"><b>{{ category }}</b><span>{{ count.verified }}</span><span>{{ count.unverified }}</span><span>{{ count.reviewed }}</span><span>{{ count.total }} / {{ count.target }}</span></div><div class="inventory-row inventory-total"><b>TOTAL</b><span>{{ inventoryTotals.verified }}</span><span>{{ inventoryTotals.unverified }}</span><span>{{ inventoryTotals.reviewed }}</span><span>{{ inventoryTotals.total }} / {{ inventoryTotals.target }}</span></div><p>Production selects verified content only. Research items remain visible for review.</p></fieldset>
     </section>
+    <MackContentReview />
     <p class="note">Runs without a multiplayer room. Dialogue and narration remain text scripts until Mack’s permanent voice is selected and approved assets are generated.</p>
   </main>
 </template>

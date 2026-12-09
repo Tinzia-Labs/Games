@@ -29,6 +29,7 @@ export type EpisodeOptions = {
   questions?: Question[]
   recentQuestionIds?: string[]
   recentMackBackIds?: string[]
+  mackBackQuestions?: Question[]
 }
 export type Episode = { regular: Question[]; bonuses: Question[]; bonusAfter: number[] }
 export type PublicQuestion = Omit<Question, 'correct' | 'explanation'> & { explanation: string | null }
@@ -79,10 +80,11 @@ export function createEpisode(seed: string, options: EpisodeOptions): Episode {
   if (freshPool.length >= requestedCount) pool = freshPool
   const regular = shuffle(pool, random).slice(0, requestedCount).map((q) => shuffledQuestion(q, random))
   if (options.bonusFrequency === 'off') return { regular, bonuses: [], bonusAfter: [] }
-  const count = options.bonusFrequency === 'often' ? 2 : (random() < 0.5 ? 1 : 2)
+  const mackBackBank = options.mackBackQuestions?.length ? options.mackBackQuestions : VERIFIED_MACKBACK_BANK
+  const count = Math.min(mackBackBank.length, options.bonusFrequency === 'often' ? 2 : (random() < 0.5 ? 1 : 2))
   const recentBonusIds = new Set(options.recentMackBackIds ?? [])
-  const freshBonuses = VERIFIED_MACKBACK_BANK.filter((question) => !recentBonusIds.has(question.id))
-  const bonusPool = freshBonuses.length >= count ? freshBonuses : VERIFIED_MACKBACK_BANK
+  const freshBonuses = mackBackBank.filter((question) => !recentBonusIds.has(question.id))
+  const bonusPool = freshBonuses.length >= count ? freshBonuses : mackBackBank
   const bonuses = shuffle(bonusPool, random).slice(0, count).map((q) => shuffledQuestion(q, random))
   // Don't interrupt the opening or place the surprise after the final regular question.
   const slots = shuffle(Array.from({ length: Math.max(1, regular.length - 2) }, (_, i) => i + 2), random)
