@@ -21,6 +21,7 @@
  *                         (default 420)
  *   MAX_CONN_PER_ROOM     non-host WebSockets per room (default 300)
  *   MAX_VIEWER_CONN_PER_ROOM  audience + display WebSockets per room (default 120)
+ *   MAX_CONN_PER_IP_PER_ROOM  WebSockets one client address may hold in one room (default 16)
  *   TOKEN_RATE / TOKEN_BURST     token requests per client address (default 1/s, 30)
  *   CONNECT_RATE / CONNECT_BURST WebSocket upgrades per client address (default 2/s, 40)
  *   NEW_ROOMS_PER_HOUR    new room codes one client address may claim (default 60, burst 5)
@@ -74,6 +75,7 @@ const gateway = createGateway({
   maxConnections: num(env.MAX_CONN, 420),
   maxConnectionsPerRoom: num(env.MAX_CONN_PER_ROOM, 300),
   maxViewerConnectionsPerRoom: num(env.MAX_VIEWER_CONN_PER_ROOM, 120),
+  maxConnectionsPerIpPerRoom: num(env.MAX_CONN_PER_IP_PER_ROOM, 16),
   issueRate: num(env.TOKEN_RATE, 1),
   issueBurst: num(env.TOKEN_BURST, 30),
   connectRate: num(env.CONNECT_RATE, 2),

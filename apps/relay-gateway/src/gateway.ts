@@ -56,6 +56,12 @@ export interface GatewayConfig {
   maxViewerConnectionsPerRoom: number
   /** Live connections per identity (a reload briefly overlaps old and new socket). */
   maxConnectionsPerSubject: number
+  /** Connections one client address may hold in one room: with free names, this is what
+   *  makes filling a room with made-up players cost many addresses, not one. */
+  maxConnectionsPerIpPerRoom: number
+  /** Host connections one client address may hold across all rooms, so made-up rooms
+   *  cannot use up the host reserve. */
+  maxHostConnectionsPerIp: number
   /** Sockets that have not yet presented a token, and how long they may take. */
   maxUnauthenticated: number
   helloTimeoutMs: number
@@ -92,7 +98,9 @@ export const DEFAULT_CONFIG: Omit<GatewayConfig, 'relayUrl' | 'secret'> = {
   hostReserve: 40,
   maxConnectionsPerRoom: 300,
   maxViewerConnectionsPerRoom: 120,
-  maxConnectionsPerSubject: 3,
+  maxConnectionsPerSubject: 2,
+  maxConnectionsPerIpPerRoom: 16,
+  maxHostConnectionsPerIp: 4,
   maxUnauthenticated: 100,
   helloTimeoutMs: 3000,
   // The largest well-formed CLASP frame: 12-byte header (with timestamp) + 65535.
@@ -511,6 +519,8 @@ export function createGateway(
     const keys = [
       'total',
       `sub:${room}|${sub}`,
+      `ipr:${c.ip}|${room}`,
+      ...(isHost ? [`iph:${c.ip}`] : []),
       ...(isHost ? [] : [`room:${room}`]),
       ...(isViewer ? [`view:${room}`] : []),
     ]
@@ -519,7 +529,10 @@ export function createGateway(
         ? 'gateway-full'
         : count(`sub:${room}|${sub}`) >= cfg.maxConnectionsPerSubject
           ? 'identity-busy'
-          : !isHost && count(`room:${room}`) >= cfg.maxConnectionsPerRoom
+          : count(`ipr:${c.ip}|${room}`) >= cfg.maxConnectionsPerIpPerRoom ||
+              (isHost && count(`iph:${c.ip}`) >= cfg.maxHostConnectionsPerIp)
+            ? 'address-busy'
+            : !isHost && count(`room:${room}`) >= cfg.maxConnectionsPerRoom
             ? 'room-full'
             : isViewer && count(`view:${room}`) >= cfg.maxViewerConnectionsPerRoom
               ? 'spectators-full'
