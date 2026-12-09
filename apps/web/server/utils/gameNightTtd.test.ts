@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advanceTtd, createTtdGame, publicTtdState, reduceTtdAnswer, reduceTtdSmack, settleTtd } from './gameNightTtd'
+import { advanceTtd, createTtdGame, publicTtdState, reduceTtdAnswer, reduceTtdSmack, settleTtd, type TtdGame } from './gameNightTtd'
 
 function questionGame(seed: string, playerIds: string[], now = 1_000) {
   const opening = createTtdGame(seed, playerIds, now)
@@ -65,5 +65,49 @@ describe('server-hosted Trivia Takedown reducer', () => {
     const next = advanceTtd(settled.game, ['p1', 'p2'], {}, settled.game.deadline)
     expect(next.changed).toBe(true)
     expect(next.game.cursor).toBe(1)
+  })
+
+  it('keeps a private round transcript until the full episode is ready to review', () => {
+    const game: TtdGame = {
+      version: 1,
+      participants: ['p1', 'p2'],
+      cards: [{ kind: 'classic', question: {
+        id: 'review-q1', category: 'Test', difficulty: 'easy', intro: '',
+        prompt: 'Which answer is right?', choices: ['A', 'B', 'C', 'D'],
+        correct: 2, explanation: 'C is right.',
+      } }],
+      cursor: 0,
+      phase: 'question',
+      startedAt: 100,
+      deadline: 20_100,
+      answers: {
+        p1: { choice: 2, answeredAt: 110 },
+        p2: { choice: 1, answeredAt: 150 },
+      },
+      smacked: [],
+      effect: null,
+      revealDeltas: {},
+      review: [],
+    }
+
+    const reveal = settleTtd(game, ['p1', 'p2'], {}, 150)
+    expect(reveal.game.phase).toBe('reveal')
+    expect(publicTtdState(reveal.game, reveal.deltas, 'p1')).not.toHaveProperty('review')
+
+    const finished = advanceTtd(reveal.game, ['p1', 'p2'], {}, reveal.game.deadline).game
+    expect(finished.phase).toBe('finished')
+    expect(publicTtdState(finished, {}, 'p1').review).toEqual([{
+      round: 1,
+      kind: 'classic',
+      category: 'Test',
+      prompt: 'Which answer is right?',
+      choices: ['A', 'B', 'C', 'D'],
+      correct: 2,
+      explanation: 'C is right.',
+      answers: {
+        p1: { choice: 2, correct: true, points: 1000 },
+        p2: { choice: 1, correct: false, points: -300 },
+      },
+    }])
   })
 })

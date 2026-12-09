@@ -3,6 +3,18 @@ import { VERIFIED_MACK_MADNESS_BANK, type MackMadnessChallenge } from '../../../
 
 export type TtdCard = { kind: 'classic' | 'mackback'; question: Question } | { kind: 'madness'; challenge: MackMadnessChallenge }
 export type TtdAnswer = { choice: number; answeredAt: number }
+export type TtdReviewAnswer = { choice: number; correct: boolean; points: number }
+export type TtdReviewRound = {
+  round: number
+  kind: TtdCard['kind']
+  category: string
+  prompt: string
+  choices: string[]
+  correct: number
+  explanation: string
+  item?: string
+  answers: Record<string, TtdReviewAnswer>
+}
 export interface TtdGame {
   version: 1
   participants: string[]
@@ -16,6 +28,7 @@ export interface TtdGame {
   smacked: string[]
   effect: { id: string; playerId: string; targetId: string } | null
   revealDeltas: Record<string, number>
+  review: TtdReviewRound[]
 }
 export type TtdPublicState = {
   mode: 'trivia-takedown'
@@ -34,6 +47,7 @@ export type TtdPublicState = {
   submitted?: boolean
   eligible?: boolean
   answers?: Record<string, { choice: number; correct: boolean; points: number }>
+  review?: TtdReviewRound[]
   smacked?: string[]
   effect?: TtdGame['effect']
 }
@@ -79,6 +93,7 @@ export function createTtdGame(seed: string, playerIds: string[], now = Date.now(
     smacked: [],
     effect: null,
     revealDeltas: {},
+    review: [],
   }
 }
 
@@ -124,9 +139,37 @@ export function settleTtd(game: TtdGame, playerIds: string[], scores: Record<str
     const answer = game.answers[playerId]
     if (answer) deltas[playerId] = answerDelta(card, answer, game.startedAt)
   }
+  const correct = correctChoice(card)
+  const reviewAnswers = Object.fromEntries(Object.entries(game.answers).map(([playerId, answer]) => [playerId, {
+    choice: answer.choice,
+    correct: answer.choice === correct,
+    points: deltas[playerId] ?? 0,
+  }]))
+  const reviewRound: TtdReviewRound = card.kind === 'madness'
+    ? {
+        round: game.cursor + 1,
+        kind: card.kind,
+        category: card.challenge.category,
+        prompt: 'Mack Madness: classify it fast.',
+        item: card.challenge.item,
+        choices: [card.challenge.trueLabel, card.challenge.falseLabel],
+        correct,
+        explanation: explain(card),
+        answers: reviewAnswers,
+      }
+    : {
+        round: game.cursor + 1,
+        kind: card.kind,
+        category: card.question.category,
+        prompt: card.question.prompt,
+        choices: [...card.question.choices],
+        correct,
+        explanation: explain(card),
+        answers: reviewAnswers,
+      }
   return {
     ok: true as const,
-    game: { ...game, phase: 'reveal' as const, deadline: now + REVEAL_MS, revealDeltas: deltas },
+    game: { ...game, phase: 'reveal' as const, deadline: now + REVEAL_MS, revealDeltas: deltas, review: [...(game.review ?? []), reviewRound] },
     deltas,
   }
 }
@@ -158,7 +201,11 @@ export function publicTtdState(game: TtdGame, _scores: Record<string, number> = 
     deadline: game.deadline, answeredCount: Object.keys(game.answers).length, smacked: game.smacked, effect: game.effect,
   }
   if (game.phase === 'opening') return base
-  if (!card || game.phase === 'finished') return base
+  if (game.phase === 'finished') {
+    base.review = game.review ?? []
+    return base
+  }
+  if (!card) return base
   base.submitted = viewerId ? !!game.answers[viewerId] : false
   base.eligible = viewerId ? game.participants.includes(viewerId) : false
   base.kind = card.kind

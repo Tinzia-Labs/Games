@@ -88,9 +88,20 @@ try {
     }
   }
   if (ttdRounds !== ttdTotal) throw new Error(`Trivia Takedown finished ${ttdRounds}/${ttdTotal} rounds`)
+  const finalTtdState = await snapshot(leader, code)
+  if (finalTtdState.state.review?.length !== ttdTotal) {
+    throw new Error(`Expected ${ttdTotal} review rounds after the episode; found ${finalTtdState.state.review?.length ?? 0}`)
+  }
+  await leader.locator('.review-round').first().waitFor({ state: 'visible', timeout: 10000 })
+  await display.locator('.review-round').first().waitFor({ state: 'visible', timeout: 10000 })
+  if (await leader.locator('.review-round').count() !== ttdTotal || await display.locator('.review-round').count() !== ttdTotal) {
+    throw new Error('Trivia Takedown review is incomplete on the phone or TV display')
+  }
+  await leader.locator('.review-round').first().locator('summary').click()
+  await leader.locator('.review-round').first().locator('.review-detail').waitFor({ state: 'visible' })
   await leader.getByRole('button', { name: /Return to Game Night/ }).click()
   await waitForLobby(leader)
-  console.log(`Trivia Takedown: complete (${ttdRounds}/${ttdTotal}), returned to the same room`)
+  console.log(`Trivia Takedown: complete (${ttdRounds}/${ttdTotal}), ${ttdTotal} review cards on phone + TV, returned to the same room`)
 
   await leader.locator('.players li').filter({ hasText: 'JourneyPlayer2' })
     .getByRole('button', { name: 'Make leader' }).click()
