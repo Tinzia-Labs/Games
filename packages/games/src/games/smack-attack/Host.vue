@@ -112,3 +112,12 @@ function start() {
 .host-voice{position:relative;color:var(--ink);text-align:center;font-size:clamp(18px,3vw,30px);font-weight:1000;letter-spacing:.08em}.host-voice span{color:var(--primary)}.host-voice .mack-hand{width:min(170px,35vw);margin:24px auto 0;animation:idle-hand 2.4s ease-in-out infinite}@keyframes idle-hand{50%{transform:translateY(-10px) rotate(7deg)}}.winner-hand .mack-hand{width:min(230px,40vw);margin:auto;animation:cheer-hand .7s ease-in-out 3 alternate}@keyframes cheer-hand{to{transform:rotate(18deg) translateY(-14px)}}.madness-hand{position:absolute;right:4%;top:20%;opacity:.28;pointer-events:none}.madness-hand .mack-hand{width:min(190px,27vw);transform:rotate(18deg)}.smack-overlay .mack-hand{width:min(350px,54vw);animation:slam .55s cubic-bezier(.2,.7,.25,1) both}.smack-overlay.landed .mack-hand{animation:land .35s ease-out both}
 .lobby{--bg:#14171b;--bg-2:#1a1e23;--surface:#20252c;--surface-2:#283039;--ink:#f3f0ea;--ink-soft:#b7bec7;--mute:#8a939e;--line:#3a444f;--line-soft:#3a444f;--primary:#19c2ae;--primary-ink:#14171b;--c1:#ffb23f;--c4:#19c2ae;--c5:#ffb23f;background:#14171b;color:#f3f0ea;padding:clamp(14px,3vw,32px);min-height:100vh;box-sizing:border-box}.stage{background:radial-gradient(ellipse at 50% 12%,#23514d,#171d22 70%)}.stage.retro{background:radial-gradient(ellipse at 50% 10%,#23514d,#26393a 56%,#101418)}.commercial{background:#232d2d}.smack-overlay{background:#090e11e8}.smack-overlay .hand{filter:drop-shadow(0 8px 0 #10645d)}.smack-overlay strong{color:#ffb23f;text-shadow:0 5px #5b4018}.answer.correct{border-color:#19c2ae;background:#15514f}.board-row b,.board-row strong{color:#ffb23f}
 </style>
+
+<style scoped>
+.question-panel:has(.smack-overlay.landed){animation:slam-recoil .42s cubic-bezier(.18,.72,.24,1) both}
+.board-row strong{animation:score-flash .62s cubic-bezier(.18,.8,.24,1);color:#ffbd49}
+@keyframes slam-recoil{0%,100%{transform:translateX(0)}18%{transform:translateX(-1.1%) rotate(-.25deg)}38%{transform:translateX(.85%) rotate(.2deg)}58%{transform:translateX(-.4%)}78%{transform:translateX(.2%)}}
+@keyframes score-flash{0%{transform:scale(1)}42%{transform:scale(1.23);color:#20d6cd;text-shadow:0 0 16px #20d6cd88}100%{transform:scale(1);color:#ffbd49;text-shadow:none}}
+.no-motion .question-panel:has(.smack-overlay.landed),.no-motion .board-row strong{animation:none!important}
+@media(prefers-reduced-motion:reduce){.question-panel:has(.smack-overlay.landed),.board-row strong{animation:none!important}}
+</style>
