@@ -266,6 +266,14 @@ const regularRows: Row[] = [
   ['TOYS & GAMES', 'easy', 'The familiar LEGO minifigure with movable limbs launched in which year?', '1968', '1978', '1988', '1998', 1, 'LEGO dates the minifigure’s launch to 1978. Its neutral smile has stayed composed through a lot of barefoot household encounters.'],
   ['GAMING', 'medium', 'Where was the first coin-operated Pong machine installed in 1972?', 'Andy Capp’s Tavern in Sunnyvale', 'A bowling alley in Chicago', 'A subway station in New York', 'Atari’s factory lobby', 0, 'Guinness records the first coin-operated Pong machine at Andy Capp’s Tavern in Sunnyvale. Its prototype filled with coins so quickly that the bar got an unscheduled service call.'],
   ['EVERYDAY ODDITIES', 'medium', 'What snack did engineer Percy Spencer notice had melted while he tested a magnetron in 1945?', 'A chocolate bar', 'A stick of gum', 'A bag of popcorn', 'A cheese sandwich', 0, 'HISTORY recounts that a candy bar melted in Spencer’s pocket; popcorn kernels he tested nearby popped. A snack mishap helped spark the microwave oven, though pockets were not added to the appliance.'],
+  ['POPULAR CULTURE', 'easy', 'Crayola’s first box of eight crayons sold for how much in 1903?', 'A nickel', 'A dime', 'A quarter', 'One dollar', 0, 'Crayola says the first box of eight crayons sold for five cents. That is a tidy little art budget, unless you were the one who had to sharpen them.'],
+  ['FOOD', 'medium', 'Swanson introduced its first TV dinner in which year?', '1944', '1954', '1964', '1974', 1, 'Smithsonian dates Swanson’s TV dinner launch to 1954, after a surplus of Thanksgiving turkey helped inspire the tray meal. Leftovers became a product line before meal prep got a podcast.'],
+  ['GAMING', 'easy', 'Nintendo’s original Japanese release of Super Mario Bros. came in which year?', '1975', '1980', '1985', '1990', 2, 'Nintendo dates Super Mario Bros.’ Japanese Famicom release to September 13, 1985. Millions of players learned that a tiny mushroom can change your day more than coffee.'],
+  ['SPORTS', 'medium', 'Gatorade was first developed for which college football team?', 'Florida Gators', 'Miami Hurricanes', 'Georgia Bulldogs', 'Florida State Seminoles', 0, 'The University of Florida says its researchers developed Gatorade for the Gators in 1965. The team got a drink, the university got a brand, and every sideline cooler got promoted.'],
+  ['MOVIES', 'medium', 'Who designed the original Academy Award statuette?', 'Cedric Gibbons', 'George Stanley', 'Walt Disney', 'Douglas Fairbanks', 0, 'The Academy credits MGM art director Cedric Gibbons with the design; sculptor George Stanley turned it into a figure. One person sketched the knight, another made it heavy enough for a mantel.'],
+  ['SPORTS', 'medium', 'The NBA introduced the three-point line for which season?', '1969–70', '1974–75', '1979–80', '1984–85', 2, 'The NBA introduced the three-point shot in the 1979–80 season. Early teams treated it like an experimental feature; now it has its own real estate market.'],
+  ['MUSIC', 'medium', 'Which song was the last track recorded during the Beatles’ long one-day session for Please Please Me?', 'Twist and Shout', 'I Saw Her Standing There', 'Please Please Me', 'Love Me Do', 0, 'The Beatles say Twist and Shout was the final song recorded in the twelve-hour session. John Lennon saved his voice for last, which is a reasonable strategy Mack has never tried.'],
+  ['GAMING', 'medium', 'The name “Pac-Man” comes from “paku-paku,” a Japanese expression connected to what?', 'Eating', 'Running fast', 'Making a ghostly sound', 'Opening a door', 0, 'The Strong Museum says paku-paku is an onomatopoeic term for eating. The game’s central mechanic and its name both suggest the character had a very focused lunch plan.'],
 ]
 
 const mackRows: Row[] = [
@@ -666,6 +674,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-262': [{ url: 'https://www.lego.com/cdn/cs/aboutus/assets/blt4ee78e0776fce92f/LEGO_Company_Profile.pdf#page=13', note: 'The LEGO Group’s company profile dates the minifigure launch to 1978.' }],
   'mack-263': [{ url: 'https://www.guinnessworldrecords.com/world-records/118341-first-coin-operated-pong-machine', note: 'Guinness World Records dates the first coin-operated Pong machine to August 1972 at Andy Capp’s Tavern in Sunnyvale, California.' }],
   'mack-264': [{ url: 'https://www.history.com/articles/microwave-oven-invention', note: 'HISTORY says Percy Spencer noticed a candy bar melt while testing an active magnetron in 1945.' }],
+  'mack-265': [{ url: 'https://www.crayola.com/company/about-us', note: 'Crayola’s history says the first box of eight crayons sold for five cents in 1903.' }],
+  'mack-266': [{ url: 'https://www.smithsonianmag.com/history/tray-bon-96872641/', note: 'Smithsonian dates Swanson’s TV dinner introduction to 1954 and describes its original turkey meal.' }],
+  'mack-267': [{ url: 'https://www.nintendo.com/jp/famicom/software/smb1/index.html', note: 'Nintendo’s Famicom page dates Super Mario Bros. to September 13, 1985.' }],
+  'mack-268': [{ url: 'https://research.ufl.edu/gatorade-anniversary', note: 'The University of Florida describes the research team’s 1965 Gatorade development for its football program.' }],
+  'mack-269': [{ url: 'https://www.oscars.org/oscars/statuette', note: 'The Academy credits MGM art director Cedric Gibbons with designing the statuette and George Stanley with sculpting it.' }],
+  'mack-270': [{ url: 'https://jr.nba.com/3-point-shot/', note: 'NBA’s Jr. NBA history says the league introduced the three-point shot in the 1979–80 season.' }],
+  'mack-271': [{ url: 'https://www.thebeatles.com/please-please-me', note: 'The Beatles’ official page says Twist and Shout was the last song recorded during the twelve-hour Please Please Me session.' }],
+  'mack-272': [{ url: 'https://www.museumofplay.org/games/pac-man/', note: 'The Strong Museum says Pac-Man’s name derives from the Japanese onomatopoeia paku-paku, associated with eating.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -984,6 +1000,14 @@ const madnessReferences: Record<string, string> = {
   'theremin-no-touch': 'https://www.metmuseum.org/art/collection/search/739621',
   'tomato-botanical-fruit': 'https://yardandgarden.extension.iastate.edu/faq/tomato-fruit-or-vegetable',
   'cat-in-hat-1957': 'https://www.seussville.com/app/uploads/2023/02/DrSeuss_EducatorsGuide2023.pdf#page=2',
+  'crayola-first-box': 'https://www.crayola.com/faqs/what-were-the-original-eight-8-colors-in-the-1903-box-of-crayola-crayons-faq',
+  'tv-dinner-first-menu': 'https://www.smithsonianmag.com/history/tray-bon-96872641/',
+  'mario-course-count': 'https://www.nintendo.com/jp/famicom/software/smb1/index.html',
+  'gatorade-freshman-test': 'https://research.ufl.edu/gatorade-anniversary',
+  'oscar-five-spokes': 'https://www.oscars.org/oscars/statuette',
+  'nba-first-three-pointer': 'https://www.nba.com/news/history-this-date-in-nba-oct',
+  'please-please-me-last-track': 'https://www.thebeatles.com/please-please-me',
+  'pacman-paku-paku': 'https://www.museumofplay.org/games/pac-man/',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -1141,6 +1165,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['theremin-no-touch', 'Instrument rule: a theremin is played by…', 'Moving hands near its antennas without touching it', 'Pressing keys on a keyboard', 0, 'The Met says the player does not touch the theremin. It is the rare instrument where practicing scales also looks like politely conducting invisible bees.', 'MUSIC'],
   ['tomato-botanical-fruit', 'Botany call: classify a tomato by plant science, not by the dinner menu.', 'Fruit', 'Root vegetable', 0, 'Iowa State Extension explains that a tomato develops from a flower and contains seeds, making it a fruit botanically. The salad can keep calling it a vegetable; the botanist has left the table.', 'FOOD'],
   ['cat-in-hat-1957', 'Publication decade sort: The Cat in the Hat first appeared in 1957. Choose its decade.', '1950s', '1960s', 0, 'Seussville dates The Cat in the Hat to 1957. It arrived in the 1950s with a tall hat, a fish with concerns and no visible permission slip.', 'POPULAR CULTURE'],
+  ['crayola-first-box', 'Color-box classification: the original Crayola box had eight crayons and sold for a nickel.', 'Eight colors for five cents', 'Sixteen colors for twenty-five cents', 0, 'Crayola’s first box held eight colors and sold for five cents. This challenge grades the old box, not the questionable crayon mural on your childhood wall.', 'POPULAR CULTURE'],
+  ['tv-dinner-first-menu', 'Tray check: which main dish appeared in Swanson’s original TV dinner?', 'Turkey with cornbread dressing', 'Tuna salad with crackers', 0, 'The first Swanson TV dinner featured turkey with cornbread dressing, gravy, peas and sweet potatoes. The tray was a compact Thanksgiving encore with less family conversation.', 'FOOD'],
+  ['mario-course-count', 'Level-count rule: Nintendo gives the original Super Mario Bros. eight worlds and how many courses?', '32', '64', 0, 'Nintendo’s official history counts eight worlds and 32 courses in the original game. That is enough levels to make a plumber’s lunch break remarkably ambitious.', 'GAMING'],
+  ['gatorade-freshman-test', 'First-test sorting: UF says the original Gatorade formula was tested in a scrimmage between…', 'The freshman team and the UF varsity B team', 'The Florida Gators and the Georgia Bulldogs', 0, 'The University of Florida’s account identifies the first test as a freshman-versus-varsity-B scrimmage. Even the sports drink had to earn a call-up.', 'SPORTS'],
+  ['oscar-five-spokes', 'Trophy-detail rule: the five spokes under the Oscar statuette represent…', 'The Academy’s five original branches', 'Five original Best Picture nominees', 0, 'The Academy says the reel’s five spokes represent its original branches: actors, directors, producers, technicians and writers. Even the trophy has a committee structure.', 'MOVIES'],
+  ['nba-first-three-pointer', 'First-shot match: who made the NBA’s first three-point basket?', 'Chris Ford of the Celtics', 'Larry Bird of the Celtics', 0, 'NBA records Chris Ford as the first player to hit a three-pointer, on opening night of the 1979–80 season. Larry Bird debuted in that same game, but the history book gave Ford the shot.', 'SPORTS'],
+  ['please-please-me-last-track', 'Session order: which song did the Beatles record last in their marathon Please Please Me session?', 'Twist and Shout', 'Love Me Do', 0, 'The Beatles say Twist and Shout was saved for the end because it was rough on Lennon’s voice. The session ended with a song that sounds like its singer had just completed a twelve-hour shift.', 'MUSIC'],
+  ['pacman-paku-paku', 'Word-sound sort: the Japanese “paku-paku” behind Pac-Man imitates…', 'Eating or munching', 'A door creaking open', 0, 'The Strong Museum connects paku-paku with eating. Pac-Man’s name is basically a sound effect that got a job in character design.', 'GAMING'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
