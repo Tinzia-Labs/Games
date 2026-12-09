@@ -1,4 +1,4 @@
-export type MackSound = 'theme' | 'transition' | 'countdown' | 'correct' | 'incorrect' | 'smack' | 'slap-room' | 'slap-studio' | 'slap-soft' | 'rewind' | 'commercial' | 'jingle-drawer' | 'jingle-pickle' | 'jingle-socks' | 'jingle-crumbs' | 'jingle-seltzer' | 'jingle-drops' | 'jingle-remote' | 'jingle-lid' | 'jingle-cables' | 'jingle-excuse' | 'jingle-crunch' | 'jingle-coupon' | 'jingle-alibi' | 'finale' | 'winner'
+export type MackSound = 'theme' | 'transition' | 'countdown' | 'correct' | 'incorrect' | 'smack' | 'slap-room' | 'slap-studio' | 'slap-soft' | 'rewind' | 'commercial' | 'jingle-drawer' | 'jingle-pickle' | 'jingle-socks' | 'jingle-crumbs' | 'jingle-seltzer' | 'jingle-drops' | 'jingle-remote' | 'jingle-lid' | 'jingle-cables' | 'jingle-excuse' | 'jingle-crunch' | 'jingle-coupon' | 'jingle-alibi' | 'jingle-queue' | 'finale' | 'winner'
 
 /** Small original synth cues, created locally with Web Audio and played on the host only. */
 export function createMackAudio() {
@@ -68,6 +68,7 @@ export function createMackAudio() {
       'jingle-crunch': [330, 330, 494, 392, 330, 262],
       'jingle-coupon': [392, 392, 523, 440, 392, 330],
       'jingle-alibi': [392, 523, 440, 392, 330, 392, 523],
+      'jingle-queue': [330, 392, 330, 494, 440, 392, 294],
       finale: [196, 392, 587, 784], winner: [523, 659, 784, 1046],
     }
     const notes = cues[event]

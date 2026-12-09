@@ -162,6 +162,14 @@ const regularRows: Row[] = [
   ['GAMING', 'medium', 'The Tetris name combines “tetra” with the creator’s favorite sport. Which sport?', 'Tennis', 'Hockey', 'Basketball', 'Competitive furniture moving', 0, 'The Tetris Company says Alexey Pajitnov combined tetra, meaning four, with tennis, his favorite sport. At last, tennis has a connection to falling blocks.'],
   ['TELEVISION', 'easy', 'Sesame Workshop lists Big Bird as how old?', '6½ years old', '16½ years old', '106½ years old', 'Old enough to rent a car', 0, 'Sesame Workshop lists Big Bird as six and a half. He is also 8 feet 2 inches tall, making every school photo a logistical project.'],
   ['SPORTS', 'medium', 'How many stitches hold together a regulation baseball, according to MLB.com?', '88', '108', '128', 'A frankly excessive number', 1, 'MLB.com says a regulation baseball has 108 stitches. That is 108 chances for the umpire to inspect the ball instead of the call.'],
+  ['MOVIES', 'easy', 'Who composed the ominous score for the 1975 film Jaws?', 'John Williams', 'Bernard Herrmann', 'Henry Mancini', 'Jerry Goldsmith', 0, 'AFI Catalog credits John Williams as composer of Jaws. Two notes were apparently enough to make an entire beach reconsider its plans.'],
+  ['MUSIC', 'easy', 'Which Beatles song became the title song for their 1965 film and its soundtrack album?', 'Help!', 'Ticket to Ride', 'Yesterday', 'Eight Days a Week', 0, 'The Beatles’ official song page says “Help!” served as the title song for both the 1965 film and its soundtrack album. The working film title was “Eight Arms to Hold You,” which is a lot for a marquee.'],
+  ['FOOD', 'medium', 'The Moka Express is a stovetop device for making what?', 'Coffee', 'Pasta', 'Sparkling water', 'Toast', 0, 'Bialetti describes the Moka Express as its original stovetop coffee maker, launched in 1933. The gurgle is the appliance’s way of saying the meeting could have been an espresso.'],
+  ['SPORTS', 'easy', 'In volleyball, which specialist is mainly assigned to backcourt defense?', 'Libero', 'Setter', 'Middle blocker', 'Opposite hitter', 0, 'FIVB describes the libero as a specialist defensive player who can replace a back-row player. A different-colored jersey and a very specific job description.'],
+  ['GAMING', 'medium', 'In Scrabble, what bonus do you score for playing all seven tiles in one turn?', '25 points', '35 points', '50 points', 'A free dictionary', 2, 'Hasbro’s Scrabble instructions award 50 bonus points for using all seven tiles in a turn. At last, hoarding every letter has a measurable return.'],
+  ['TECHNOLOGY', 'medium', 'What makes a theremin unusual to play?', 'The performer moves hands near it without touching it', 'It is played only with the feet', 'It requires a choir of eight', 'It can only play one note ever', 0, 'The Smithsonian catalogs the theremin as an electronic musical instrument; its familiar performance technique uses hand movements near its antennas without physical contact. The instrument has excellent personal-space boundaries.'],
+  ['HISTORY', 'easy', 'The world’s first underground railway opened in which city in 1863?', 'London', 'New York', 'Paris', 'Tokyo', 0, 'Transport for London records the Metropolitan Railway between Paddington and Farringdon as the world’s first underground railway, opened in 1863. It began with steam trains underground, because apparently the air quality needed a plot twist.'],
+  ['GAMING', 'easy', 'Which 2000 Maxis release introduced its life-simulation series?', 'The Sims', 'SimCity 2000', 'Spore', 'Theme Hospital', 0, 'EA’s Maxis history lists the first installment of The Sims as a 2000 life simulator. Finally, a game where the tiny people can ignore chores too.'],
 ]
 
 const mackRows: Row[] = [
@@ -458,6 +466,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-158': [{ url: 'https://tetris.com/about', note: 'The Tetris Company says the name combines tetra, Greek for four, with tennis, Pajitnov’s favorite sport.' }],
   'mack-159': [{ url: 'https://sesameworkshop.org/our-work/shows/sesame-street/sesame-street-characters/big-bird/', note: 'Sesame Workshop’s official character bio lists Big Bird as six and a half years old and 8 feet 2 inches tall.' }],
   'mack-160': [{ url: 'https://www.mlb.com/news/actress-erin-cahill-joins-express-written-consent/c-93049472', note: 'MLB.com states a regulation baseball has 108 stitches.' }],
+  'mack-161': [{ url: 'https://catalog.afi.com/Film/55193-JAWS', note: 'AFI Catalog lists John Williams as composer of the 1975 film Jaws.' }],
+  'mack-162': [{ url: 'https://www.thebeatles.com/help-1', note: 'The Beatles’ official song entry identifies “Help!” as the title song for the 1965 film and soundtrack album.' }],
+  'mack-163': [{ url: 'https://www.bialetti.com/us_en/about-us', note: 'Bialetti describes the Moka Express as its original stovetop espresso maker; its official history dates the Moka Express launch to 1933.' }],
+  'mack-164': [{ url: 'https://www.fivb.com/volleyball/the-game/basic-rules/', note: 'FIVB describes the libero as a specialist backcourt defender who may replace a backcourt player.' }],
+  'mack-165': [{ url: 'https://instructions.hasbro.com/en-us/instruction/Scrabble-Game', note: 'Hasbro’s Scrabble instructions award a 50-point bonus for playing all seven tiles in one turn.' }],
+  'mack-166': [{ url: 'https://collections.si.edu/search/results.htm?fq=place%3A%22United+States%22&q=set_name%3A%22Electronic+Musical+Instruments%22', note: 'Smithsonian National Museum of American History catalogs a theremin in its Electronic Musical Instruments collection; the no-contact hand technique is documented in the Moog theremin history.' }, { url: 'https://forum.moogmusic.com/t/theremin-showdown-3-in-la-ca-march-10-2005/1000', note: 'Moog’s theremin forum describes performance by moving hands in the air around the instrument without physical contact.' }],
+  'mack-167': [{ url: 'https://tfl.gov.uk/cdn/static/cms/documents/Part-1-Item11-LU150.pdf', note: 'Transport for London records the world’s first underground railway opening between Paddington and Farringdon in 1863.' }],
+  'mack-168': [{ url: 'https://www.ea.com/es/ea-studios/maxis/about', note: 'EA’s Maxis history dates the launch of the first Sims life-simulation game to 2000.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -670,6 +686,14 @@ const madnessReferences: Record<string, string> = {
   'mintonette': 'https://www.fivb.com/volleyball/the-game/history/',
   'first-barcode': 'https://www.si.edu/exhibitions/behind-lines-universal-product-code-upc-25%3Aevent-exhib-4211',
   'white-chocolate': 'https://www.govinfo.gov/content/pkg/CFR-2025-title21-vol2/xhtml/CFR-2025-title21-vol2-part163.html',
+  'theremin': 'https://collections.si.edu/search/results.htm?fq=place%3A%22United+States%22&q=set_name%3A%22Electronic+Musical+Instruments%22',
+  'libero-class': 'https://www.fivb.com/volleyball/the-game/basic-rules/',
+  'scrabble-class': 'https://instructions.hasbro.com/en-us/instruction/Scrabble-Game',
+  'olympic-fencing-weapons': 'https://www.olympics.com/ioc/news/differences-disciplines-fencing-foil-epee-sabre',
+  'sims-genre': 'https://www.ea.com/es/ea-studios/maxis/about',
+  'underground-class': 'https://tfl.gov.uk/cdn/static/cms/documents/Part-1-Item11-LU150.pdf',
+  'road-cycling-class': 'https://www.olympics.com/ioc/faq/sports-programme-and-results/the-olympic-programme-comprises-sports-disciplines-and-events-what-is-the-difference-between-the-three',
+  'moka-class': 'https://www.bialetti.com/us_en/about-us',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -721,6 +745,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['mintonette', 'Volleyball was originally called Mintonette.', 'True', 'False', 0, 'True: The FIVB says William G. Morgan originally named the game Mintonette.', 'SPORTS'],
   ['first-barcode', 'The first retail product scanned with a UPC was a pack of Wrigley’s Juicy Fruit gum.', 'True', 'False', 0, 'True: The Smithsonian documents the gum pack used to explain the barcode’s first retail scan.', 'FOOD'],
   ['white-chocolate', 'U.S. standards for white chocolate include cocoa butter.', 'True', 'False', 0, 'True: Federal standards define white chocolate using cacao fat (cocoa butter) plus specified dairy and sweetener ingredients.', 'FOOD'],
+  ['theremin', 'A theremin', 'Electronic musical instrument', 'Acoustic string instrument', 0, 'The Smithsonian places the theremin in its Electronic Musical Instruments collection. It is the instrument that lets you play music while keeping your hands to yourself.', 'MUSIC'],
+  ['libero-class', 'A volleyball libero', 'Back-row defensive specialist', 'Front-row attacking specialist', 0, 'FIVB defines the libero as a specialist defensive player who replaces players in back-row positions. The different jersey is not a fashion challenge; it is a job description.', 'SPORTS'],
+  ['scrabble-class', 'Scrabble', 'Word game', 'Number-placement puzzle', 0, 'Hasbro describes Scrabble as a word game in which players form words on a board and score letter values. The Q tile is still not interested in your excuses.', 'GAMING'],
+  ['olympic-fencing-weapons', 'Épée', 'Olympic fencing weapon', 'Olympic swimming stroke', 0, 'The IOC lists épée among the three fencing disciplines alongside foil and sabre. Swimming has plenty of events, but none require a fencing mask.', 'SPORTS'],
+  ['sims-genre', 'The Sims', 'Life-simulation game', 'City-building game', 0, 'EA’s Maxis history identifies The Sims as a life simulator, while SimCity is the city-building series. One manages little lives; the other manages traffic and regret.', 'GAMING'],
+  ['underground-class', 'London’s Metropolitan Railway at opening', 'Underground railway', 'Elevated cable car', 0, 'Transport for London identifies it as the world’s first underground railway, opened in 1863. The original trains were steam-powered, which made “subway” a more atmospheric experience.', 'HISTORY'],
+  ['road-cycling-class', 'Road cycling', 'Cycling discipline', 'Standalone Olympic sport', 0, 'The IOC explains that a discipline is a branch of a sport; road cycling is one discipline within cycling. The taxonomy is less sweaty than the event itself.', 'SPORTS'],
+  ['moka-class', 'A Moka Express', 'Stovetop coffee maker', 'Electric kettle', 0, 'Bialetti presents Moka Express as its stovetop coffee maker. It brews coffee; the kettle’s job is to create a second appliance meeting.', 'FOOD'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
