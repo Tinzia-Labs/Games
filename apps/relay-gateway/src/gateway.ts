@@ -43,10 +43,22 @@ export interface GatewayConfig {
   /** If non-empty, browser requests must carry one of these Origins. */
   allowedOrigins: string[]
   maxConnectionsPerIp: number
-  /** Total client connections. Each one opens its own upstream relay session, so keep
-   *  this below the relay's `--max-sessions` or one crowd can starve every room. */
+  /** Authenticated client connections. Each opens its own upstream relay session, so
+   *  keep this (plus {@link hostReserve}) below the relay's `--max-sessions`. */
   maxConnections: number
+  /** Extra slots above {@link maxConnections} only a room's host may use, so a full
+   *  gateway never locks a host out of its own room. */
+  hostReserve: number
+  /** Non-host connections per room (the host is never counted against it). */
   maxConnectionsPerRoom: number
+  /** Audience + display connections per room: well below the room cap, so spectators
+   *  can never fill a room against its players. */
+  maxViewerConnectionsPerRoom: number
+  /** Live connections per identity (a reload briefly overlaps old and new socket). */
+  maxConnectionsPerSubject: number
+  /** Sockets that have not yet presented a token, and how long they may take. */
+  maxUnauthenticated: number
+  helloTimeoutMs: number
   maxFrameBytes: number
   /** Bytes queued for a connection whose upstream session is still opening. */
   maxPendingBytes: number
@@ -76,8 +88,13 @@ export const DEFAULT_CONFIG: Omit<GatewayConfig, 'relayUrl' | 'secret'> = {
   trustProxy: false,
   allowedOrigins: [],
   maxConnectionsPerIp: 64,
-  maxConnections: 450,
+  maxConnections: 420,
+  hostReserve: 40,
   maxConnectionsPerRoom: 300,
+  maxViewerConnectionsPerRoom: 120,
+  maxConnectionsPerSubject: 3,
+  maxUnauthenticated: 100,
+  helloTimeoutMs: 3000,
   // The largest well-formed CLASP frame: 12-byte header (with timestamp) + 65535.
   maxFrameBytes: 12 + 65_535,
   maxPendingBytes: 256 * 1024,
@@ -122,6 +139,8 @@ interface Conn {
   upstream: WebSocket | null
   pending: Buffer[]
   pendingBytes: number
+  /** Counter keys this connection holds (released on close). */
+  counted: string[]
   bucket: TokenBucket
   violations: number
   openedAt: number
@@ -150,7 +169,15 @@ export function createGateway(
   const newRoomLimiter = new KeyedLimiter(cfg.newRoomRate, cfg.newRoomBurst)
   const conns = new Set<Conn>()
   const perIp = new Map<string, number>()
-  const perRoom = new Map<string, number>()
+  /** Live-connection counters keyed by scope (total / room / room viewers / subject). */
+  const counts = new Map<string, number>()
+  const count = (k: string) => counts.get(k) ?? 0
+  const bump = (k: string, d: number) => {
+    const n = count(k) + d
+    if (n <= 0) counts.delete(k)
+    else counts.set(k, n)
+  }
+  let unauthenticated = 0
 
   // ------------------------------------------------------------------ helpers
 
@@ -186,12 +213,9 @@ export function createGateway(
     const n = (perIp.get(c.ip) ?? 1) - 1
     if (n <= 0) perIp.delete(c.ip)
     else perIp.set(c.ip, n)
-    if (c.claims) {
-      const rn = (perRoom.get(c.claims.room) ?? 1) - 1
-      if (rn <= 0) perRoom.delete(c.claims.room)
-      else perRoom.set(c.claims.room, rn)
-      registry.detach(c.claims.room, c.claims.role, c.claims.sub, now())
-    }
+    for (const k of c.counted) bump(k, -1)
+    if (c.claims) registry.detach(c.claims.room, c.claims.role, c.claims.sub, now())
+    else unauthenticated--
     try {
       c.ws.close(code, reason)
     } catch {
@@ -372,7 +396,7 @@ export function createGateway(
     if (path !== '/' && path !== '/clasp') return reject(404, 'Not Found')
     if (!originAllowed(req)) return reject(403, 'Forbidden')
     if (
-      conns.size >= cfg.maxConnections ||
+      unauthenticated >= cfg.maxUnauthenticated ||
       (perIp.get(ip) ?? 0) >= cfg.maxConnectionsPerIp ||
       !connectLimiter.take(ip, now())
     ) {
@@ -391,15 +415,17 @@ export function createGateway(
       upstream: null,
       pending: [],
       pendingBytes: 0,
+      counted: [],
       bucket: new TokenBucket(cfg.msgRate, cfg.msgBurst, now()),
       violations: 0,
       openedAt: now(),
       closed: false,
     }
     conns.add(c)
+    unauthenticated++
     const helloTimer = setTimeout(() => {
       if (!c.claims) closeConn(c, CLOSE.unauthorized, 'no hello')
-    }, 10_000)
+    }, cfg.helloTimeoutMs)
 
     ws.on('message', (data: RawData, isBinary: boolean) => {
       if (c.closed) return
@@ -479,13 +505,34 @@ export function createGateway(
       })
       return closeConn(c, CLOSE.forbidden, 'revoked')
     }
-    if ((perRoom.get(v.claims.room) ?? 0) >= cfg.maxConnectionsPerRoom) {
+    const { room, role, sub } = v.claims
+    const isHost = role === 'host'
+    const isViewer = role === 'audience' || role === 'display'
+    const keys = [
+      'total',
+      `sub:${room}|${sub}`,
+      ...(isHost ? [] : [`room:${room}`]),
+      ...(isViewer ? [`view:${room}`] : []),
+    ]
+    const full =
+      count('total') >= cfg.maxConnections + (isHost ? cfg.hostReserve : 0)
+        ? 'gateway-full'
+        : count(`sub:${room}|${sub}`) >= cfg.maxConnectionsPerSubject
+          ? 'identity-busy'
+          : !isHost && count(`room:${room}`) >= cfg.maxConnectionsPerRoom
+            ? 'room-full'
+            : isViewer && count(`view:${room}`) >= cfg.maxViewerConnectionsPerRoom
+              ? 'spectators-full'
+              : null
+    if (full) {
       sendFrame(c.ws, { type: 'ERROR', code: 503, message: 'Room is full' })
-      log('hello.rejected', { ip: c.ip, reason: 'room-full', room: v.claims.room })
-      return closeConn(c, CLOSE.rate, 'room full')
+      log('hello.rejected', { ip: c.ip, reason: full, room, role })
+      return closeConn(c, CLOSE.rate, full)
     }
     c.claims = v.claims
-    perRoom.set(v.claims.room, (perRoom.get(v.claims.room) ?? 0) + 1)
+    unauthenticated--
+    for (const k of keys) bump(k, 1)
+    c.counted = keys
     // Hosts publish a whole round's state in bursts; give them more headroom.
     if (v.claims.role === 'host')
       c.bucket = new TokenBucket(cfg.msgRate * 5, cfg.msgBurst * 5, now())
