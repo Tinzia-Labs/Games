@@ -210,6 +210,14 @@ const regularRows: Row[] = [
   ['FOOD', 'medium', 'Caleb Bradham renamed his “Brad’s Drink” Pepsi-Cola in which year?', '1888', '1898', '1908', '1918', 1, 'PepsiCo’s history says Brad’s Drink was officially renamed Pepsi-Cola in 1898. “Brad’s Drink” sounds like a beverage made by a man who owns one glass.'],
   ['MUSIC', 'medium', 'Which song was the first music video shown when MTV launched in 1981?', '“Video Killed the Radio Star”', '“Take On Me”', '“Thriller”', '“Money for Nothing”', 0, 'HISTORY records the Buggles’ “Video Killed the Radio Star” as MTV’s first aired video on August 1, 1981. The title arrived with a very confident prediction about radio.'],
   ['POPULAR CULTURE', 'easy', 'In which year did LEGO launch the modern minifigure?', '1968', '1978', '1988', '1998', 1, 'The LEGO Group dates the minifigure’s launch to 1978. The little figure arrived with a movable smile and immediately got more vacation options than its builder.'],
+  ['MUSIC', 'medium', 'The Beatles released Sgt. Pepper’s Lonely Hearts Club Band in which year?', '1965', '1967', '1969', '1971', 1, 'The Beatles’ official site dates Sgt. Pepper’s release to June 1, 1967. The band spent more than 400 studio hours on it, which is a lot of time to perfect a mustache.'],
+  ['TELEVISION', 'medium', 'Doctor Who first appeared on BBC television in which year?', '1953', '1963', '1973', '1983', 1, 'The BBC’s history timeline records Doctor Who on November 23, 1963. A show about a time machine began with a small, unassuming trip onto the television schedule.'],
+  ['FOOD', 'medium', 'What name did Rowntree’s use when it first launched the product now known as KitKat?', 'Chocolate Crisp', 'York Wafer Stack', 'Four-Finger Fudge', 'Break Bar', 0, 'Nestlé says the product launched in 1935 as Chocolate Crisp; the KitKat name arrived in 1937. The original title described the snack accurately and marketed it like a filing cabinet.'],
+  ['TECHNOLOGY', 'medium', 'In which year did IBM introduce its Personal Computer, the Model 5150?', '1971', '1981', '1991', '2001', 1, 'The Computer History Museum dates IBM’s PC introduction to 1981. It legitimized the personal-computer market and gave offices a new place to save files called FINAL_FINAL2.'],
+  ['SPORTS', 'medium', 'What was the first FIFA World Cup trophy originally called?', 'Victory', 'The Golden Boot', 'Jules Rimet', 'The Goalpost Cup', 0, 'FIFA says the first trophy was originally named Victory and later renamed for Jules Rimet. Trophy naming went through a rebrand before the sport did.'],
+  ['POPULAR CULTURE', 'easy', 'Who discovered the stolen Jules Rimet World Cup trophy in 1966?', 'A dog named Pickles', 'A cat named Header', 'A referee named Whistle', 'A pigeon named Offside', 0, 'FIFA recounts that a dog named Pickles found the trophy wrapped in newspaper under a hedge. The best detective at the tournament had four legs and no press credential.'],
+  ['GAMING', 'easy', 'Where was Jenga first introduced to the public in 1982?', 'Harrods in London', 'The Tokyo Game Show', 'A toy fair in New York', 'A Ghanaian school gym', 0, 'Jenga’s official history says Leslie Scott introduced the game at Harrods in London in 1982. It is the only product demonstration where the audience hopes the product falls over.'],
+  ['GAMING', 'medium', 'Ernő Rubik developed his movable 3D puzzle in which year?', '1964', '1974', '1984', '1994', 1, 'Rubik’s official timeline says Ernő Rubik developed the movable puzzle in 1974 to help students understand spatial relationships. The students learned about space; the rest of us learned how long a minute can feel.'],
 ]
 
 const mackRows: Row[] = [
@@ -554,6 +562,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-206': [{ url: 'https://www.pepsico.com/newsroom/stories/2026/pepsi-history-brads-drink-iconic-american-brand', note: 'PepsiCo dates the official renaming of Brad’s Drink to Pepsi-Cola to August 28, 1898.' }],
   'mack-207': [{ url: 'https://www.history.com/this-day-in-history/august-1/mtv-launches', note: 'HISTORY identifies “Video Killed the Radio Star” as the first music video to air when MTV launched August 1, 1981.' }],
   'mack-208': [{ url: 'https://www.lego.com/cdn/cs/aboutus/assets/blt4ee78e0776fce92f/LEGO_Company_Profile.pdf#page=13', note: 'The LEGO Group’s company profile dates the launch of the minifigure to 1978.' }],
+  'mack-209': [{ url: 'https://www.thebeatles.com/sgt-peppers-lonely-hearts-club-band-0', note: 'The Beatles’ official album page dates Sgt. Pepper’s Lonely Hearts Club Band to June 1, 1967.' }],
+  'mack-210': [{ url: 'https://downloads.bbc.co.uk/historyofthebbc/1960s.pdf#page=4', note: 'The BBC’s history timeline records Doctor Who’s first broadcast on November 23, 1963.' }],
+  'mack-211': [{ url: 'https://www.nestle.com/brands/food-snacks/kitkat', note: 'Nestlé’s KitKat history says the product first launched in 1935 as Chocolate Crisp and received the KitKat name in 1937.' }],
+  'mack-212': [{ url: 'https://www.computerhistory.org/timeline/1981/', note: 'The Computer History Museum dates IBM’s introduction of its Personal Computer to 1981.' }],
+  'mack-213': [{ url: 'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/trophy-design-history-jules-rimet', note: 'FIFA says the first World Cup trophy was originally named Victory and later renamed the Jules Rimet Trophy.' }],
+  'mack-214': [{ url: 'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/trophy-design-history-jules-rimet', note: 'FIFA’s trophy history says the stolen Jules Rimet Trophy was found by a dog named Pickles under a London hedge in 1966.' }],
+  'mack-215': [{ url: 'https://www.jenga.com/about.php', note: 'Jenga’s official history says Leslie Scott introduced the game at Harrods in London in 1982.' }],
+  'mack-216': [{ url: 'https://rubiks.com/history', note: 'Rubik’s official history says Ernő Rubik developed a movable 3D puzzle in 1974.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -816,6 +832,14 @@ const madnessReferences: Record<string, string> = {
   'pepsi-renaming': 'https://www.pepsico.com/newsroom/stories/2026/pepsi-history-brads-drink-iconic-american-brand',
   'mtv-first-video': 'https://www.history.com/this-day-in-history/august-1/mtv-launches',
   'lego-minifigures': 'https://www.lego.com/cdn/cs/aboutus/assets/blt4ee78e0776fce92f/LEGO_Company_Profile.pdf#page=13',
+  'sgt-pepper-release': 'https://www.thebeatles.com/sgt-peppers-lonely-hearts-club-band-0',
+  'doctor-who-premiere': 'https://downloads.bbc.co.uk/historyofthebbc/1960s.pdf#page=4',
+  'kitkat-first-name': 'https://www.nestle.com/brands/food-snacks/kitkat',
+  'ibm-pc-debut': 'https://www.computerhistory.org/timeline/1981/',
+  'world-cup-victory': 'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/trophy-design-history-jules-rimet',
+  'pickles-finds-trophy': 'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/trophy-design-history-jules-rimet',
+  'jenga-harrods': 'https://www.jenga.com/about.php',
+  'rubik-puzzle-origin': 'https://rubiks.com/history',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -917,6 +941,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['pepsi-renaming', '“Brad’s Drink” was renamed Pepsi-Cola in…', '1898', '1908', 0, 'PepsiCo’s history gives August 28, 1898. The new name was a slight upgrade from sounding like the beverage of a man who owns one cup.', 'FOOD'],
   ['mtv-first-video', 'The first music video MTV aired was…', '“Video Killed the Radio Star”', '“Thriller”', 0, 'HISTORY records the Buggles song as the first video on MTV. Its title made the medium transition sound like an action movie.', 'MUSIC'],
   ['lego-minifigures', 'LEGO launched the minifigure in…', '1978', '1988', 0, 'The LEGO Group’s history gives 1978. The figures can move their arms, but still cannot help clean up after a build.', 'POPULAR CULTURE'],
+  ['sgt-pepper-release', 'The Beatles released Sgt. Pepper’s Lonely Hearts Club Band in…', '1967', '1977', 0, 'The Beatles’ official page dates the album to 1967. It took four hundred studio hours to make; the listener’s job is to pretend they can identify every face on the cover.', 'MUSIC'],
+  ['doctor-who-premiere', 'Doctor Who first aired on BBC television in…', '1963', '1973', 0, 'The BBC’s history timeline records the first broadcast in 1963. The TARDIS has been arriving on screens for so long it should have its own loyalty card.', 'TELEVISION'],
+  ['kitkat-first-name', 'The first name for the product now known as KitKat was…', 'Chocolate Crisp', 'Chocolate Brick', 0, 'Nestlé’s history calls the original product Chocolate Crisp. The old name was accurate; the newer one sounds better in a jingle.', 'FOOD'],
+  ['ibm-pc-debut', 'IBM introduced its Personal Computer in…', '1981', '1991', 0, 'The Computer History Museum dates the PC’s introduction to 1981. It made the office more computer-friendly and gave printers a new reason to jam.', 'TECHNOLOGY'],
+  ['world-cup-victory', 'The original FIFA World Cup trophy was first named…', 'Victory', 'Jules Rimet', 0, 'FIFA says the first name was Victory; the Jules Rimet name came later. The trophy’s first title was less subtle than a modern brand launch.', 'SPORTS'],
+  ['pickles-finds-trophy', 'The stolen Jules Rimet Trophy was found by…', 'Pickles the dog', 'Whistle the referee', 0, 'FIFA’s history says Pickles found the trophy under a hedge in 1966. He solved the case, then presumably went back to sniffing the evidence.', 'SPORTS'],
+  ['jenga-harrods', 'Jenga’s first public introduction was at Harrods in…', 'London, 1982', 'Tokyo, 1992', 0, 'Jenga’s official history says Harrods introduced the game in 1982. The tower was built to create suspense; the department store supplied the shoppers.', 'GAMING'],
+  ['rubik-puzzle-origin', 'Ernő Rubik developed his movable 3D puzzle in…', '1974', '1984', 0, 'Rubik’s official timeline gives 1974. The movable puzzle helped teach spatial relationships and helped the rest of us discover we do not have one.', 'GAMING'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,

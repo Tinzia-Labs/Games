@@ -24,10 +24,10 @@ describe('Trivia Takedown rules', () => {
     const verified = QUESTION_BANK.filter((q) => q.verificationStatus === 'verified')
     expect(verified.length).toBeGreaterThanOrEqual(10)
     expect(verified.every((q) => q.provenance?.some((source) => source.url.startsWith('https://')))).toBe(true)
-    expect(VERIFIED_STARTER_BANK).toHaveLength(208)
+    expect(VERIFIED_STARTER_BANK).toHaveLength(216)
     expect(VERIFIED_MACKBACK_BANK).toHaveLength(100)
-    expect(MACK_MADNESS_BANK).toHaveLength(99)
-    expect(VERIFIED_MACK_MADNESS_BANK).toHaveLength(99)
+    expect(MACK_MADNESS_BANK).toHaveLength(107)
+    expect(VERIFIED_MACK_MADNESS_BANK).toHaveLength(107)
     expect(Object.values(questionCountsByCategory).reduce((total, row) => total + row.total, 0)).toBe(QUESTION_BANK.length + MACKBACK_BANK.length + MACK_MADNESS_BANK.length)
   })
   it('builds a replay-stable episode without duplicate regular questions', () => {
