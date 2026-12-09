@@ -168,6 +168,7 @@ export const CONTEXTUAL_DIALOGUE: Record<GameplaySituation, DialogueLine[]> = {
     line('close-finish', 7, 'That margin is tiny enough to need its own agent.'),
     line('close-finish', 8, 'One question separated you. The replay crew is measuring it with a ruler.'),
     line('close-finish', 9, 'The margin is so close the scoreboard has started whispering.'),
+    line('close-finish', 10, 'Two points apart. The winner is celebrating; the runner-up is drafting a formal complaint to the number two.'),
   ],
 }
 

@@ -218,6 +218,14 @@ const regularRows: Row[] = [
   ['POPULAR CULTURE', 'easy', 'Who discovered the stolen Jules Rimet World Cup trophy in 1966?', 'A dog named Pickles', 'A cat named Header', 'A referee named Whistle', 'A pigeon named Offside', 0, 'FIFA recounts that a dog named Pickles found the trophy wrapped in newspaper under a hedge. The best detective at the tournament had four legs and no press credential.'],
   ['GAMING', 'easy', 'Where was Jenga first introduced to the public in 1982?', 'Harrods in London', 'The Tokyo Game Show', 'A toy fair in New York', 'A Ghanaian school gym', 0, 'Jenga’s official history says Leslie Scott introduced the game at Harrods in London in 1982. It is the only product demonstration where the audience hopes the product falls over.'],
   ['GAMING', 'medium', 'Ernő Rubik developed his movable 3D puzzle in which year?', '1964', '1974', '1984', '1994', 1, 'Rubik’s official timeline says Ernő Rubik developed the movable puzzle in 1974 to help students understand spatial relationships. The students learned about space; the rest of us learned how long a minute can feel.'],
+  ['FOOD', 'easy', 'The first Oreo biscuit was developed in which year?', '1902', '1912', '1922', '2002', 1, 'OREO says its first biscuit was developed in 1912. It has had more than a century to perfect the part where the cookie crumbles directly onto your shirt.'],
+  ['POPULAR CULTURE', 'medium', 'Hasbro says the original Twister game debuted in which year?', '1956', '1966', '1976', '1986', 1, 'Hasbro dates Twister’s debut to 1966. The game turned a mat and a spinner into a group project with alarming proximity.'],
+  ['POPULAR CULTURE', 'medium', 'The Slinky first reached store shelves in which year?', '1943', '1945', '1947', '1955', 1, 'The Smithsonian says the Slinky hit stores in 1945 after Richard James saw a dropped spring tumble across the floor. It is the rare invention that began by falling down stairs correctly.'],
+  ['TECHNOLOGY', 'easy', 'The first Sony Walkman went on sale in Japan in which year?', '1969', '1979', '1989', '1999', 1, 'HISTORY dates the first Walkman sale to July 1, 1979. It let people carry their own soundtrack and ignore the world with impressive battery commitment.'],
+  ['GAMING', 'medium', 'In what year did Link make his debut in The Legend of Zelda in Japan?', '1976', '1981', '1986', '1991', 2, 'Nintendo’s history dates Link’s first appearance in The Legend of Zelda to 1986. He began saving a kingdom before anyone invented a convenient map app.'],
+  ['MUSIC', 'medium', 'Abbey Road was released by The Beatles in which year?', '1959', '1969', '1979', '1989', 1, 'The Beatles’ official album page dates Abbey Road to September 26, 1969. It was the last album they recorded together, but Let It Be was released later; timelines enjoy a twist.'],
+  ['MOVIES', 'easy', 'E.T. The Extra-Terrestrial was released in which year?', '1972', '1977', '1982', '1987', 2, 'The Library of Congress lists E.T. as a 1982 film. The bicycle flight scene remains a better commute than anything involving a parking garage.'],
+  ['MOVIES', 'hard', 'What filmmaking milestone did Toy Story achieve in 1995?', 'First computer-animated feature film', 'First animated feature film ever', 'First stop-motion feature film', 'First film made entirely without actors', 0, 'The Academy identifies Toy Story as the first computer-animated feature film, a specific milestone rather than the first animated feature of any kind. Buzz still thinks the achievement was mostly his.'],
 ]
 
 const mackRows: Row[] = [
@@ -570,6 +578,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-214': [{ url: 'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/trophy-design-history-jules-rimet', note: 'FIFA’s trophy history says the stolen Jules Rimet Trophy was found by a dog named Pickles under a London hedge in 1966.' }],
   'mack-215': [{ url: 'https://www.jenga.com/about.php', note: 'Jenga’s official history says Leslie Scott introduced the game at Harrods in London in 1982.' }],
   'mack-216': [{ url: 'https://rubiks.com/history', note: 'Rubik’s official history says Ernő Rubik developed a movable 3D puzzle in 1974.' }],
+  'mack-217': [{ url: 'https://www.oreo.com/twist-lick-vote-press-release', note: 'OREO’s brand press release says the first OREO biscuit was developed in 1912.' }],
+  'mack-218': [{ url: 'https://newsroom.hasbro.com/news-releases/news-release-details/hasbro-announces-spin-classic-twister-new-augmented-reality', note: 'Hasbro dates the original Twister game’s debut to 1966.' }],
+  'mack-219': [{ url: 'https://www.smithsonianmag.com/innovation/accidental-invention-slinky-180973016/', note: 'Smithsonian reports that the Slinky first hit store shelves in 1945.' }],
+  'mack-220': [{ url: 'https://www.history.com/this-day-in-history/July-1/the-first-sony-walkman-goes-on-sale', note: 'HISTORY dates the first Sony Walkman going on sale to July 1, 1979.' }],
+  'mack-221': [{ url: 'https://careers.nintendo.com/our-history/', note: 'Nintendo’s company history says Link made his first appearance in The Legend of Zelda in 1986.' }],
+  'mack-222': [{ url: 'https://www.thebeatles.com/abbey-road', note: 'The Beatles’ official page dates Abbey Road’s release to September 26, 1969 and notes Let It Be was released later.' }],
+  'mack-223': [{ url: 'https://blogs.loc.gov/now-see-hear/2018/11/reading-the-film-registry-e-t-the-extra-terrestrial-1982/', note: 'The Library of Congress identifies E.T. The Extra-Terrestrial as a 1982 film.' }],
+  'mack-224': [{ url: 'https://www.oscars.org/collection-highlights/toy-story', note: 'The Academy identifies Toy Story as the first computer-animated feature film, distinguishing it from earlier animation techniques.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -840,6 +856,14 @@ const madnessReferences: Record<string, string> = {
   'pickles-finds-trophy': 'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/articles/trophy-design-history-jules-rimet',
   'jenga-harrods': 'https://www.jenga.com/about.php',
   'rubik-puzzle-origin': 'https://rubiks.com/history',
+  'oreo-1912': 'https://www.oreo.com/twist-lick-vote-press-release',
+  'twister-1966': 'https://newsroom.hasbro.com/news-releases/news-release-details/hasbro-announces-spin-classic-twister-new-augmented-reality',
+  'slinky-1945': 'https://www.smithsonianmag.com/innovation/accidental-invention-slinky-180973016/',
+  'walkman-1979': 'https://www.history.com/this-day-in-history/July-1/the-first-sony-walkman-goes-on-sale',
+  'zelda-1986': 'https://careers.nintendo.com/our-history/',
+  'abbey-road-recording': 'https://www.thebeatles.com/abbey-road',
+  'et-1982': 'https://blogs.loc.gov/now-see-hear/2018/11/reading-the-film-registry-e-t-the-extra-terrestrial-1982/',
+  'toy-story-medium': 'https://www.oscars.org/collection-highlights/toy-story',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -949,6 +973,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['pickles-finds-trophy', 'The stolen Jules Rimet Trophy was found by…', 'Pickles the dog', 'Whistle the referee', 0, 'FIFA’s history says Pickles found the trophy under a hedge in 1966. He solved the case, then presumably went back to sniffing the evidence.', 'SPORTS'],
   ['jenga-harrods', 'Jenga’s first public introduction was at Harrods in…', 'London, 1982', 'Tokyo, 1992', 0, 'Jenga’s official history says Harrods introduced the game in 1982. The tower was built to create suspense; the department store supplied the shoppers.', 'GAMING'],
   ['rubik-puzzle-origin', 'Ernő Rubik developed his movable 3D puzzle in…', '1974', '1984', 0, 'Rubik’s official timeline gives 1974. The movable puzzle helped teach spatial relationships and helped the rest of us discover we do not have one.', 'GAMING'],
+  ['oreo-1912', 'Decade sort: the first Oreo biscuit was developed in 1912. Place it.', '1910s', '1920s', 0, 'OREO says its first biscuit was developed in 1912. That puts the cookie in the 1910s, where it began a long career of outlasting pantry plans.', 'FOOD'],
+  ['twister-1966', 'Era call: Twister debuted in 1966. Which decade gets the credit?', '1960s', '1970s', 0, 'Hasbro dates Twister’s debut to 1966. Limbs entered the decade; dignity left whenever the spinner said “right foot blue.”', 'TOYS & GAMES'],
+  ['slinky-1945', 'Shelf-date challenge: the Slinky first went on sale in 1945. Pick its decade.', '1940s', '1950s', 0, 'Smithsonian says the Slinky hit stores in 1945. It was already making a graceful descent while the rest of us were learning stairs.', 'TOYS & GAMES'],
+  ['walkman-1979', 'Format shift: the first Walkman sale happened in 1979. Which decade?', '1970s', '1980s', 0, 'HISTORY dates the first Walkman sale to 1979. Personal playlists went portable just before shoulder pads did.', 'TECHNOLOGY'],
+  ['zelda-1986', 'Origin check: Link first appeared in Japan’s Legend of Zelda in 1986. Sort the year.', '1980s', '1990s', 0, 'Nintendo says Link debuted in 1986. The hero’s first quest began in the 1980s, before every game came with a settings menu longer than the quest.', 'GAMING'],
+  ['abbey-road-recording', 'Timeline distinction: Abbey Road was the Beatles’ last album recorded together, but was it their last released?', 'Last recorded together', 'Last released', 0, 'The Beatles’ official history says Abbey Road was their final album recorded together, while Let It Be came out later. Recorded and released are separate verbs; music historians insist.', 'MUSIC'],
+  ['et-1982', 'Director match: E.T. The Extra-Terrestrial was directed by…', 'Steven Spielberg', 'George Lucas', 0, 'The Library of Congress credits Steven Spielberg with directing E.T. Lucas was busy in a galaxy that had considerably more paperwork.', 'MOVIES'],
+  ['toy-story-medium', 'Animation classification: Toy Story was the first feature film made with which technique?', 'Computer animation', 'Stop-motion animation', 0, 'The Academy calls Toy Story the first computer-animated feature film. Its milestone is about the animation method, not being the first animated movie ever.', 'MOVIES'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
