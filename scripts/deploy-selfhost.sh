@@ -25,6 +25,23 @@ test -z "$(git status --porcelain)" || {
   echo "Deployment checkout has local changes; refusing to overwrite them" >&2
   exit 1
 }
+bind_ip=$(sed -n 's/^GAMES_HTTP_BIND=//p' docker/selfhost/.env | head -n 1)
+case "$bind_ip" in
+  10.*|192.168.*) ;;
+  172.*)
+    second_octet=${bind_ip#172.}
+    second_octet=${second_octet%%.*}
+    case "$second_octet" in
+      1[6-9]|2[0-9]|3[01]) ;;
+      *) echo "GAMES_HTTP_BIND must be an RFC1918 LAN IPv4 address" >&2; exit 1 ;;
+    esac
+    ;;
+  *) echo "GAMES_HTTP_BIND must be an RFC1918 LAN IPv4 address" >&2; exit 1 ;;
+esac
+ip -o -4 addr show scope global | awk -v expected="$bind_ip" '{ split($4, address, "/"); if (address[1] == expected) found = 1 } END { exit !found }' || {
+  echo "GAMES_HTTP_BIND ($bind_ip) is not assigned to this deployment host" >&2
+  exit 1
+}
 git fetch --no-tags origin main
 git merge-base --is-ancestor "$target" origin/main || {
   echo "Target is no longer on origin/main" >&2

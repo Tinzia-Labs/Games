@@ -106,6 +106,12 @@ the VM's existing `/data/games/secrets/` files without reading or replacing them
 Override the target with `GAMES_DEPLOY_HOST` and `GAMES_DEPLOY_KEY` only when
 the authorized SSH endpoint or key path changes.
 
+The Tinzia-Labs VM publishes Caddy only on its private LAN address
+(`GAMES_HTTP_BIND=192.168.1.91`). The deployment script rejects wildcard or
+non-private addresses and checks that the selected address belongs to the VM.
+Keep the router free of WAN port forwards for Games. For another private host,
+set `GAMES_HTTP_BIND` to that host's RFC1918 address before deploying.
+
 Rollback: check out the previous commit and repeat (schema changes are additive), or
 restore the predeploy snapshot (below).
 
