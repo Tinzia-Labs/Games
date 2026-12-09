@@ -226,6 +226,14 @@ const regularRows: Row[] = [
   ['MUSIC', 'medium', 'Abbey Road was released by The Beatles in which year?', '1959', '1969', '1979', '1989', 1, 'The Beatles’ official album page dates Abbey Road to September 26, 1969. It was the last album they recorded together, but Let It Be was released later; timelines enjoy a twist.'],
   ['MOVIES', 'easy', 'E.T. The Extra-Terrestrial was released in which year?', '1972', '1977', '1982', '1987', 2, 'The Library of Congress lists E.T. as a 1982 film. The bicycle flight scene remains a better commute than anything involving a parking garage.'],
   ['MOVIES', 'hard', 'What filmmaking milestone did Toy Story achieve in 1995?', 'First computer-animated feature film', 'First animated feature film ever', 'First stop-motion feature film', 'First film made entirely without actors', 0, 'The Academy identifies Toy Story as the first computer-animated feature film, a specific milestone rather than the first animated feature of any kind. Buzz still thinks the achievement was mostly his.'],
+  ['FOOD', 'easy', 'Ferrero says the first jar of Nutella was created in which year?', '1944', '1954', '1964', '1974', 2, 'Ferrero dates the first jar of Nutella to 1964. A hazelnut-and-cocoa spread that has made toast feel like it finally got a promotion.'],
+  ['SPORTS', 'medium', 'The first night game in AL/NL Major League history was played in Cincinnati between which teams?', 'Reds and Phillies', 'Cubs and Cardinals', 'Yankees and Red Sox', 'Dodgers and Giants', 0, 'The Cincinnati Reds hosted the Phillies at Crosley Field on May 24, 1935, for the first night game in AL/NL history. The stadium lights were the headliner; the score was 2–1.'],
+  ['POPULAR CULTURE', 'medium', 'What was the first DVD Netflix shipped to a customer?', 'Beetlejuice', 'The Matrix', 'The Wizard of Oz', 'A blank disc labeled “test”', 0, 'Netflix says its first DVD shipment was Beetlejuice in March 1998. A movie about a chaotic afterlife began a very orderly queue of red envelopes.'],
+  ['POPULAR CULTURE', 'hard', 'What object received the original Coca-Cola contour-bottle design patent in 1915?', 'The distinctive glass bottle', 'The red script logo', 'The paper straw', 'The vending-machine button', 0, 'The Smithsonian reports that the original contour bottle design received a patent in 1915. The curves became recognizable enough to identify even when the label is facing the fridge.'],
+  ['GAMING', 'medium', 'Which company made the Odyssey, the first home video-game console introduced in 1972?', 'Magnavox', 'Atari', 'Nintendo', 'A suspiciously modern smart TV', 0, 'The Computer History Museum dates the Magnavox Odyssey to 1972. Its screen graphics were simple enough that players added plastic overlays directly to the television.'],
+  ['SPORTS', 'medium', 'What toy inspired Lamar Hunt’s suggestion for the name “Super Bowl”?', 'A Super Ball', 'A football with a cape', 'A bowl-shaped helmet', 'A mascot called Super Steve', 0, 'The NFL’s account says Hunt was inspired by the Super Ball his children played with. The championship’s name came from a toy that bounced better than most committee proposals.'],
+  ['SPORTS', 'hard', 'Before the “Super Bowl” name stuck, the first two AFL–NFL championship games were billed as what?', 'AFL-NFL World Championship Game', 'The National Football Showcase', 'The Pro Bowl Finals', 'The Super Bowl Classics', 0, 'The NFL says the first two title games were officially called AFL-NFL World Championship Games; “Super Bowl” became the name with Super Bowl III. Even legendary events can start with a working title.'],
+  ['POPULAR CULTURE', 'easy', 'Topps says the Garbage Pail Kids made their debut in which year?', '1975', '1980', '1985', '1995', 2, 'Topps dates the Garbage Pail Kids debut to 1985. They were trading cards for people who thought regular dolls were being far too polite.'],
 ]
 
 const mackRows: Row[] = [
@@ -586,6 +594,14 @@ const verifiedSources: Record<string, NonNullable<Question['provenance']>> = {
   'mack-222': [{ url: 'https://www.thebeatles.com/abbey-road', note: 'The Beatles’ official page dates Abbey Road’s release to September 26, 1969 and notes Let It Be was released later.' }],
   'mack-223': [{ url: 'https://blogs.loc.gov/now-see-hear/2018/11/reading-the-film-registry-e-t-the-extra-terrestrial-1982/', note: 'The Library of Congress identifies E.T. The Extra-Terrestrial as a 1982 film.' }],
   'mack-224': [{ url: 'https://www.oscars.org/collection-highlights/toy-story', note: 'The Academy identifies Toy Story as the first computer-animated feature film, distinguishing it from earlier animation techniques.' }],
+  'mack-225': [{ url: 'https://www.ferrero.com/nl/en/our-brands/nutella', note: 'Ferrero’s Nutella history says the first jar was created in 1964.' }],
+  'mack-226': [{ url: 'https://www.mlb.com/reds/one-fifty/reds-first', note: 'The Cincinnati Reds’ official history says the Reds hosted the first night game in AL/NL history against the Phillies on May 24, 1935.' }],
+  'mack-227': [{ url: 'https://www.netflix.com/tudum/articles/netflix-trivia-25th-anniversary', note: 'Netflix’s anniversary history identifies Beetlejuice as the first DVD shipped on March 10, 1998.' }],
+  'mack-228': [{ url: 'https://www.smithsonianmag.com/smithsonian-institution/story-mexican-coke-more-complex-than-hipsters-would-admit-180956032/', note: 'Smithsonian reports that the original contour-bottle design patent was granted on November 16, 1915.' }],
+  'mack-229': [{ url: 'https://www.computerhistory.org/revolution/computer-games/16/190/782', note: 'The Computer History Museum dates the Magnavox Odyssey introduction to 1972 and identifies it as a home game console.' }],
+  'mack-230': [{ url: 'https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/KC.pdf#page=526', note: 'The NFL’s account says Lamar Hunt was inspired by his children’s Super Ball when he suggested the Super Bowl name.' }],
+  'mack-231': [{ url: 'https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/KC.pdf#page=526', note: 'The NFL’s history says the first two games were known as AFL-NFL World Championship Games, with Super Bowl becoming the name by the third game.' }],
+  'mack-232': [{ url: 'https://ripped.topps.com/uk/garbage-pail-kids/', note: 'Topps’ official brand history says Garbage Pail Kids debuted in 1985.' }],
   'mack-110': [{ url: 'https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html', note: 'Google’s April 2004 launch announcement says Gmail offered 1,000 MB (1 GB) of storage.' }],
   'mack-116': [{ url: 'https://www.pixar.com/ratatouille', note: 'Pixar’s official synopsis identifies Ratatouille’s Remy as a rat who dreams of becoming a chef.' }],
 }
@@ -864,6 +880,14 @@ const madnessReferences: Record<string, string> = {
   'abbey-road-recording': 'https://www.thebeatles.com/abbey-road',
   'et-1982': 'https://blogs.loc.gov/now-see-hear/2018/11/reading-the-film-registry-e-t-the-extra-terrestrial-1982/',
   'toy-story-medium': 'https://www.oscars.org/collection-highlights/toy-story',
+  'nutella-1964': 'https://www.ferrero.com/nl/en/our-brands/nutella',
+  'reds-night-game': 'https://www.mlb.com/reds/one-fifty/reds-first',
+  'netflix-beetlejuice': 'https://www.netflix.com/tudum/articles/netflix-trivia-25th-anniversary',
+  'coke-contour-patent': 'https://www.smithsonianmag.com/smithsonian-institution/story-mexican-coke-more-complex-than-hipsters-would-admit-180956032/',
+  'odyssey-console': 'https://www.computerhistory.org/revolution/computer-games/16/190/782',
+  'super-bowl-super-ball': 'https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/KC.pdf#page=526',
+  'super-bowl-original-title': 'https://static.www.nfl.com/image/upload/league/apps/league-site/media-guides/2025/KC.pdf#page=526',
+  'garbage-pail-kids-1985': 'https://ripped.topps.com/uk/garbage-pail-kids/',
 }
 const madnessRows: Array<[string, string, string, string, number, string, string?]> = [
   ['penguin', 'A penguin', 'Bird', 'Mammal', 0, 'Penguins are flightless birds.'],
@@ -981,6 +1005,14 @@ const madnessRows: Array<[string, string, string, string, number, string, string
   ['abbey-road-recording', 'Timeline distinction: Abbey Road was the Beatles’ last album recorded together, but was it their last released?', 'Last recorded together', 'Last released', 0, 'The Beatles’ official history says Abbey Road was their final album recorded together, while Let It Be came out later. Recorded and released are separate verbs; music historians insist.', 'MUSIC'],
   ['et-1982', 'Director match: E.T. The Extra-Terrestrial was directed by…', 'Steven Spielberg', 'George Lucas', 0, 'The Library of Congress credits Steven Spielberg with directing E.T. Lucas was busy in a galaxy that had considerably more paperwork.', 'MOVIES'],
   ['toy-story-medium', 'Animation classification: Toy Story was the first feature film made with which technique?', 'Computer animation', 'Stop-motion animation', 0, 'The Academy calls Toy Story the first computer-animated feature film. Its milestone is about the animation method, not being the first animated movie ever.', 'MOVIES'],
+  ['nutella-1964', 'Decade placement: Ferrero created the first Nutella jar in 1964. Choose its decade.', '1960s', '1970s', 0, 'Ferrero dates the first jar to 1964. It landed in the 1960s, a decade that made both music and breakfast significantly stickier.', 'FOOD'],
+  ['reds-night-game', 'Venue match: Cincinnati hosted the first AL/NL night game. Was it at…', 'Crosley Field', 'Wrigley Field', 0, 'The Reds say the first AL/NL night game was at Crosley Field in 1935. Wrigley got its first official night game later, so check the venue before blaming the lights.', 'SPORTS'],
+  ['netflix-beetlejuice', 'First-disc match: Netflix’s first shipped DVD was…', 'Beetlejuice', 'The Matrix', 0, 'Netflix’s own timeline names Beetlejuice as the first DVD shipped. It was the start of a mail queue that occasionally arrived faster than a sequel.', 'MOVIES'],
+  ['coke-contour-patent', 'Patent-era sort: the original Coca-Cola contour bottle design was patented in 1915. Which decade?', '1910s', '1920s', 0, 'Smithsonian dates the original design patent to November 1915. Those famous curves got official paperwork before most of us got a library card.', 'POPULAR CULTURE'],
+  ['odyssey-console', 'Console identity check: which system entered homes as a video-game console in 1972?', 'Magnavox Odyssey', 'Atari 2600', 0, 'The Computer History Museum dates the Magnavox Odyssey to 1972, ahead of the Atari 2600. The first graphics needed screen overlays; the accessories were literally on the TV.', 'GAMING'],
+  ['super-bowl-super-ball', 'Name-origin match: Lamar Hunt’s Super Bowl suggestion was inspired by…', 'The Super Ball toy', 'The Sugar Bowl trophy', 0, 'The NFL says the name came to Hunt while thinking of the Super Ball his children played with. A toy bounced into sports history; it has not received a ring.', 'SPORTS'],
+  ['super-bowl-original-title', 'Working-title reveal: the first two AFL–NFL championship games were officially called…', 'AFL-NFL World Championship Games', 'Super Bowl I and Super Bowl II', 0, 'The NFL records that the first two were titled AFL-NFL World Championship Games, while Super Bowl became the adopted name with the third game.', 'SPORTS'],
+  ['garbage-pail-kids-1985', 'Decade sort: Topps’ Garbage Pail Kids debuted in 1985. Place the launch.', '1980s', '1990s', 0, 'Topps dates the debut to 1985. The cards arrived in the 1980s with precisely the level of gross-out sophistication the decade demanded.', 'POPULAR CULTURE'],
 ]
 export const MACK_MADNESS_BANK: MackMadnessChallenge[] = madnessRows.map(([id, item, trueLabel, falseLabel, answer, note, category]) => ({
   id: `madness-${id}`, category: category ?? 'CLASSIFICATION', item, trueLabel, falseLabel, answer,
