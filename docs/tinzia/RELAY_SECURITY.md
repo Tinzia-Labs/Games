@@ -64,7 +64,7 @@ socket. The engine fetches a fresh one before every connect and reconnect.
 | --- | --- | --- |
 | host | `secret` (the host tab's per-instance token from `useHostSession`) | The first secret to claim a room code owns it. Another secret gets `409 room-taken`; a brand-new host moves to a fresh code automatically |
 | player | `name` (+ `key` on reconnect) | `pid = p_<hash(room+name)>` as before. The first device gets a random **device key**; later requests for that name must present it. While the holder is connected, or within 5 minutes of it leaving (`RECLAIM_IDLE_SEC`), anyone else gets `409` (no QR-code account needed, but no impersonation either). After that grace period the name may move to a new device, and every token issued to the old holder dies (claim generation bump) |
-| audience | `id` (`aud_<ROOM>_<random>`) | Same device-key rule; at most 300 audience + display ids per room |
+| audience | `id` (`aud_<ROOM>_<random>`) | Same device-key rule; at most 200 audience + display ids per room |
 | display | `id` | Same; read-only role used by the TV/watch screen |
 
 The host's secret is never readable by other roles (the gateway filters

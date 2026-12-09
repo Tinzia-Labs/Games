@@ -186,6 +186,18 @@ each group; `[size]` is a rough effort hint.
   **claude.ai connect+save handshake** (owner-only, cannot be automated). `[owner]`
 
 ## Known security/architecture limitations (from the 2026-06-02 audits)
+- [x] **CLASP relay security — COMPLETE — PRIVATE LAN (2026-12-08).** VM191 runs
+  `fbc5d1a` behind the application-owned authorization gateway; account-free QR joining,
+  room/role-scoped short-lived tokens, server-enforced permissions, revocation, expiry and
+  rate limits are retained. The live security acceptance passed. **Public internet exposure
+  remains unauthorized** and requires a separate security review before any exposure,
+  including TLS at Homelab ingress, trusted-proxy and shared-NAT limit review, gateway,
+  ingress and blob-upload review, and load testing.
+  Remaining limits: four-character room codes let anyone who knows a live code join under a
+  new identity; a disconnected player name can be reclaimed after five minutes; permitted
+  player payloads and `joinedAtIndex` are not schema-validated/host-validated; host kick UI
+  state is lost on reload although gateway revocation persists; and `/api/rooms/<code>/blobs`
+  remains outside the gateway and accepts uploads for any room code (bounded by Caddy).
 - [ ] **Delegated-driver forge.** With "let a player drive" on, a forged drive command
   (host trusts a client-asserted `pid`, derivable from the public room+name) can force an
   early `reveal` and publish the answer key. Inherent to the trustless public relay; fix
