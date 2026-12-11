@@ -24,7 +24,7 @@ describe('Trivia Takedown rules', () => {
     const verified = QUESTION_BANK.filter((q) => q.verificationStatus === 'verified')
     expect(verified.length).toBeGreaterThanOrEqual(10)
     expect(verified.every((q) => q.provenance?.some((source) => source.url.startsWith('https://')))).toBe(true)
-    expect(VERIFIED_STARTER_BANK).toHaveLength(350)
+    expect(VERIFIED_STARTER_BANK).toHaveLength(358)
     expect(VERIFIED_MACKBACK_BANK).toHaveLength(100)
     expect(MACK_MADNESS_BANK).toHaveLength(200)
     expect(VERIFIED_MACK_MADNESS_BANK).toHaveLength(200)
