@@ -7,6 +7,10 @@ settings. It does not substitute Kokoro or browser speech when a clip is missing
 
 ## Private voice auditions
 
+**Current owner decision:** the 150 audition clips remain private and available
+for Mack Studio review. No permanent voice has been selected. Do not generate
+or publish the final narration library until the owner chooses a voice.
+
 `scripts/generate-mack-voice-auditions.py` generates the five original voice
 personalities across Qwen3-TTS VoiceDesign, Qwen3-TTS CustomVoice, and
 Chatterbox Turbo. Chatterbox uses a reference take generated from the matching

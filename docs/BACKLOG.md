@@ -5,6 +5,17 @@ The running tracker of what is **not yet built**, verified against the code on
 state) and `docs/flagship-games.md` (designs). Items are roughly ordered within
 each group; `[size]` is a rough effort hint.
 
+## Completed: Trivia Takedown content library
+
+- [x] **800 verified original prompts and challenges:** 500 Classic, 100
+  MackBack, and 200 Mack Madness. Source provenance, question review and
+  management, contextual dialogue, fictional commercials, and original jingles
+  remain part of the shipped creative workbench. The library is complete at
+  these targets; do not add more questions until the owner reopens that scope.
+- Mack's permanent voice remains unselected. Keep all 150 private auditions
+  available in Mack Studio; do not generate final narration before owner
+  selection.
+
 ## Done (for context, do not redo)
 - **2026-06-03 quick-wins + features (deployed):** driver-can-start (a delegated driver starts
   the game from their phone, generic + Quiz or Die + Circuit Cypher); **GoatCounter analytics**
