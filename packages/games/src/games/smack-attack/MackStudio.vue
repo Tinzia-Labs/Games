@@ -124,7 +124,7 @@ type VoiceReview = { shortlisted: boolean; favorite: boolean; rating: number | n
 const voiceReviews = ref<Record<string, VoiceReview>>({})
 const compareVoiceIds = ref<string[]>([])
 const comparedVoices = computed(() => voiceGroups.value.filter((voice) => compareVoiceIds.value.includes(voice.id)))
-const sounds: MackSound[] = ['theme', 'transition', 'countdown', 'correct', 'incorrect', 'smack', 'slap-room', 'slap-studio', 'slap-soft', 'rewind', 'commercial', 'jingle-drawer', 'jingle-pickle', 'jingle-socks', 'jingle-crumbs', 'jingle-seltzer', 'jingle-drops', 'jingle-remote', 'jingle-lid', 'jingle-cables', 'jingle-excuse', 'jingle-crunch', 'jingle-coupon', 'jingle-alibi', 'jingle-queue', 'jingle-receipt', 'jingle-pardon', 'finale', 'winner']
+const sounds: MackSound[] = ['theme', 'transition', 'countdown', 'correct', 'incorrect', 'smack', 'slap-room', 'slap-studio', 'slap-soft', 'rewind', 'commercial', 'jingle-drawer', 'jingle-pickle', 'jingle-socks', 'jingle-crumbs', 'jingle-seltzer', 'jingle-drops', 'jingle-remote', 'jingle-lid', 'jingle-cables', 'jingle-excuse', 'jingle-crunch', 'jingle-coupon', 'jingle-alibi', 'jingle-queue', 'jingle-receipt', 'jingle-pardon', 'jingle-meeting', 'jingle-museum', 'jingle-pantry', 'finale', 'winner']
 const animations = ['Opening credits', 'Player introductions', 'Question number', 'Answer countdown', 'Correct answer', 'Incorrect answer', 'Lay the S’Mack', 'MackBack rewind', 'Score transfer', 'Fictional commercial', 'Return of the Mack', 'Mack Madness', 'Winner celebration', 'Closing credits']
 let timer: ReturnType<typeof setTimeout> | undefined
 let voicePlaybackToken = 0
